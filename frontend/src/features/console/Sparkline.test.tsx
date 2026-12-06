@@ -10,4 +10,11 @@ describe("Sparkline", () => {
     const chart = screen.getByRole("img");
     expect(chart).toHaveAccessibleName(/eSIM install failures per minute.*13/);
   });
+
+  it("keeps the Arabic peak label right-to-left and isolates only the number and unit", () => {
+    renderIn("ar", <Sparkline series={scenarios[6].evidence.metric} />);
+    const peak = screen.getByText(/ذروة/);
+    expect(peak).not.toHaveAttribute("dir", "ltr");
+    expect(peak.textContent).toContain("\u20667/h\u2069");
+  });
 });

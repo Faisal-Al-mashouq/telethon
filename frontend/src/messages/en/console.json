@@ -73,9 +73,9 @@
       "warn": "Warning",
       "error": "Error"
     },
-    "metricSummary": "{label}. Peak {peak}{unit}. Spike began {time} ago.",
+    "metricSummary": "{label}. Peak {peak}. Spike began {time} ago.",
     "traceId": "Trace {id}",
-    "peak": "Peak {peak}{unit}",
+    "peak": "Peak {peak}",
     "ms": "{value} ms"
   },
   "actions": {

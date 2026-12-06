@@ -1,0 +1,36 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+*.pem
+*.key
+credentials.json
+service-account*.json
+secrets/
+
+# Personal Claude Code overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+coverage/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

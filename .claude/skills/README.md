@@ -26,6 +26,15 @@ Suggested flow: `/grill-me` → `/to-spec` → `/to-tickets` → assign tickets.
 | `impeccable` | Design, critique, audit, and polish UI. Has subcommands, e.g. `/impeccable audit`, `/impeccable polish` | | Paul Bakaus |
 | `make-interfaces-feel-better` | Detail pass: spacing, type, shadows, motion, hit areas, states. `quick` or `full` mode | | Jakub Krehel |
 | `emil-design-eng` | Interaction and animation polish: hover/press states, transitions, popovers | | Emil Kowalski |
+| `pick-ui-library` | Picks a library for a UI task from Emil's curated list | yes | Emil Kowalski |
+| `prototype` | Builds 2–5 genuinely different variants of one UI piece behind a live picker | yes | Emil Kowalski |
+| `break-ui` | Stress-tests a screen with worst-case data (long names, huge counts, empty, RTL) | | Emil Kowalski |
+| `find-animation-opportunities` | Read-only: where motion would genuinely help, and where it shouldn't go | | Emil Kowalski |
+| `choreograph` | Coordinates several elements animating together (stagger, sequence, overlap) | | Emil Kowalski |
+| `review-animations` | Strict review of existing motion against Emil's standards | yes | Emil Kowalski |
+| `remove-animations` | Removes motion the interface doesn't need | | Emil Kowalski |
+| `animation-performance` | Keeps animation inside the frame budget | | Emil Kowalski |
+| `learn-taste` | Captures taste rules learned in a session | yes | Emil Kowalski |
 
 `impeccable` runs a launcher (`impeccable/scripts/impeccable`) that downloads its engine binary
 from the project's GitHub releases on first use. It checks the binary against the pinned SHA-256
@@ -67,7 +76,7 @@ All skills are copied unmodified from upstream. Licenses are in `_licenses/`.
 | [mattpocock/skills](https://github.com/mattpocock/skills) | `f72828b` | MIT | grill-me, grilling, to-spec, to-tickets, setup-matt-pocock-skills, tdd, codebase-design, handoff, diagnosing-bugs |
 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (`.claude/skills/impeccable`) | `2c8eadf` | Apache-2.0 | impeccable |
 | [jakubkrehel/make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) | `7e2fab5` | MIT | make-interfaces-feel-better |
-| [emilkowalski/skills](https://github.com/emilkowalski/skills) | `f2a50de` | MIT | emil-design-eng |
+| [emilkowalski/skills](https://github.com/emilkowalski/skills) | `f2a50de` | MIT | emil-design-eng, pick-ui-library, prototype, break-ui, find-animation-opportunities, choreograph, review-animations, remove-animations, animation-performance, learn-taste |
 | [fastapi/fastapi](https://github.com/fastapi/fastapi) (`fastapi/.agents/skills/fastapi`) | `0124309` | MIT | fastapi |
 | [cursor/plugins](https://github.com/cursor/plugins) (`thermos`, `pstack`, `cursor-team-kit`) | `ab87fbc` | MIT | thermo-nuclear-code-quality-review, unslop, deslop, verify-this |
 

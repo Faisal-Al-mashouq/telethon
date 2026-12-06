@@ -1,1 +1,136 @@
-{}
+{
+  "title": "المراجعة",
+  "queue": {
+    "label": "حالات بانتظار المراجعة",
+    "heading": "للمراجعة",
+    "decided": "حُسمت اليوم",
+    "sortedBy": "الأكثر إلحاحًا أولًا",
+    "emptyTitle": "لا حالات بانتظار المراجعة",
+    "emptyBody": "تظهر الحالات الجديدة هنا فور إبلاغ العميل، ويبدأ L1 التحقيق مباشرة.",
+    "incident": "حادثة",
+    "keys": "تنقّل بـ ↑ ↓ أو J K",
+    "investigating": "L1 يحقّق",
+    "lowConfidence": "ثقة منخفضة",
+    "count": "{count} مفتوحة"
+  },
+  "header": {
+    "opened": "فُتحت {time}",
+    "channel": "عبر {channel}",
+    "assignee": "مُسندة إلى {name}",
+    "reviewSla": "موعد المراجعة",
+    "ownerSla": "موعد إصلاح المالك"
+  },
+  "customer": {
+    "heading": "العميل",
+    "name": "الاسم",
+    "phone": "الجوال",
+    "city": "المدينة",
+    "language": "اللغة",
+    "order": "الطلب",
+    "said": "بكلماته",
+    "others": {
+      "zero": "ولا يوجد عملاء آخرون",
+      "one": "وعميل آخر بنفس العطل",
+      "two": "وعميلان آخران بنفس العطل",
+      "few": "و{count} عملاء آخرين بنفس العطل",
+      "many": "و{count} عميلًا آخر بنفس العطل",
+      "other": "و{count} عميل آخر بنفس العطل"
+    },
+    "langName": {
+      "en": "الإنجليزية",
+      "ar": "العربية"
+    },
+    "viewIncident": "عرض الحادثة"
+  },
+  "verdict": {
+    "heading": "حكم L1",
+    "owner": "مسؤول العطل",
+    "edited": "عدّله {name}",
+    "unknownTitle": "لم يحدّد L1 مسؤول العطل",
+    "unknownBody": "اقرأ الأدلة وحدّد المسؤول عبر «تعديل». لن يُرسل شيء قبل قرارك.",
+    "lowTitle": "ثقة منخفضة",
+    "lowBody": "L1 غير متأكد. راجع الأدلة قبل الاعتماد."
+  },
+  "investigating": {
+    "heading": "L1 يحقّق الآن",
+    "body": "يظهر الحكم والأدلة عند انتهاء آخر خطوة.",
+    "progress": "اكتملت {done} من {total} خطوات",
+    "done": "تمّت",
+    "running": "جارية",
+    "waiting": "بالانتظار"
+  },
+  "evidence": {
+    "heading": "الأدلة",
+    "trace": "التتبع",
+    "logs": "السجلات",
+    "metric": "المؤشر",
+    "openLogfire": "فتح في Logfire",
+    "failing": "المرحلة الفاشلة",
+    "sides": {
+      "soob": "صوب",
+      "aggregator": "المجمّع"
+    },
+    "spikeFrom": "بدأ الارتفاع قبل {time}",
+    "waterfallLabel": "تتبع الطلب، {count} مراحل، المرحلة الفاشلة مميّزة",
+    "logLevel": {
+      "info": "معلومة",
+      "warn": "تحذير",
+      "error": "خطأ"
+    },
+    "metricSummary": "{label}. الذروة {peak}{unit}. بدأ الارتفاع قبل {time}.",
+    "traceId": "التتبع {id}",
+    "peak": "الذروة {peak}{unit}",
+    "ms": "{value} م.ث"
+  },
+  "actions": {
+    "heading": "القرار",
+    "gate": "لا يخرج شيء من صوب قبل أن يعتمده شخص.",
+    "approve": "اعتماد وإرسال",
+    "approveAggregator": "يرسل الحالة والأدلة إلى {owner}، ثم يُبلغ {customers} بما يجري.",
+    "approveSoob": "يحوّل الحالة إلى {team}، ثم يُبلغ {customers} بما يجري.",
+    "blocked": "حدّد مسؤول العطل أولًا",
+    "edit": "تعديل الحكم",
+    "reject": "رفض",
+    "reassign": "إعادة إسناد",
+    "editOwner": "مسؤول العطل",
+    "editAggregator": "المجمّع",
+    "editDescription": "الوصف",
+    "save": "حفظ الحكم",
+    "rejectReason": "لماذا الحكم خاطئ؟",
+    "rejectPlaceholder": "مثال: نجحت إعادة المحاولة، والمشكلة في عرض التطبيق فقط.",
+    "rejectConfirm": "رفض الحكم",
+    "reasonRequired": "أضف سببًا ليتعلّم منه L1.",
+    "reassignTo": "إعادة الإسناد إلى",
+    "reassignConfirm": "إعادة إسناد الحالة",
+    "approvedTitle": "اعتُمدت وأُرسلت",
+    "sentTo": "لدى",
+    "notified": "أُبلغ {customers} بلغتهم",
+    "rejectedTitle": "رُفض الحكم",
+    "fixedTitle": "أُصلحت",
+    "openIncident": "فتح الحادثة",
+    "openPortal": "عرضها في بوابة المجمّع",
+    "history": "النشاط",
+    "noHistory": "لا إجراءات بشرية بعد.",
+    "shortcuts": "الاختصارات",
+    "investigatingNote": "يمكنك اتخاذ القرار بعد أن ينهي L1 التحقيق.",
+    "rejectedBy": "السبب: {reason}"
+  },
+  "kind": {
+    "approved": "اعتمد",
+    "edited": "عدّل الحكم",
+    "rejected": "رفض",
+    "reassigned": "أعاد الإسناد",
+    "revealed": "كشف بيانات العميل",
+    "fix_posted": "نشر الإصلاح"
+  },
+  "toast": {
+    "approved": "اعتُمدت وأُرسلت إلى {owner}.",
+    "rejected": "رُفض الحكم",
+    "reassigned": "أُعيد الإسناد إلى {name}",
+    "edited": "حُدّث الحكم"
+  },
+  "select": {
+    "title": "اختر حالة لمراجعتها",
+    "body": "الحالة الأكثر إلحاحًا في أعلى القائمة."
+  }
+}

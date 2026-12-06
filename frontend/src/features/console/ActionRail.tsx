@@ -1,0 +1,640 @@
+"use client";
+
+import {
+  ArrowRightLeft,
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  Pencil,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
+import Link from "next/link";
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { toast } from "sonner";
+import { HumanStamp } from "@/components/domain/HumanStamp";
+import { OwnerChip } from "@/components/domain/OwnerChip";
+import { Button } from "@/components/ui/Button";
+import { Kbd } from "@/components/ui/Kbd";
+import {
+  aggregatorIds,
+  aggregators,
+  assignees,
+  people,
+  scenarioAggregator,
+} from "@/data/fixtures";
+import { caseGroup, stageAt } from "@/data/selectors";
+import type { DemoData } from "@/data/state";
+import type { Case, OwnerKind } from "@/data/types";
+import { useL, useLocale, useT } from "@/i18n/I18nProvider";
+import { cn } from "@/lib/cn";
+import { useDemo } from "@/store/demo";
+
+type Mode = "idle" | "edit" | "reject" | "reassign";
+
+/** The Soob team a Soob-owned case is routed to on approval. */
+function soobTeam(kase: Case) {
+  return kase.scenarioId === 1 ? "payments" : "platform";
+}
+
+export function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+  );
+}
+
+/** L2's decision. Nothing reaches an owner or a customer until a person approves here. */
+export function ActionRail({
+  data,
+  kase,
+  now,
+}: {
+  data: DemoData;
+  kase: Case;
+  now: number;
+}) {
+  const t = useT("console");
+  const tc = useT("common");
+  const l = useL();
+  const [mode, setMode] = useState<Mode>("idle");
+  const approve = useDemo((s) => s.approve);
+  const stage = stageAt(kase, now);
+  const group = caseGroup(data, kase);
+  const { verdict } = kase;
+  const aggregator = verdict.aggregatorId
+    ? aggregators[verdict.aggregatorId]
+    : undefined;
+  const ownerName =
+    verdict.owner === "soob"
+      ? tc("owner.soob")
+      : aggregator
+        ? l(aggregator.name)
+        : tc("owner.aggregator");
+  const customers = tc("customers", { count: group.length });
+  const deciding = stage === "review";
+  const canApprove =
+    deciding &&
+    verdict.owner !== "unknown" &&
+    (verdict.owner === "soob" || aggregator !== undefined);
+
+  const doApprove = () => {
+    if (!canApprove) return;
+    approve(kase.id);
+    toast.success(t("toast.approved", { owner: ownerName }));
+  };
+
+  useEffect(() => {
+    if (!deciding) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTypingTarget(e.target)) {
+        if (e.key === "Escape") setMode("idle");
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "a") doApprove();
+      else if (key === "e") setMode("edit");
+      else if (key === "r") setMode("reject");
+      else if (key === "g") setMode("reassign");
+      else if (e.key === "Escape") setMode("idle");
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const team = people[soobTeam(kase)];
+
+  return (
+    <section
+      aria-labelledby="decision-heading"
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="space-y-4 p-4">
+        <div className="space-y-1.5">
+          <h2 id="decision-heading" className="text-md font-semibold">
+            {t("actions.heading")}
+          </h2>
+          <p className="flex items-start gap-1.5 text-sm text-fg-muted">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-0.5 size-3.5 shrink-0 text-accent-fg"
+            />
+            {t("actions.gate")}
+          </p>
+        </div>
+
+        {(stage === "review" || stage === "investigating") && (
+          <div className="space-y-3">
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={!canApprove}
+              onClick={doApprove}
+              aria-keyshortcuts="a"
+            >
+              <CircleCheck aria-hidden="true" />
+              {t("actions.approve")}
+              <Kbd
+                aria-hidden="true"
+                className="ms-auto border-white/30 bg-white/15 text-white"
+              >
+                A
+              </Kbd>
+            </Button>
+            <p
+              className={cn(
+                "text-sm text-pretty",
+                canApprove ? "text-fg-muted" : "font-medium text-warning-fg",
+              )}
+            >
+              {stage === "investigating"
+                ? t("actions.investigatingNote")
+                : !canApprove
+                  ? t("actions.blocked")
+                  : verdict.owner === "soob"
+                    ? t("actions.approveSoob", {
+                        team: team ? l(team.name) : tc("owner.soob"),
+                        customers,
+                      })
+                    : t("actions.approveAggregator", {
+                        owner: ownerName,
+                        customers,
+                      })}
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              <ModeButton
+                active={mode === "edit"}
+                disabled={!deciding}
+                onClick={() => setMode(mode === "edit" ? "idle" : "edit")}
+                icon={<Pencil />}
+                shortcut="E"
+              >
+                {t("actions.edit")}
+              </ModeButton>
+              <ModeButton
+                active={mode === "reject"}
+                disabled={!deciding}
+                onClick={() => setMode(mode === "reject" ? "idle" : "reject")}
+                icon={<CircleX />}
+                shortcut="R"
+              >
+                {t("actions.reject")}
+              </ModeButton>
+              <ModeButton
+                active={mode === "reassign"}
+                onClick={() =>
+                  setMode(mode === "reassign" ? "idle" : "reassign")
+                }
+                icon={<ArrowRightLeft />}
+                shortcut="G"
+              >
+                {t("actions.reassign")}
+              </ModeButton>
+            </div>
+            {mode === "edit" && (
+              <EditForm kase={kase} onDone={() => setMode("idle")} />
+            )}
+            {mode === "reject" && (
+              <RejectForm kase={kase} onDone={() => setMode("idle")} />
+            )}
+            {mode === "reassign" && (
+              <ReassignForm kase={kase} onDone={() => setMode("idle")} />
+            )}
+          </div>
+        )}
+
+        {stage === "with_owner" && (
+          <Outcome
+            tone="success"
+            icon={<CircleCheck />}
+            title={t("actions.approvedTitle")}
+          >
+            <p className="flex flex-wrap items-center gap-1.5">
+              {t("actions.sentTo")}
+              <OwnerChip
+                owner={verdict.owner}
+                aggregatorId={verdict.aggregatorId}
+              />
+            </p>
+            <p>{t("actions.notified", { customers })}</p>
+            <OutcomeLinks kase={kase} />
+          </Outcome>
+        )}
+        {stage === "fixed" && (
+          <Outcome
+            tone="success"
+            icon={<Wrench />}
+            title={t("actions.fixedTitle")}
+          >
+            <p>{t("actions.notified", { customers })}</p>
+            <OutcomeLinks kase={kase} />
+          </Outcome>
+        )}
+        {stage === "rejected" && (
+          <Outcome
+            tone="danger"
+            icon={<CircleX />}
+            title={t("actions.rejectedTitle")}
+          >
+            {kase.actions.findLast((a) => a.kind === "rejected")?.note && (
+              <p>
+                {t("actions.rejectedBy", {
+                  reason: kase.actions.findLast((a) => a.kind === "rejected")!
+                    .note!,
+                })}
+              </p>
+            )}
+          </Outcome>
+        )}
+      </div>
+
+      <History kase={kase} />
+    </section>
+  );
+}
+
+function ModeButton({
+  active,
+  disabled,
+  onClick,
+  icon,
+  shortcut,
+  children,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  shortcut: string;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      size="sm"
+      aria-expanded={active}
+      aria-keyshortcuts={shortcut.toLowerCase()}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "h-auto flex-col gap-1 px-1 py-2 text-sm whitespace-normal",
+        active && "border-accent bg-accent-soft text-accent-fg",
+      )}
+    >
+      {icon}
+      <span className="leading-tight">{children}</span>
+      <Kbd aria-hidden="true" className="sr-only">
+        {shortcut}
+      </Kbd>
+    </Button>
+  );
+}
+
+function Panel({
+  onSubmit,
+  children,
+}: {
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  children: ReactNode;
+}) {
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="space-y-3 rounded-md border border-line bg-sunk p-3"
+    >
+      {children}
+    </form>
+  );
+}
+
+const fieldClass =
+  "w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none focus-visible:border-accent focus-visible:shadow-ring-accent";
+
+function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
+  const t = useT("console");
+  const tc = useT("common");
+  const l = useL();
+  const id = useId();
+  const edit = useDemo((s) => s.edit);
+  const { verdict } = kase;
+  const [owner, setOwner] = useState<OwnerKind>(verdict.owner);
+  const [aggregatorId, setAggregatorId] = useState(
+    verdict.aggregatorId ?? scenarioAggregator[kase.scenarioId],
+  );
+  const original = l(verdict.description);
+  const [description, setDescription] = useState(original);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (owner === "unknown") return;
+    edit(kase.id, {
+      owner,
+      aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
+      description:
+        description.trim() !== original ? description.trim() : undefined,
+    });
+    toast.success(t("toast.edited"));
+    onDone();
+  };
+
+  return (
+    <Panel onSubmit={submit}>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-sm font-medium">
+          {t("actions.editOwner")}
+        </legend>
+        <div className="flex gap-1.5">
+          {(["soob", "aggregator"] as const).map((o) => (
+            <label
+              key={o}
+              className={cn(
+                "flex flex-1 cursor-pointer items-center gap-2 rounded-md border bg-surface px-2.5 py-1.5 text-base",
+                owner === o
+                  ? "border-accent bg-accent-soft"
+                  : "border-line-strong",
+              )}
+            >
+              <input
+                type="radio"
+                name={`${id}-owner`}
+                value={o}
+                checked={owner === o}
+                onChange={() => setOwner(o)}
+                className="accent-accent"
+              />
+              {tc(`owner.${o}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {owner === "aggregator" && (
+        <div className="space-y-1">
+          <label htmlFor={`${id}-agg`} className="text-sm font-medium">
+            {t("actions.editAggregator")}
+          </label>
+          <select
+            id={`${id}-agg`}
+            value={aggregatorId}
+            onChange={(e) => setAggregatorId(e.target.value)}
+            className={fieldClass}
+          >
+            {aggregatorIds.map((a) => (
+              <option key={a} value={a}>
+                {l(aggregators[a].name)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="space-y-1">
+        <label htmlFor={`${id}-desc`} className="text-sm font-medium">
+          {t("actions.editDescription")}
+        </label>
+        <textarea
+          id={`${id}-desc`}
+          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={cn(fieldClass, "resize-y")}
+        />
+      </div>
+      <FormActions
+        onCancel={onDone}
+        submit={t("actions.save")}
+        disabled={owner === "unknown"}
+      />
+    </Panel>
+  );
+}
+
+function RejectForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
+  const t = useT("console");
+  const id = useId();
+  const reject = useDemo((s) => s.reject);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState(false);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!reason.trim()) {
+      setError(true);
+      return;
+    }
+    reject(kase.id, reason.trim());
+    toast(t("toast.rejected"));
+    onDone();
+  };
+
+  return (
+    <Panel onSubmit={submit}>
+      <div className="space-y-1">
+        <label htmlFor={`${id}-reason`} className="text-sm font-medium">
+          {t("actions.rejectReason")}
+        </label>
+        <textarea
+          id={`${id}-reason`}
+          rows={3}
+          autoFocus
+          value={reason}
+          aria-invalid={error || undefined}
+          aria-describedby={error ? `${id}-err` : undefined}
+          placeholder={t("actions.rejectPlaceholder")}
+          onChange={(e) => {
+            setReason(e.target.value);
+            if (e.target.value.trim()) setError(false);
+          }}
+          className={cn(fieldClass, "resize-y", error && "border-danger")}
+        />
+        {error && (
+          <p id={`${id}-err`} role="alert" className="text-sm text-danger-fg">
+            {t("actions.reasonRequired")}
+          </p>
+        )}
+      </div>
+      <FormActions
+        onCancel={onDone}
+        submit={t("actions.rejectConfirm")}
+        danger
+      />
+    </Panel>
+  );
+}
+
+function ReassignForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
+  const t = useT("console");
+  const l = useL();
+  const id = useId();
+  const reassign = useDemo((s) => s.reassign);
+  const others = assignees.filter((a) => a !== kase.assignee);
+  const [to, setTo] = useState<string>(others[0]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    reassign(kase.id, to);
+    toast(t("toast.reassigned", { name: l(people[to].name) }));
+    onDone();
+  };
+
+  return (
+    <Panel onSubmit={submit}>
+      <div className="space-y-1">
+        <label htmlFor={`${id}-to`} className="text-sm font-medium">
+          {t("actions.reassignTo")}
+        </label>
+        <select
+          id={`${id}-to`}
+          value={to}
+          autoFocus
+          onChange={(e) => setTo(e.target.value)}
+          className={fieldClass}
+        >
+          {others.map((a) => (
+            <option key={a} value={a}>
+              {l(people[a].name)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <FormActions onCancel={onDone} submit={t("actions.reassignConfirm")} />
+    </Panel>
+  );
+}
+
+function FormActions({
+  onCancel,
+  submit,
+  danger,
+  disabled,
+}: {
+  onCancel: () => void;
+  submit: string;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  const tc = useT("common");
+  return (
+    <div className="flex justify-end gap-1.5">
+      <Button variant="ghost" size="sm" onClick={onCancel}>
+        {tc("actions.cancel")}
+      </Button>
+      <Button
+        type="submit"
+        size="sm"
+        variant={danger ? "danger" : "primary"}
+        disabled={disabled}
+      >
+        {submit}
+      </Button>
+    </div>
+  );
+}
+
+function Outcome({
+  tone,
+  icon,
+  title,
+  children,
+}: {
+  tone: "success" | "danger";
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        "space-y-2 rounded-md border p-3 text-base [&>svg]:size-5",
+        tone === "success"
+          ? "border-success-line bg-success-soft"
+          : "border-danger-line bg-danger-soft",
+      )}
+    >
+      <p
+        className={cn(
+          "flex items-center gap-2 font-semibold [&_svg]:size-4",
+          tone === "success" ? "text-success-fg" : "text-danger-fg",
+        )}
+      >
+        {icon}
+        {title}
+      </p>
+      <div className="space-y-1.5 text-fg">{children}</div>
+    </div>
+  );
+}
+
+function OutcomeLinks({ kase }: { kase: Case }) {
+  const t = useT("console");
+  const { locale } = useLocale();
+  return (
+    <div className="flex flex-col gap-1 pt-1">
+      {kase.incidentId && (
+        <Link
+          href={`/${locale}/incidents/${kase.incidentId}`}
+          className="font-medium text-accent-fg hover:underline"
+        >
+          {t("actions.openIncident")}
+        </Link>
+      )}
+      {kase.aggregatorCaseId && (
+        <Link
+          href={`/${locale}/aggregator/cases/${kase.aggregatorCaseId}`}
+          className="inline-flex items-center gap-1 font-medium text-accent-fg hover:underline"
+        >
+          {t("actions.openPortal")}
+          <ExternalLink
+            aria-hidden="true"
+            className="size-3.5 rtl:-scale-x-100"
+          />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function History({ kase }: { kase: Case }) {
+  const t = useT("console");
+  const l = useL();
+  const actions = [...kase.actions].reverse();
+  return (
+    <div className="mt-auto border-t border-line p-4">
+      <h3 className="text-sm font-semibold text-fg-muted">
+        {t("actions.history")}
+      </h3>
+      {actions.length === 0 ? (
+        <p className="mt-2 text-sm text-fg-subtle">{t("actions.noHistory")}</p>
+      ) : (
+        <ol className="mt-2 space-y-2.5">
+          {actions.map((a, i) => (
+            <li key={`${a.kind}-${a.at}-${i}`} className="space-y-0.5">
+              <p className="text-sm font-medium text-fg">
+                {t(`kind.${a.kind}`)}
+                {a.kind === "reassigned" && a.note && people[a.note] && (
+                  <span className="font-normal text-fg-muted">
+                    {" "}
+                    → {l(people[a.note].name)}
+                  </span>
+                )}
+              </p>
+              <HumanStamp by={a.by} at={a.at} />
+              {a.kind === "rejected" && a.note && (
+                <p className="text-sm text-fg-muted">“{a.note}”</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

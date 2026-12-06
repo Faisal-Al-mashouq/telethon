@@ -81,3 +81,21 @@ each. Newest at the bottom of each section. Change any of them; this file says w
   `/{l}/scorecard`. `/` redirects to `/en/console`. Console selection is a search param, so
   switching cases doesn't remount the screen.
 - **Language toggle keeps the query string**, so switching language keeps the selected case.
+
+## L2 console layout
+
+Prototyped three directions at `/prototypes/console-layout` with the Emil `prototype` picker,
+then deleted the route. Screenshots are in `screenshots/prototypes/`.
+
+| # | Variant | Axis | Wins when | Costs |
+|---|---|---|---|---|
+| 1 | Three-pane | Spatial: queue, case and decision visible at once | A reviewer works a queue all shift | Evidence column is narrower (max 56rem) |
+| 2 | Focus | Single-case flow: stepper on top, evidence wide, decision docked | Each case needs deep reading | Hides SLA pressure; the queue is a strip of pills |
+| 3 | Triage table | List-first density: table, case opens in a drawer | Scanning many similar cases | At 1440 the drawer crushes the table to two-word lines |
+
+- **Picked Three-pane.** L2 is a daily, high-frequency job. The queue *is* the SLA instrument,
+  so it must stay in view while a case is open, and the incident badge ("3 customers") is where
+  the grouping moment shows in the demo. J/K and A/E/R/G keep it keyboard-first. Focus is kept
+  as a later idea for a "deep review" toggle; the triage table would need a wider screen.
+- **Peak labels isolate only the value.** Forcing `dir="ltr"` on the whole caption moved the
+  Arabic word to the wrong side; now only "7/h" is wrapped in Unicode isolates.

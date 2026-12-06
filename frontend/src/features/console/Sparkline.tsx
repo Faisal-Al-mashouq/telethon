@@ -17,6 +17,8 @@ export function Sparkline({ series }: { series: MetricSeries }) {
   // "/min" sits on the number; a word unit ("jobs") needs a space.
   const unit = series.unit.startsWith("/") ? series.unit : ` ${series.unit}`;
   const peak = Math.max(...points);
+  // Isolate "7/h" so it stays one left-to-right run inside Arabic text.
+  const peakLabel = `\u2066${peak}${unit}\u2069`;
   const max = Math.max(peak, 1);
   const x = (i: number) => (i / (points.length - 1)) * W;
   const y = (v: number) => H - PAD - (v / max) * (H - PAD * 2);
@@ -25,19 +27,15 @@ export function Sparkline({ series }: { series: MetricSeries }) {
   const spikeAgo = formatDuration((points.length - spikeFrom) * 60_000, locale);
   const summary = t("evidence.metricSummary", {
     label: l(series.label),
-    peak,
-    unit,
+    peak: peakLabel,
     time: spikeAgo,
   });
   return (
     <figure className="space-y-1.5">
       <figcaption className="flex items-baseline justify-between gap-2 text-sm">
         <span className="text-fg-muted">{l(series.label)}</span>
-        <span
-          className="tabular shrink-0 font-semibold text-danger-fg"
-          dir="ltr"
-        >
-          {t("evidence.peak", { peak, unit })}
+        <span className="tabular shrink-0 font-semibold text-danger-fg">
+          {t("evidence.peak", { peak: peakLabel })}
         </span>
       </figcaption>
       <svg

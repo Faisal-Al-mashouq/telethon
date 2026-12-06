@@ -20,8 +20,10 @@ The stack is only partly decided. Don't add frameworks or dependencies without a
 | Backend  | Python, managed with `uv`        | TODO: confirm framework (FastAPI proposed) |
 | Frontend | JavaScript/TypeScript, `npm`     | TODO: confirm framework (Next.js proposed) |
 | AI / LLM | —                                | TODO: model provider, SDK, any data sources |
-| Lint     | `ruff` (Python), ESLint (JS)     | TODO: confirm once scaffolded |
-| Tests    | `pytest` (Python), TBD (JS)      | TODO |
+| Lint     | `ruff` (Python), ESLint + Prettier (JS) | Enforced in CI |
+| Types    | `ty` (Python), `tsc --noEmit` (TS) | Enforced in CI |
+| Tests    | `pytest` (Python), TBD (JS)      | TODO: pick JS test runner |
+| CI       | GitHub Actions (`.github/workflows/ci.yml`) | See CI section |
 | Deploy   | —                                | TODO |
 
 ## Folder structure (proposed)
@@ -29,6 +31,8 @@ The stack is only partly decided. Don't add frameworks or dependencies without a
 ```
 backend/     Python API and AI logic
 frontend/    Web UI
+scripts/     Repo tooling used by CI (with its own tests in scripts/tests/)
+.github/     CI workflow, Dependabot, test exemptions
 .claude/     Shared Claude Code settings, slash commands, and skills
 ```
 
@@ -40,6 +44,7 @@ TODO: update this once the folders are scaffolded.
 cp .env.example .env          # then fill in real values. Never commit .env
 cd backend && uv sync         # Python deps
 cd frontend && npm install    # JS deps
+uvx pre-commit install        # once per clone: runs fast checks on every commit
 ```
 
 ## Key commands
@@ -50,7 +55,10 @@ cd frontend && npm install    # JS deps
 | Run dev server     | `uv run uvicorn app.main:app --reload` (TODO: confirm entrypoint) | `npm run dev` |
 | Test               | `uv run pytest`                          | `npm test` (TODO)      |
 | Lint               | `uv run ruff check .`                    | `npm run lint`         |
-| Format             | `uv run ruff format .`                   | TODO                   |
+| Format             | `uv run ruff format .`                   | `npm run format`       |
+| Format check       | `uv run ruff format --check .`           | `npm run format:check` |
+| Type check         | `uv run ty check`                        | `npm run typecheck`    |
+| Dependency audit   | `uvx pip-audit` (see CI for the exact form) | `npm audit --omit=dev` |
 
 ## Testing rules
 
@@ -74,9 +82,39 @@ These apply to everyone, including Claude sessions.
    the behavior was meant to change, and say so in the PR.
 5. **Run the full suite before pushing**, in addition to the targeted runs.
 
+CI enforces rule 1: on every PR, `scripts/check_component_tests.py` fails if a changed
+backend/frontend source file has no matching test file. Tests may also live in a `__tests__/`
+folder next to a frontend file. Files with no behavior of their own (`__init__.py`, Next.js
+`layout.tsx`, config files) are listed in `.github/test-exempt.txt`. Add to it sparingly.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every PR and on pushes to `main`. Run the same checks locally
+before pushing.
+
+| Job | Checks |
+|---|---|
+| Repo | gitleaks secret scan, every changed component has a test, the `scripts/` tests and lint |
+| Backend | `ruff check`, `ruff format --check`, `ty check`, `pytest`, `pip-audit` |
+| Frontend | `npm run lint`, `format:check`, `typecheck`, `test`, `npm audit` |
+
+The backend and frontend jobs are skipped until `backend/pyproject.toml` and
+`frontend/package.json` exist. When scaffolding:
+
+- **Backend:** `uv add --dev ruff ty pytest` and commit `uv.lock` (CI runs `uv sync --locked`).
+- **Frontend:** define the npm scripts `lint`, `format`, `format:check`, `typecheck`
+  (`tsc --noEmit`) and `test`, and commit `package-lock.json` (CI runs `npm ci`).
+
+Pre-commit (`.pre-commit-config.yaml`) runs ruff, gitleaks and basic file checks on each commit,
+and blocks commits to `main`. Run it on everything with `uvx pre-commit run --all-files`.
+Dependabot opens weekly grouped update PRs for actions, uv and npm.
+
+CI doesn't block merging yet: branch protection isn't available on this private repo's plan.
+Don't merge a PR with red checks.
+
 ## Coding conventions
 
-- Python: type hints on public functions, `ruff` for lint and formatting.
+- Python: type hints on public functions, checked by `ty`. `ruff` for lint and formatting.
 - JS/TS: follow the ESLint config once it exists. Prefer TypeScript.
 - Keep config in environment variables, read in one place (TODO: settings module path).
 - Prefer small modules and clear names over comments explaining unclear code.
@@ -90,7 +128,7 @@ These apply to everyone, including Claude sessions.
 - **Before starting work:** `git checkout main && git pull`, then branch. On an existing branch,
   `git fetch origin && git rebase origin/main`.
 - **Before pushing:** run the targeted tests for each component you touched, then the full test
-  suite and lint (see Testing rules).
+  suite, lint and type check (see Testing rules and CI).
 - **No secrets in code.** Put them in `.env` (gitignored). When you add a new variable,
   add it to `.env.example` with a placeholder value in the same PR.
 

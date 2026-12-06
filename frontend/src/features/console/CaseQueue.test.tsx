@@ -1,0 +1,89 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { createInitialData, triggerScenario } from "@/data/engine";
+import { decidedQueue, reviewQueue } from "@/data/selectors";
+import { renderIn } from "@/test/render";
+import { CaseQueue } from "./CaseQueue";
+
+const T0 = new Date(2026, 11, 7, 11, 0).getTime();
+
+function setup(
+  selectedId = "CR-24814",
+  data = createInitialData(T0),
+  now = T0,
+) {
+  const onSelect = vi.fn();
+  renderIn(
+    "en",
+    <CaseQueue
+      data={data}
+      entries={reviewQueue(data, now)}
+      decided={decidedQueue(data)}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      now={now}
+    />,
+  );
+  return onSelect;
+}
+
+describe("CaseQueue", () => {
+  it("lists cases most urgent first, with the selected one marked", () => {
+    setup();
+    const list = screen.getByRole("listbox", { name: "Cases to review" });
+    const options = within(list).getAllByRole("option");
+    expect(options).toHaveLength(5);
+    expect(options[0]).toHaveTextContent(/port-in/i);
+    expect(options[0]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("badges an incident with how many customers it affects", () => {
+    setup();
+    const incident = screen
+      .getAllByRole("option")
+      .find((o) => o.textContent?.includes("Incident"))!;
+    expect(incident).toHaveTextContent("3 customers");
+  });
+
+  it("flags unknown owners and low confidence in the row", () => {
+    setup();
+    const bundle = screen
+      .getAllByRole("option")
+      .find((o) => o.textContent?.includes("Bundle"))!;
+    expect(bundle).toHaveTextContent("Owner unknown");
+  });
+
+  it("shows a new case as L1 investigating", () => {
+    const data = triggerScenario(createInitialData(T0), 5, T0);
+    setup("CR-24814", data, T0 + 1000);
+    expect(
+      screen
+        .getAllByRole("option")
+        .some((o) => o.textContent?.includes("L1 investigating")),
+    ).toBe(true);
+  });
+
+  it("moves the selection with the arrow keys and on click", async () => {
+    const onSelect = setup();
+    const list = screen.getByRole("listbox", { name: "Cases to review" });
+    list.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(onSelect).toHaveBeenLastCalledWith("CR-24811");
+    await userEvent.click(screen.getAllByRole("option")[3]);
+    expect(onSelect).toHaveBeenLastCalledWith("CR-24826");
+  });
+
+  it("lists decided cases separately", () => {
+    setup();
+    const decided = screen.getByRole("listbox", { name: "Decided today" });
+    expect(within(decided).getAllByRole("option")).toHaveLength(3);
+  });
+
+  it("says when the queue is clear", () => {
+    const data = createInitialData(T0);
+    for (const c of Object.values(data.cases)) c.stage = "fixed";
+    setup("", data);
+    expect(screen.getByText("Queue is clear")).toBeInTheDocument();
+  });
+});

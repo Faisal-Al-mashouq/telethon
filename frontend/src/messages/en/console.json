@@ -1,1 +1,132 @@
-{}
+{
+  "title": "Review",
+  "queue": {
+    "label": "Cases to review",
+    "heading": "To review",
+    "decided": "Decided today",
+    "sortedBy": "Most urgent first",
+    "emptyTitle": "Queue is clear",
+    "emptyBody": "New cases appear here as soon as a customer reports one. L1 starts investigating right away.",
+    "incident": "Incident",
+    "keys": "Move with ↑ ↓ or J K",
+    "investigating": "L1 investigating",
+    "lowConfidence": "Low confidence",
+    "count": "{count} open"
+  },
+  "header": {
+    "opened": "Opened {time}",
+    "channel": "via {channel}",
+    "assignee": "Assigned to {name}",
+    "reviewSla": "Review due",
+    "ownerSla": "Owner fix due"
+  },
+  "customer": {
+    "heading": "Customer",
+    "name": "Name",
+    "phone": "Phone",
+    "city": "City",
+    "language": "Language",
+    "order": "Order",
+    "said": "In their words",
+    "others": {
+      "one": "and {count} more customer with the same fault",
+      "other": "and {count} more customers with the same fault"
+    },
+    "langName": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "viewIncident": "View incident"
+  },
+  "verdict": {
+    "heading": "L1 verdict",
+    "owner": "Fault owner",
+    "edited": "Edited by {name}",
+    "unknownTitle": "L1 couldn't tell who owns this",
+    "unknownBody": "Read the evidence and set the owner with Edit. Nothing is sent until you decide.",
+    "lowTitle": "Low confidence",
+    "lowBody": "L1 is unsure. Check the evidence before approving."
+  },
+  "investigating": {
+    "heading": "L1 is investigating",
+    "body": "The verdict and evidence appear when the last step finishes.",
+    "progress": "{done} of {total} steps done",
+    "done": "Done",
+    "running": "Running",
+    "waiting": "Waiting"
+  },
+  "evidence": {
+    "heading": "Evidence",
+    "trace": "Trace",
+    "logs": "Logs",
+    "metric": "Metric",
+    "openLogfire": "Open in Logfire",
+    "failing": "Failing span",
+    "sides": {
+      "soob": "Soob",
+      "aggregator": "Aggregator"
+    },
+    "spikeFrom": "Spike began {time} ago",
+    "waterfallLabel": "Request trace, {count} spans, failing span highlighted",
+    "logLevel": {
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error"
+    },
+    "metricSummary": "{label}. Peak {peak}{unit}. Spike began {time} ago.",
+    "traceId": "Trace {id}",
+    "peak": "Peak {peak}{unit}",
+    "ms": "{value} ms"
+  },
+  "actions": {
+    "heading": "Decision",
+    "gate": "Nothing leaves Soob until a person approves it.",
+    "approve": "Approve and send",
+    "approveAggregator": "Sends the case and evidence to {owner}, then tells {customers} what's happening.",
+    "approveSoob": "Routes the case to {team}, then tells {customers} what's happening.",
+    "blocked": "Set the fault owner first",
+    "edit": "Edit verdict",
+    "reject": "Reject",
+    "reassign": "Reassign",
+    "editOwner": "Fault owner",
+    "editAggregator": "Aggregator",
+    "editDescription": "Description",
+    "save": "Save verdict",
+    "rejectReason": "Why is the verdict wrong?",
+    "rejectPlaceholder": "For example: the retry succeeded, this is a display bug in the app.",
+    "rejectConfirm": "Reject verdict",
+    "reasonRequired": "Add a reason, so L1 can learn from it.",
+    "reassignTo": "Reassign to",
+    "reassignConfirm": "Reassign case",
+    "approvedTitle": "Approved and sent",
+    "sentTo": "With",
+    "notified": "{customers} told in their own language",
+    "rejectedTitle": "Verdict rejected",
+    "fixedTitle": "Fixed",
+    "openIncident": "Open incident",
+    "openPortal": "See it in the aggregator portal",
+    "history": "Activity",
+    "noHistory": "No human actions yet.",
+    "shortcuts": "Shortcuts",
+    "investigatingNote": "You can decide once L1 finishes.",
+    "rejectedBy": "Reason: {reason}"
+  },
+  "kind": {
+    "approved": "Approved",
+    "edited": "Edited the verdict",
+    "rejected": "Rejected",
+    "reassigned": "Reassigned",
+    "revealed": "Revealed customer details",
+    "fix_posted": "Posted the fix"
+  },
+  "toast": {
+    "approved": "Approved. Sent to {owner}.",
+    "rejected": "Verdict rejected",
+    "reassigned": "Reassigned to {name}",
+    "edited": "Verdict updated"
+  },
+  "select": {
+    "title": "Pick a case to review",
+    "body": "The most urgent case is at the top of the queue."
+  }
+}

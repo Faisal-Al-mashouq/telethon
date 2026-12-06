@@ -1,0 +1,105 @@
+import { act, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useNow } from "@/store/clock";
+import { useDemo } from "@/store/demo";
+import { renderIn } from "@/test/render";
+import { ActionRail } from "./ActionRail";
+
+beforeEach(() => {
+  useDemo.getState().reset();
+  useDemo.setState({ ready: true });
+});
+
+function Live({ id }: { id: string }) {
+  const data = useDemo((s) => s.data);
+  const now = useNow();
+  return <ActionRail data={data} kase={data.cases[id]} now={now} />;
+}
+
+describe("ActionRail", () => {
+  it("says nothing leaves Soob without a person approving it", () => {
+    renderIn("en", <Live id="CR-24818" />);
+    expect(
+      screen.getByText("Nothing leaves Soob until a person approves it."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Sends the case and evidence to Rawabi Connect, then tells 3 customers/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("approves in one click and shows where the case went", async () => {
+    renderIn("en", <Live id="CR-24818" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(useDemo.getState().data.cases["CR-24818"].stage).toBe("with_owner");
+    expect(screen.getByText("Approved and sent")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open incident" })).toHaveAttribute(
+      "href",
+      "/en/incidents/INC-0409",
+    );
+    expect(screen.getByText("Layla Al-Qahtani")).toBeInTheDocument();
+  });
+
+  it("blocks approval until a person sets an unknown owner", async () => {
+    renderIn("en", <Live id="CR-24829" />);
+    expect(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    ).toBeDisabled();
+    expect(screen.getByText("Set the fault owner first")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Soob" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    expect(useDemo.getState().data.cases["CR-24829"].verdict.owner).toBe(
+      "soob",
+    );
+    expect(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    ).toBeEnabled();
+  });
+
+  it("needs a reason to reject", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Reject/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject verdict" }),
+    );
+    expect(
+      screen.getByText("Add a reason, so L1 can learn from it."),
+    ).toBeInTheDocument();
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+    await userEvent.type(
+      screen.getByLabelText("Why is the verdict wrong?"),
+      "Retry succeeded",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject verdict" }),
+    );
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("rejected");
+    expect(screen.getByText("Verdict rejected")).toBeInTheDocument();
+  });
+
+  it("reassigns to another person or team", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Reassign/ }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Reassign to"),
+      "majed",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reassign case" }),
+    );
+    expect(useDemo.getState().data.cases["CR-24811"].assignee).toBe("majed");
+  });
+
+  it("works from the keyboard: A approves", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await act(async () => {
+      await userEvent.keyboard("a");
+    });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("with_owner");
+  });
+});

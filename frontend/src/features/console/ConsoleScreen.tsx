@@ -1,0 +1,169 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo } from "react";
+import { useScreenState } from "@/components/app/useScreenState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { scenarios } from "@/data/scenarios";
+import { decidedQueue, reviewQueue, stageAt } from "@/data/selectors";
+import { useT } from "@/i18n/I18nProvider";
+import { useNow } from "@/store/clock";
+import { useDemo } from "@/store/demo";
+import { ActionRail, isTypingTarget } from "./ActionRail";
+import { CaseHeader } from "./CaseHeader";
+import { CaseQueue } from "./CaseQueue";
+import { CustomerSummary } from "./CustomerSummary";
+import { EvidencePanel } from "./EvidencePanel";
+import { InvestigatingSteps } from "./InvestigatingSteps";
+import { VerdictCard } from "./VerdictCard";
+
+const paneHeight = "h-[calc(100dvh-var(--staff-header-h)-var(--presenter-h))]";
+
+/** The L2 review console: queue, case, decision. */
+export function ConsoleScreen() {
+  const t = useT("console");
+  const tc = useT("common");
+  const data = useDemo((s) => s.data);
+  const { state, retry } = useScreenState();
+  const now = useNow();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const caseParam = params.get("case");
+
+  const entries = useMemo(() => reviewQueue(data, now), [data, now]);
+  const decided = useMemo(() => decidedQueue(data), [data]);
+  const selectedId =
+    caseParam ?? entries[0]?.leadCaseId ?? decided[0]?.leadCaseId ?? "";
+  const kase = selectedId ? data.cases[selectedId] : undefined;
+
+  const select = useCallback(
+    (id: string) => {
+      const next = new URLSearchParams(params.toString());
+      next.set("case", id);
+      next.delete("state");
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    },
+    [params, pathname, router],
+  );
+
+  // J / K move through the queue from anywhere on the screen.
+  useEffect(() => {
+    if (state !== "ready") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key !== "j" && key !== "k") return;
+      const all = [...entries, ...decided];
+      const i = all.findIndex((x) => x.leadCaseId === selectedId);
+      const next =
+        all[key === "j" ? Math.min(i + 1, all.length - 1) : Math.max(i - 1, 0)];
+      if (next) {
+        e.preventDefault();
+        select(next.leadCaseId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [state, entries, decided, selectedId, select]);
+
+  if (state === "loading")
+    return <ConsoleSkeleton label={tc("states.loading")} />;
+  if (state === "error") {
+    return (
+      <div className={`grid place-items-center ${paneHeight}`}>
+        <StatePanel kind="error" onRetry={retry} />
+      </div>
+    );
+  }
+  if (state === "empty") {
+    return (
+      <div className={`grid place-items-center ${paneHeight}`}>
+        <StatePanel
+          kind="empty"
+          title={t("queue.emptyTitle")}
+          body={t("queue.emptyBody")}
+        />
+      </div>
+    );
+  }
+
+  const stage = kase ? stageAt(kase, now) : undefined;
+
+  return (
+    <div className={`grid grid-cols-[19rem_minmax(0,1fr)_20rem] ${paneHeight}`}>
+      <aside
+        aria-label={t("queue.label")}
+        className="relative flex min-h-0 flex-col border-e border-line bg-surface"
+      >
+        <CaseQueue
+          data={data}
+          entries={entries}
+          decided={decided}
+          selectedId={selectedId}
+          onSelect={select}
+          now={now}
+        />
+      </aside>
+
+      <div className="relative min-h-0 overflow-y-auto">
+        {!kase ? (
+          <StatePanel
+            kind={selectedId ? "not-found" : "empty"}
+            title={selectedId ? undefined : t("select.title")}
+            body={selectedId ? undefined : t("select.body")}
+            className="h-full"
+          />
+        ) : (
+          <div className="mx-auto max-w-[56rem] space-y-4 px-6 py-5">
+            <CaseHeader data={data} kase={kase} now={now} />
+            <CustomerSummary data={data} kase={kase} />
+            {stage === "investigating" ? (
+              <InvestigatingSteps kase={kase} now={now} />
+            ) : (
+              <>
+                <VerdictCard kase={kase} />
+                <EvidencePanel evidence={scenarios[kase.scenarioId].evidence} />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <aside className="relative flex min-h-0 flex-col overflow-y-auto border-s border-line bg-surface">
+        {kase && <ActionRail key={kase.id} data={data} kase={kase} now={now} />}
+      </aside>
+    </div>
+  );
+}
+
+function ConsoleSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      className={`grid grid-cols-[19rem_minmax(0,1fr)_20rem] ${paneHeight}`}
+    >
+      <div className="space-y-2 border-e border-line bg-surface p-4">
+        <Skeleton className="h-5 w-24" />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-16 w-full" />
+        ))}
+      </div>
+      <div className="space-y-4 px-6 py-5">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+      <div className="space-y-3 border-s border-line bg-surface p-4">
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    </div>
+  );
+}

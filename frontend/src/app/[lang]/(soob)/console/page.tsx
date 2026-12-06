@@ -1,3 +1,12 @@
-export default function Page() {
-  return <div className="p-8 text-fg-muted">(soob)/console</div>;
+import { Suspense } from "react";
+import { ConsoleScreen } from "@/features/console/ConsoleScreen";
+
+export const metadata = { title: "Review" };
+
+export default function ConsolePage() {
+  return (
+    <Suspense>
+      <ConsoleScreen />
+    </Suspense>
+  );
 }

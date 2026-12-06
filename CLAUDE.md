@@ -29,7 +29,7 @@ The stack is only partly decided. Don't add frameworks or dependencies without a
 ```
 backend/     Python API and AI logic
 frontend/    Web UI
-.claude/     Shared Claude Code settings and slash commands
+.claude/     Shared Claude Code settings, slash commands, and skills
 ```
 
 TODO: update this once the folders are scaffolded.
@@ -96,6 +96,13 @@ These apply to everyone, including Claude sessions.
 
 Slash commands: `/start-task <name>/<short-desc>` syncs `main` and creates the branch;
 `/pr-ready` runs checks and drafts a PR description.
+
+## Shared skills
+
+Team skills live in `.claude/skills/` and load automatically. See `.claude/skills/README.md`
+for the groups (PRD, frontend, backend, verification, team) and the suggested order.
+Planning starts with `/grill-me`. Before a PR, run `/deslop`, `/thermo-nuclear-code-quality-review`,
+and `/pr-ready`.
 
 ## Personal overrides
 

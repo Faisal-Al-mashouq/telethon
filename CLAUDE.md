@@ -52,6 +52,28 @@ cd frontend && npm install    # JS deps
 | Lint               | `uv run ruff check .`                    | `npm run lint`         |
 | Format             | `uv run ruff format .`                   | TODO                   |
 
+## Testing rules
+
+These apply to everyone, including Claude sessions.
+
+1. **Every component has its own unit tests.** A component is a module, service, API route,
+   model wrapper, or UI component. Its tests live in a dedicated file:
+   - Backend: `backend/tests/test_<module>.py`, mirroring the module path.
+   - Frontend: `<Component>.test.ts(x)` next to the component.
+2. **Test first.** Before implementing or changing behavior, write the test and run it.
+   Confirm it **fails for the expected reason** (an assertion failure, not an import error or typo).
+   Then write the code until it passes. For a bug fix, start with a test that reproduces the bug.
+3. **Verify with targeted tests.** After changing a component, run that component's tests by path
+   and report the exact command and result. Running only the full suite doesn't count.
+   ```bash
+   uv run pytest backend/tests/test_<module>.py           # one component
+   uv run pytest backend/tests/test_<module>.py -k <name> # one test
+   npm test -- <path/to/Component.test.tsx>               # one component (frontend)
+   ```
+4. **Don't weaken tests to make them pass.** Don't delete, skip, or loosen a failing test unless
+   the behavior was meant to change, and say so in the PR.
+5. **Run the full suite before pushing**, in addition to the targeted runs.
+
 ## Coding conventions
 
 - Python: type hints on public functions, `ruff` for lint and formatting.
@@ -67,7 +89,8 @@ cd frontend && npm install    # JS deps
 - **Small, focused commits** with clear messages that say what changed and why.
 - **Before starting work:** `git checkout main && git pull`, then branch. On an existing branch,
   `git fetch origin && git rebase origin/main`.
-- **Before pushing:** run tests and lint for any part of the code you touched.
+- **Before pushing:** run the targeted tests for each component you touched, then the full test
+  suite and lint (see Testing rules).
 - **No secrets in code.** Put them in `.env` (gitignored). When you add a new variable,
   add it to `.env.example` with a placeholder value in the same PR.
 

@@ -42,8 +42,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: false
+          GITLEAKS_VERSION: 8.30.1 # keep in sync with .pre-commit-config.yaml
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # no lockfile to key on; uvx only fetches ruff and pytest
 
       - name: Test the CI scripts
         if: ${{ !cancelled() }}

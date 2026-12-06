@@ -1,0 +1,41 @@
+"use client";
+
+import { aggregators } from "@/data/fixtures";
+import type { OwnerKind } from "@/data/types";
+import { useL, useT } from "@/i18n/I18nProvider";
+import { Chip, type ChipProps } from "../ui/Chip";
+
+export function OwnerChip({
+  owner,
+  aggregatorId,
+  size,
+  className,
+}: {
+  owner: OwnerKind;
+  aggregatorId?: string;
+  size?: ChipProps["size"];
+  className?: string;
+}) {
+  const t = useT("common");
+  const l = useL();
+  if (owner === "unknown") {
+    return (
+      <Chip tone="warning" dot size={size} className={className}>
+        {t("ai.unknownOwner")}
+      </Chip>
+    );
+  }
+  if (owner === "soob") {
+    return (
+      <Chip tone="accent" dot size={size} className={className}>
+        {t("owner.soob")}
+      </Chip>
+    );
+  }
+  const aggregator = aggregatorId ? aggregators[aggregatorId] : undefined;
+  return (
+    <Chip tone="agg" dot size={size} className={className}>
+      {aggregator ? l(aggregator.name) : t("owner.aggregator")}
+    </Chip>
+  );
+}

@@ -1,0 +1,100 @@
+{
+  "app": {
+    "name": "CaseRelay",
+    "tagline": "Soob support desk",
+    "skip": "Skip to content"
+  },
+  "nav": {
+    "console": "Review",
+    "incidents": "Incidents",
+    "aggregator": "Aggregator portal",
+    "chat": "Customer chat",
+    "scorecard": "Scorecard",
+    "primary": "Main",
+    "reviewer": "Signed in as {name}",
+    "pendingReview": "{count} waiting"
+  },
+  "locale": {
+    "switchTo": "العربية",
+    "switchLabel": "Switch to Arabic"
+  },
+  "ai": {
+    "tag": "AI",
+    "tagLabel": "Written by AI",
+    "confidence": "{value} confidence",
+    "confidenceLabel": "AI confidence",
+    "low": "Low confidence",
+    "unknownOwner": "Owner unknown"
+  },
+  "owner": {
+    "soob": "Soob",
+    "aggregator": "Aggregator",
+    "unknown": "Unknown"
+  },
+  "stage": {
+    "investigating": "L1 investigating",
+    "review": "Needs review",
+    "with_owner": "With owner",
+    "fixed": "Fixed",
+    "rejected": "Rejected"
+  },
+  "aggStatus": {
+    "new": "New",
+    "acknowledged": "Acknowledged",
+    "fixing": "Fixing",
+    "fixed": "Fixed"
+  },
+  "sla": {
+    "left": "{time} left",
+    "overdue": "{time} over",
+    "stopped": "Stopped at {time}",
+    "breached": "SLA breached",
+    "critical": "Under 30 min",
+    "warning": "Under 2 h",
+    "ok": "On track",
+    "label": "Time left to respond"
+  },
+  "human": {
+    "by": "{name} · {time}",
+    "you": "You"
+  },
+  "mask": {
+    "reveal": "Reveal",
+    "revealLabel": "Reveal customer details (logged)",
+    "revealedBy": "Revealed by {name}",
+    "masked": "Masked"
+  },
+  "channel": {
+    "chat": "Chat",
+    "voice": "Voice"
+  },
+  "customers": {
+    "one": "{count} customer",
+    "other": "{count} customers"
+  },
+  "relay": {
+    "l0": "L0",
+    "l1": "L1",
+    "l2": "L2",
+    "owner": "Owner",
+    "label": "Case progress"
+  },
+  "states": {
+    "loading": "Loading…",
+    "errorTitle": "Couldn't load this",
+    "errorBody": "The demo data didn't load. Try again; if it keeps failing, reset the demo from the presenter bar.",
+    "retry": "Try again",
+    "emptyTitle": "Nothing here",
+    "notFound": "We couldn't find that."
+  },
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "copied": "Copied",
+    "back": "Back"
+  },
+  "time": {
+    "justNow": "just now"
+  }
+}

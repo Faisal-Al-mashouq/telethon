@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  aggregatorIds,
+  aggregators,
+  baselineCustomers,
+  chatOrders,
+  makeCustomer,
+  makeOrder,
+  people,
+  scenarioAggregator,
+  seedAggregatorCases,
+  seedCases,
+} from "./fixtures";
+
+describe("fixtures", () => {
+  it("gives every customer a Saudi mobile number and a name in both languages", () => {
+    for (const c of baselineCustomers) {
+      expect(c.phone).toMatch(/^\+9665\d{8}$/);
+      expect(c.name.en && c.name.ar).toBeTruthy();
+    }
+  });
+
+  it("describes chat orders in plain language without their IDs", () => {
+    for (const o of chatOrders) {
+      expect(o.plainLabel.en).not.toContain(o.id);
+      expect(o.plainDetail.ar).not.toContain(o.id);
+    }
+  });
+
+  it("links every seeded aggregator case to a seeded case of the same scenario", () => {
+    for (const ac of seedAggregatorCases) {
+      const source = seedCases.find((c) => c.id === ac.sourceCaseId);
+      expect(source?.scenarioId).toBe(ac.scenarioId);
+      expect(aggregators[ac.aggregatorId]).toBeDefined();
+    }
+  });
+
+  it("maps every scenario to a known aggregator", () => {
+    for (const id of Object.values(scenarioAggregator))
+      expect(aggregatorIds).toContain(id);
+  });
+
+  it("knows the person behind every connected agent", () => {
+    for (const a of Object.values(aggregators)) {
+      if (a.agentConnected) expect(people[`${a.id}-agent`]?.kind).toBe("agent");
+    }
+  });
+
+  it("generates the same customer for the same index, with a unique id", () => {
+    expect(makeCustomer(3)).toEqual(makeCustomer(3));
+    expect(makeCustomer(3).id).not.toBe(makeCustomer(4).id);
+    expect(makeOrder("ORD-1", "g001", 5).aggregatorId).toBe("nova");
+  });
+});

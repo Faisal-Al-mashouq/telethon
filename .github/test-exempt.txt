@@ -1,0 +1,26 @@
+# Files that don't need a dedicated unit test (read by scripts/check_component_tests.py).
+# fnmatch patterns matched against repo paths; * also matches across folders.
+# Add a pattern only for files with no behavior of their own. Explain new ones in the PR.
+
+# Python package and test plumbing
+*/__init__.py
+*/__main__.py
+*/conftest.py
+backend/migrations/*
+backend/alembic/*
+
+# Tool config
+*.config.js
+*.config.mjs
+*.config.cjs
+*.config.ts
+*.config.mts
+
+# Next.js framework files (routing shells, no logic of their own)
+*/layout.tsx
+*/template.tsx
+*/loading.tsx
+*/error.tsx
+*/global-error.tsx
+*/not-found.tsx
+*/next-env.d.ts

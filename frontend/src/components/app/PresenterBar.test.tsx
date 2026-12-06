@@ -1,0 +1,85 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useDemo } from "@/store/demo";
+import { nav, resetNav } from "@/test/navigation";
+import { renderIn } from "@/test/render";
+import { PresenterBar } from "./PresenterBar";
+
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).navigationMock(),
+);
+vi.mock("sonner", () => ({ toast: { message: vi.fn(), success: vi.fn() } }));
+
+beforeEach(() => {
+  resetNav();
+  useDemo.getState().reset();
+  useDemo.setState({ ready: true, presenterOpen: true, presenterTimer: {} });
+});
+
+describe("PresenterBar", () => {
+  it("offers six scenario triggers that each open a new case", async () => {
+    renderIn("en", <PresenterBar />);
+    const before = Object.keys(useDemo.getState().data.cases).length;
+    const triggers = screen.getAllByRole("button", { name: /^New case:/ });
+    expect(triggers).toHaveLength(6);
+    await userEvent.click(triggers[3]);
+    expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(before + 1);
+  });
+
+  it("spawns 20 customers with the same fault", async () => {
+    renderIn("en", <PresenterBar />);
+    const before = Object.keys(useDemo.getState().data.cases).length;
+    await userEvent.click(
+      screen.getByRole("button", { name: "Spawn 20 customers" }),
+    );
+    expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(
+      before + 20,
+    );
+  });
+
+  it("starts the big timer", async () => {
+    renderIn("en", <PresenterBar />);
+    expect(screen.getByRole("timer")).toHaveTextContent("00:00");
+    await userEvent.click(screen.getByRole("button", { name: "Start timer" }));
+    expect(useDemo.getState().presenterTimer.startedAt).toBeDefined();
+  });
+
+  it("asks for a second click before resetting the demo", async () => {
+    useDemo.getState().trigger(1);
+    const count = Object.keys(useDemo.getState().data.cases).length;
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Reset demo" }));
+    expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(count);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Click again to reset" }),
+    );
+    expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(count - 1);
+  });
+
+  it("collapses to a small handle", async () => {
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hide presenter controls" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Spawn 20 customers" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show presenter controls" }),
+    ).toBeInTheDocument();
+  });
+
+  it("links to every demo surface in the current language", () => {
+    nav.pathname = "/ar/console";
+    renderIn("ar", <PresenterBar />);
+    expect(screen.getByRole("link", { name: "المحادثة" })).toHaveAttribute(
+      "href",
+      "/ar/chat",
+    );
+    expect(screen.getByRole("link", { name: "البوابة" })).toHaveAttribute(
+      "href",
+      "/ar/aggregator",
+    );
+  });
+});

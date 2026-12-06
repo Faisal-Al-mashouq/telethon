@@ -1,0 +1,9 @@
+{
+  "shell": {
+    "portal": "Partner portal",
+    "cases": "Cases",
+    "mcp": "MCP agent",
+    "poweredBy": "Cases from Soob, powered by CaseRelay",
+    "nav": "Portal"
+  }
+}

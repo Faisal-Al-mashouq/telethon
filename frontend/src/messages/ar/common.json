@@ -1,0 +1,104 @@
+{
+  "app": {
+    "name": "CaseRelay",
+    "tagline": "مكتب دعم صوب",
+    "skip": "تخطَّ إلى المحتوى"
+  },
+  "nav": {
+    "console": "المراجعة",
+    "incidents": "الحوادث",
+    "aggregator": "بوابة المجمِّع",
+    "chat": "محادثة العميل",
+    "scorecard": "بطاقة الأداء",
+    "primary": "الرئيسية",
+    "reviewer": "مسجّل الدخول باسم {name}",
+    "pendingReview": "{count} بالانتظار"
+  },
+  "locale": {
+    "switchTo": "English",
+    "switchLabel": "التبديل إلى الإنجليزية"
+  },
+  "ai": {
+    "tag": "ذكاء اصطناعي",
+    "tagLabel": "كتبه الذكاء الاصطناعي",
+    "confidence": "ثقة {value}",
+    "confidenceLabel": "ثقة الذكاء الاصطناعي",
+    "low": "ثقة منخفضة",
+    "unknownOwner": "المسؤول غير معروف"
+  },
+  "owner": {
+    "soob": "صوب",
+    "aggregator": "المجمِّع",
+    "unknown": "غير معروف"
+  },
+  "stage": {
+    "investigating": "L1 يحقق",
+    "review": "بانتظار المراجعة",
+    "with_owner": "لدى المسؤول",
+    "fixed": "تم الإصلاح",
+    "rejected": "مرفوضة"
+  },
+  "aggStatus": {
+    "new": "جديدة",
+    "acknowledged": "مستلمة",
+    "fixing": "قيد الإصلاح",
+    "fixed": "تم الإصلاح"
+  },
+  "sla": {
+    "left": "متبقٍّ {time}",
+    "overdue": "متأخرة {time}",
+    "stopped": "توقّف عند {time}",
+    "breached": "تجاوزت المهلة",
+    "critical": "أقل من 30 د",
+    "warning": "أقل من ساعتين",
+    "ok": "ضمن المهلة",
+    "label": "الوقت المتبقي للرد"
+  },
+  "human": {
+    "by": "{name} · {time}",
+    "you": "أنت"
+  },
+  "mask": {
+    "reveal": "إظهار",
+    "revealLabel": "إظهار بيانات العميل (يُسجَّل)",
+    "revealedBy": "أظهرها {name}",
+    "masked": "مخفية"
+  },
+  "channel": {
+    "chat": "محادثة",
+    "voice": "مكالمة"
+  },
+  "customers": {
+    "zero": "لا عملاء",
+    "one": "عميل واحد",
+    "two": "عميلان",
+    "few": "{count} عملاء",
+    "many": "{count} عميلًا",
+    "other": "{count} عميل"
+  },
+  "relay": {
+    "l0": "L0",
+    "l1": "L1",
+    "l2": "L2",
+    "owner": "المسؤول",
+    "label": "مسار الحالة"
+  },
+  "states": {
+    "loading": "جارٍ التحميل…",
+    "errorTitle": "تعذّر التحميل",
+    "errorBody": "لم تُحمَّل بيانات العرض. حاول مجددًا، وإن تكرر الخطأ فأعد ضبط العرض من شريط المقدّم.",
+    "retry": "حاول مجددًا",
+    "emptyTitle": "لا شيء هنا",
+    "notFound": "لم نجد ما تبحث عنه."
+  },
+  "actions": {
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "copy": "نسخ",
+    "copied": "نُسخ",
+    "back": "رجوع"
+  },
+  "time": {
+    "justNow": "الآن"
+  }
+}

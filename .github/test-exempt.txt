@@ -24,3 +24,16 @@ backend/alembic/*
 */global-error.tsx
 */not-found.tsx
 */next-env.d.ts
+
+# Next.js pages: each only reads params and renders a feature screen, which has its own tests
+frontend/src/app/*page.tsx
+
+# Frontend type-only modules and test plumbing
+frontend/src/data/types.ts
+frontend/src/data/state.ts
+frontend/src/test/*
+frontend/vitest.setup.ts
+frontend/scripts/*
+
+# Message catalogue loader: covered by frontend/src/i18n/messages.test.ts (keys match, none empty)
+frontend/src/i18n/messages.ts

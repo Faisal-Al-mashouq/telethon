@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { investigationSeconds, scenarioIds, scenarios } from "./scenarios";
+import type { Localized } from "./types";
+
+const filled = (l: Localized) =>
+  l.en.trim().length > 0 && l.ar.trim().length > 0;
+
+describe.each(scenarioIds)("scenario %i", (id) => {
+  const s = scenarios[id];
+
+  it("has every customer-facing and reviewer-facing text in both languages", () => {
+    for (const text of [
+      s.title,
+      s.customerStatement,
+      s.verdict.title,
+      s.verdict.description,
+      s.customerAck,
+      s.customerUpdate,
+      s.fixNote,
+    ]) {
+      expect(filled(text)).toBe(true);
+    }
+    expect(s.investigation.every((step) => filled(step.label))).toBe(true);
+    expect(filled(s.evidence.metric.label)).toBe(true);
+  });
+
+  it("runs its L1 steps in time order", () => {
+    const times = s.investigation.map((step) => step.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(investigationSeconds(id)).toBe(times.at(-1));
+  });
+
+  it("highlights exactly one failing span, on the side its verdict blames", () => {
+    const failing = s.evidence.trace.filter((span) => span.status === "error");
+    expect(failing).toHaveLength(1);
+    if (s.verdict.owner !== "unknown")
+      expect(failing[0].side).toBe(s.verdict.owner);
+  });
+
+  it("names an aggregator whenever the verdict blames one", () => {
+    if (s.verdict.owner === "aggregator")
+      expect(s.verdict.aggregatorId).toBeTruthy();
+    expect(s.verdict.confidence).toBeGreaterThan(0);
+    expect(s.verdict.confidence).toBeLessThanOrEqual(1);
+  });
+
+  it("never mentions an order ID in what customers read", () => {
+    for (const text of [s.customerAck, s.customerUpdate]) {
+      expect(text.en).not.toMatch(/ORD-\d+/);
+      expect(text.ar).not.toMatch(/ORD-\d+/);
+    }
+  });
+});

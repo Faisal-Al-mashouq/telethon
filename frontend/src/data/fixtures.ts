@@ -196,7 +196,7 @@ export const scenarioProduct: Record<
   },
 };
 
-const cities: Localized[] = [
+export const cities: Localized[] = [
   { en: "Riyadh", ar: "الرياض" },
   { en: "Jeddah", ar: "جدة" },
   { en: "Dammam", ar: "الدمام" },
@@ -534,7 +534,8 @@ export const aiHistory = {
   l1VerdictsKept: 1341,
 };
 
-const firstNames: { name: Localized; language: "ar" | "en" }[] = [
+/** Generated customers draw their name, language and city from these tables (see makeCustomer). */
+export const firstNames: { name: Localized; language: "ar" | "en" }[] = [
   { name: { en: "Mohammed", ar: "محمد" }, language: "ar" },
   { name: { en: "Sara", ar: "سارة" }, language: "ar" },
   { name: { en: "Fahad", ar: "فهد" }, language: "ar" },
@@ -554,7 +555,7 @@ const firstNames: { name: Localized; language: "ar" | "en" }[] = [
   { name: { en: "Ibrahim", ar: "إبراهيم" }, language: "ar" },
 ];
 
-const lastNames: Localized[] = [
+export const lastNames: Localized[] = [
   { en: "Al-Zahrani", ar: "الزهراني" },
   { en: "Al-Malki", ar: "المالكي" },
   { en: "Al-Shammari", ar: "الشمري" },

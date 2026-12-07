@@ -9,7 +9,7 @@
 # matters. Dependabot's docker entry (.github/dependabot.yml) proposes newer versions weekly.
 FROM ghcr.io/astral-sh/uv:0.8.15 AS uv
 
-FROM python:3.13.7-slim-bookworm AS build
+FROM python:3.15.2-slim-bookworm AS build
 COPY --from=uv /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -25,7 +25,7 @@ COPY app ./app
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
-FROM python:3.13.7-slim-bookworm
+FROM python:3.15.2-slim-bookworm
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app

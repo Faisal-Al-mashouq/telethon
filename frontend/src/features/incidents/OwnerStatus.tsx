@@ -1,11 +1,11 @@
 "use client";
 
 import {
+  ArrowRight,
   Bot,
   CircleHelp,
   Hourglass,
   Ban,
-  SquareArrowOutUpRight,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -221,10 +221,7 @@ function AggregatorClock({ ac, now }: { ac: AggregatorCase; now: number }) {
         )}
       >
         {t("owner.openPortal")}
-        <SquareArrowOutUpRight
-          aria-hidden="true"
-          className="rtl:-scale-x-100"
-        />
+        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
       </Link>
     </div>
   );

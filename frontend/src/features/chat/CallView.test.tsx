@@ -43,6 +43,22 @@ describe("CallView", () => {
     expect(screen.getByRole("timer")).toBeInTheDocument();
   });
 
+  it("rings the agent while it speaks by fading a layer, not animating a shadow", () => {
+    renderIn(
+      "en",
+      <CallView
+        context={report}
+        pace={pace}
+        onEnd={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    advance(100);
+    const ring = document.querySelector("[data-speaking-ring]");
+    expect(ring).toHaveClass("transition-opacity");
+    expect(document.querySelector(".transition-shadow")).toBeNull();
+  });
+
   it("runs the call in Arabic for an Arabic UI", () => {
     renderIn(
       "ar",

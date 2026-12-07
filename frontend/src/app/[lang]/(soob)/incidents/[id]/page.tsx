@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { IncidentScreen } from "@/features/incidents/IncidentScreen";
+import { pageTitle } from "@/i18n/pageTitle";
 
-export const metadata = { title: "Incident" };
+export const generateMetadata = pageTitle("incident");
 
 export default async function IncidentPage({
   params,

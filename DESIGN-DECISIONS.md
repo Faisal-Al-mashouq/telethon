@@ -292,4 +292,12 @@ The session had no taste corrections from the user, only the handover brief, so 
   - Two hover colours are redundant.
   - The partner monogram is hard-coded.
   - Page title sizes differ between staff and partner pages.
-- **The investigating chip in the queue is teal, so it borrows Soob's owner colour.** See "Final review" for whether it changed.
+- **The investigating chip in the queue is teal, so it borrows Soob's owner colour.** Kept. While L1 investigates, the case *is* with Soob, so the colour tells the truth. The final reviewer didn't flag it.
+
+## Final review fixes
+
+The final reviewer passed all six checks and found 2 P1s and 7 P2s; all were fixed (details in `REVIEW-LOG.md`). The calls behind them:
+
+- **J/K belong to the screen, not the list.** The focused list used to clamp J at the end of the review list while the screen-wide handler crossed into Decided. Letters now always go through the screen-wide shortcut, so they behave the same wherever focus is and the shortcuts switch turns them off everywhere (WCAG 2.1.4). Arrows, Home and End stay with the list.
+- **Toasts are a staff echo.** They never mount on the customer chat. Dismissing them on entry also covers a presenter switching tabs mid-toast.
+- **Page titles come from the catalogues**, through one `pageTitle(page)` helper. That way the template " · CaseRelay" stays in the root layout.

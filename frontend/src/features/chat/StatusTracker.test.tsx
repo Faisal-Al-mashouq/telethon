@@ -23,6 +23,11 @@ describe("StatusTracker", () => {
     expect(screen.getByText("Updates in Arabic")).toBeInTheDocument();
   });
 
+  it("names the update language in Arabic without a tatweel seam", () => {
+    renderIn("ar", <StatusTracker status="received" language="ar" />);
+    expect(screen.getByText("التحديثات باللغة العربية")).toBeInTheDocument();
+  });
+
   it("shows every step done once it's fixed", () => {
     renderIn("ar", <StatusTracker status="fixed" language="ar" />);
     const steps = screen.getAllByRole("listitem");

@@ -100,5 +100,15 @@
   },
   "time": {
     "justNow": "الآن"
+  },
+  "pageTitle": {
+    "console": "المراجعة",
+    "incidents": "الحوادث",
+    "incident": "حادثة",
+    "aggregator": "الحالات",
+    "aggregatorCase": "حالة",
+    "mcp": "وكيل MCP",
+    "scorecard": "بطاقة الأداء",
+    "chat": "محادثة الدعم"
   }
 }

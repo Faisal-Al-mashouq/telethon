@@ -91,7 +91,6 @@ export function ActionRail({
   const shownStage = useRef<string | null>(null);
   const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
-  // A decision made here rises in; a case that was already decided when opened sits still.
   const group = caseGroup(data, kase);
   const { verdict } = kase;
   const aggregator = verdict.aggregatorId

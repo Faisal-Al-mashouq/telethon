@@ -32,4 +32,24 @@ describe("CaseHeader", () => {
     expect(screen.getByText("INC-0409")).toBeInTheDocument();
     expect(screen.getByText("3 عملاء")).toBeInTheDocument();
   });
+
+  it("flashes the customer count when the open case joins an incident", () => {
+    const joined = d.cases["CR-24818"];
+    const alone = { ...joined, incidentId: undefined };
+    const { rerender } = renderIn(
+      "en",
+      <CaseHeader data={d} kase={alone} now={T0} />,
+    );
+    rerender(<CaseHeader data={d} kase={joined} now={T0} />);
+    expect(screen.getByText("3 customers").closest("[data-tone]")).toHaveClass(
+      "animate-flash",
+    );
+  });
+
+  it("doesn't flash the count when a grouped case is opened", () => {
+    renderIn("en", <CaseHeader data={d} kase={d.cases["CR-24818"]} now={T0} />);
+    expect(
+      screen.getByText("3 customers").closest("[data-tone]"),
+    ).not.toHaveClass("animate-flash");
+  });
 });

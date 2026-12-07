@@ -70,7 +70,7 @@
   },
   "tracker": {
     "heading": "حالتك",
-    "updates": "التحديثات بـ{language}",
+    "updates": "التحديثات باللغة {language}",
     "steps": {
       "received": "استلمناها",
       "diagnosing": "نبحث عن السبب",

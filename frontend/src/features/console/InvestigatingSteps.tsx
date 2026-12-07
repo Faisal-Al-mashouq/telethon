@@ -71,7 +71,7 @@ function StepRow({
     <li
       data-state={state}
       className={cn(
-        "flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors duration-300",
+        "flex items-center gap-3 rounded-md px-2 py-1.5",
         state === "running" && "bg-accent-soft",
       )}
     >

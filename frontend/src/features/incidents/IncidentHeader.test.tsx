@@ -33,6 +33,11 @@ describe("IncidentHeader", () => {
     expect(
       screen.getByRole("link", { name: /فتح في وحدة المراجعة/ }),
     ).toHaveAttribute("href", "/ar/console?case=CR-24818");
+    // Same-tab link: an arrow that points along the reading direction, not the external-link box.
+    const icon = screen
+      .getByRole("link", { name: /فتح في وحدة المراجعة/ })
+      .querySelector("svg");
+    expect(icon).toHaveClass("lucide-arrow-right", "rtl:-scale-x-100");
     expect(screen.getByRole("link", { name: /كل الحوادث/ })).toHaveAttribute(
       "href",
       "/ar/incidents",

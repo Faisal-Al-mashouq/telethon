@@ -43,6 +43,9 @@ describe("OwnerStatus", () => {
       "href",
       `/en/aggregator/cases/${incident.aggregatorCaseId}`,
     );
+    expect(
+      screen.getByRole("link", { name: /Open in portal/ }).querySelector("svg"),
+    ).toHaveClass("lucide-arrow-right");
   });
 
   it("stops the clock when the fix is posted", () => {

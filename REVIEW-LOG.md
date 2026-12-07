@@ -211,3 +211,39 @@ Fresh reviewer on f5a30d2 (design/a11y plus a break-it pass). Screenshots: `scra
 ### Must-pass checks (after fixes)
 
 All six pass. Not covered: screen-reader output, live Arabic chat at 390px, cross-tab localStorage races (known gap).
+
+## Final review
+
+Fresh reviewer after the polish and motion passes (commit 0227bcf). It walked Scenario 5 in one tab with motion on and reduced, and the chat at 390px in EN and AR through to the post-fix update. No console errors. Evidence: `scratchpad/final-review/` (report in `report.md`).
+
+### Must-pass checks (as found)
+
+| # | Check | Result | Note |
+|---|---|---|---|
+| 1 | No RTL breaks | PASS | Chat, console (incl. unknown owner), aggregator case, MCP, incidents, scorecard and the fixed incident mirror. Phone numbers, SM-DP+ and IDs stay LTR. |
+| 2 | WCAG AA contrast | PASS | Script over every text element on 12 screens and states. Lowest pair 5.06:1 (`fg-subtle` on `danger-soft`). |
+| 3 | Keyboard-operable console | PASS | 34 tab stops, each with a visible outline. E/R/G open and focus their panel; Escape returns focus. |
+| 4 | No order IDs to customers | PASS | Text and `aria-label`/`title`/`alt`/`placeholder`/`value` searched for `ORD-`, `CR-`, `AC-`, `INC-` at every chat step, EN and AR. |
+| 5 | Every AI output shows confidence | PASS | Verdict, queue tags, unknown owner 31%, order match, the agent's fix, incidents. |
+| 6 | Nothing leaves Soob without approval | PASS | `approve` refuses an unknown owner; only `approve` creates aggregator cases; `postFix` only acts on those. |
+
+### Fixed
+
+- **P1, no flash when the open case joins an incident.** The count chip only mounts once the case has an incident, so its own watcher saw 21 as the first value. `CaseHeader` now watches the group size itself and passes `grew` to `CustomerCount`. Tests: CaseHeader "flashes the customer count when the open case joins an incident", "doesn't flash the count when a grouped case is opened".
+- **P1, Arabic routes had English tab titles.** Every page now exports `generateMetadata = pageTitle(page)` (`src/i18n/pageTitle.ts`), reading `common.pageTitle.*` in the route's language. Test: `src/i18n/pageTitle.test.ts`. Confirmed live: `/ar/chat` is "محادثة الدعم · CaseRelay".
+- **P2, the staff "Approved and sent" toast showed on the customer chat.** The Toaster isn't mounted on `/{lang}/chat`, and entering the chat dismisses any open toast. Test: AppProviders "keeps staff toasts off the customer chat".
+- **P2, same-tab links used the external-link icon.** "Open in console" and "Open in portal" use an arrow that flips in RTL. Tests in IncidentHeader and OwnerStatus.
+- **P2, tatweel seam "التحديثات بـالعربية".** Now "التحديثات باللغة العربية". Test in StatusTracker.
+- **P2, two paint-property transitions.** The CallView speaking ring is its own layer that fades with opacity; the InvestigatingSteps row no longer transitions its background (the tick marks the change). Tests in CallView and InvestigatingSteps.
+- **P2, reduced motion left `transition: all` at 0.01ms.** Non-exempt elements now get `transition: none`.
+- **P2, J/K disagreed at the end of the review list.** The list no longer handles letters; J/K always go through the screen-wide shortcut, so they cross into Decided the same way and obey the shortcuts switch. Arrow keys, Home and End stay with the list. Tests: CaseQueue "leaves J and K to the screen-wide shortcuts", ConsoleScreen "ignores J in the focused queue when shortcuts are off".
+- **P2, stale comment** in ActionRail removed.
+
+### Not changed
+
+- The 900ms colour-only flash and the tick from `scale(0.6)`: kept in the review-animations pass, and the reviewer passed both.
+- The queue's teal "L1 investigating" chip: the reviewer didn't flag it (see DESIGN-DECISIONS).
+
+### Must-pass checks (after fixes)
+
+All six pass. Suite: 89 files, 537 tests. Not covered: screen readers, real mobile devices, CPU throttling, widths other than 1440/390, two-tab races (known gap).

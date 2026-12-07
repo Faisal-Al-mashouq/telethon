@@ -84,6 +84,14 @@ describe("ConsoleScreen", () => {
     expect(nav.replace).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores J in the focused queue when shortcuts are off", async () => {
+    useDemo.getState().setShortcuts(false);
+    renderIn("en", <ConsoleScreen />);
+    screen.getByRole("listbox", { name: "Cases to review" }).focus();
+    await userEvent.keyboard("j");
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
   it("moves with J on an Arabic keyboard layout too", () => {
     renderIn("ar", <ConsoleScreen />);
     act(() => {

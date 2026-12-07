@@ -75,7 +75,7 @@ def test_the_console_reads_l1s_tool_calls_and_verdict(l1_client: TestClient) -> 
     call = body["calls"][0]
     assert call["tool"] == "logfire.query_traces"
     assert call["ref"] == "trace:4f9c2e7a1b0d8e63"
-    assert "smdp.authenticate_client" in call["finding"]
+    assert "nova.get_esim_status" in call["finding"]
     assert isinstance(call["atMs"], int)
     assert body["verdict"]["owner"] == "aggregator"
     assert body["verdict"]["aggregatorId"] == "nova"

@@ -58,7 +58,7 @@ def verdict(**overrides: Any) -> dict[str, Any]:
         "owner": "aggregator",
         "aggregatorId": "nova",
         "confidence": 0.9,
-        "summary": "Nova's SM-DP+ rejects profile downloads with 8.2.6.",
+        "summary": "Nova's API reports the eSIM profiles as not released.",
         "evidence": ["trace:4f9c2e7a1b0d8e63", "log:4f9c2e7a:2"],
     }
     return {"verdict": {**v, **overrides}}
@@ -107,7 +107,7 @@ async def test_the_rigged_calls_are_spread_over_the_engines_investigation() -> N
 async def test_with_a_model_l1_calls_the_tools_it_asks_for_and_returns_its_verdict() -> None:
     model = FakeModel(
         call("logfire.query_traces", order=ORDER),
-        call("logfire.query_logs", service="nova-smdp", window=60, limit=3),
+        call("logfire.query_logs", service="soob-esim", window=60, limit=3),
         verdict(),
     )
     inv = await run(model)
@@ -122,7 +122,7 @@ async def test_with_a_model_l1_calls_the_tools_it_asks_for_and_returns_its_verdi
     assert inv.verdict.evidence == ["trace:4f9c2e7a1b0d8e63", "log:4f9c2e7a:2"]
     assert inv.verdict.matches_case
     # The tool's result went back to the model.
-    assert "smdp.authenticate_client" in model.seen[1][-1]["content"]
+    assert "nova.get_esim_status" in model.seen[1][-1]["content"]
 
 
 async def test_the_model_sees_the_case_and_the_tools_but_no_phone_number() -> None:
@@ -191,7 +191,7 @@ async def test_a_failing_model_hands_over_to_the_rigged_l1(bad: Any) -> None:
 async def test_a_tool_error_goes_back_to_the_model_so_it_can_recover() -> None:
     model = FakeModel(
         call("logfire.query_logs", service="billing"),
-        call("logfire.query_logs", service="nova-smdp"),
+        call("logfire.query_logs", service="soob-esim"),
         verdict(evidence=["log:4f9c2e7a:2"]),
     )
     inv = await run(model)

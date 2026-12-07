@@ -27,3 +27,14 @@ def test_runbooks_form_one_library_with_unique_ids() -> None:
     ids = [r.id for r in l1_seed().runbooks]
     assert len(ids) == len(set(ids))
     assert "RB-ESIM-07" in ids
+
+
+def test_scenario_5_holds_only_what_soob_can_see_from_its_side() -> None:
+    # Soob is a broker: no log lines from inside Nova's eSIM server, and no error code
+    # from the phone's own download, which Soob never sees.
+    seed = l1_seed().scenarios[5]
+    text = seed.model_dump_json()
+    for inside_nova in ("nova-smdp", "ES9+", "8.2.6", "AuthenticateClient"):
+        assert inside_nova not in text, inside_nova
+    services = {call.args["service"] for call in seed.plan if "service" in call.args}
+    assert services == {"soob-esim"}

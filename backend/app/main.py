@@ -15,10 +15,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
 
 from app.l0.llm import ChatCompletions, Complete
+from app.l1.runs import InvestigationRuns
 from app.logs import configure_logging
 from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
 from app.persistence import StateFile, StateWriter
-from app.routes import aggregator, customer, demo
+from app.routes import aggregator, customer, demo, investigations
 from app.settings import Settings, get_settings
 from app.store import DemoStore, run_ticker
 
@@ -58,9 +59,10 @@ def create_app(
     settings: Settings | None = None,
     store: DemoStore | None = None,
     l0: Complete | None = None,
+    l1: Complete | None = None,
 ) -> FastAPI:
     """The API. A given `store` is used as is, without STATE_FILE (tests drive their own).
-    A given `l0` replaces the model from the settings."""
+    A given `l0` or `l1` replaces the model from the settings. L1 shares L0's model settings."""
     settings = settings or get_settings()
     writer: StateWriter | None = None
     if store is None:
@@ -81,6 +83,7 @@ def create_app(
                     yield
                 finally:
                     store.close()
+                    await app.state.l1_runs.aclose()
                     tg.cancel_scope.cancel()
         finally:
             if writer is not None:
@@ -103,6 +106,10 @@ def create_app(
     app.state.settings = settings
     app.state.store = store
     app.state.l0 = l0 if l0 is not None else l0_model(settings)
+    l1_complete = l1 if l1 is not None else l0_model(settings)
+    app.state.l1_runs = InvestigationRuns(
+        store, l1_complete, settings.l0_model if l1_complete is not None else None
+    )
     # Added before CORS, so CORS wraps them and the front end can still read a 413 or a 500.
     app.add_middleware(CatchAll)
     app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)
@@ -113,7 +120,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=[demo.REVISION_HEADER],
     )
-    for module in (demo, aggregator, customer):
+    for module in (demo, aggregator, customer, investigations):
         app.include_router(module.router)
     return app
 

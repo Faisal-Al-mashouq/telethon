@@ -66,7 +66,7 @@ export function CaseThread({ thread }: { thread: ThreadMessage[] }) {
                 <span className="text-fg-muted">
                   {t(`thread.role.${m.from}`)}
                 </span>
-                {m.from === "agent" && <AiTag />}
+                {m.from === "agent" && <AiTag confidence={m.confidence} />}
                 <time
                   className="tabular ms-auto text-xs text-fg-subtle"
                   dateTime={new Date(m.at).toISOString()}

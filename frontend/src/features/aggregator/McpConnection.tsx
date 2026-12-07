@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { useLocale, useT } from "@/i18n/I18nProvider";
-import { cn } from "@/lib/cn";
+import { Switch } from "@/components/ui/Switch";
 import { formatRelative } from "@/lib/format";
 import { CopyButton } from "./CopyButton";
 import { maskKey } from "./select";
@@ -114,28 +114,14 @@ export function McpConnection({
             {t("mcp.autoHint")}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={auto}
+        <Switch
+          checked={auto}
+          onChange={onAutoChange}
+          tone="agg"
           aria-labelledby={`${switchId}-label`}
           aria-describedby={`${switchId}-hint`}
-          onClick={() => onAutoChange(!auto)}
-          className={cn(
-            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 motion-reduce:transition-none",
-            auto ? "border-agg bg-agg" : "border-line-strong bg-sunk",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-3.5 rounded-full bg-white shadow-e1 transition-transform duration-150 motion-reduce:transition-none",
-              auto
-                ? "translate-x-[1.125rem] rtl:-translate-x-[1.125rem]"
-                : "translate-x-0.5 rtl:-translate-x-0.5",
-            )}
-          />
-        </button>
+          className="mt-0.5"
+        />
       </div>
     </section>
   );

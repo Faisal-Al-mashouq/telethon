@@ -36,11 +36,11 @@ describe("NeedsReview", () => {
       screen.getByRole("list", { name: "Most urgent cases" }),
     ).getAllByRole("link");
     for (const row of rows) {
+      // Confidence stays inside the case; the list only marks the owner as L1's call.
       expect(
-        within(row).getByRole("img", {
-          name: /^Written by AI, \d+% confidence$/,
-        }),
+        within(row).getByRole("img", { name: "Written by AI" }),
       ).toBeInTheDocument();
+      expect(row).not.toHaveTextContent(/%/);
     }
     expect(rows[0]).toHaveTextContent("Sahab Telecom");
     expect(rows[0]).toHaveTextContent(/over/);

@@ -49,6 +49,30 @@ describe("OverviewScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("adds the relay, SLA health and seven-day trends, from the live demo", () => {
+    renderIn("en", <OverviewScreen />);
+    expect(
+      screen.getByRole("img", {
+        name: /^Last 24 hours: 28 conversations with L0, 9 handed to L1/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", {
+        name: "Waiting for your review: 2 on track, 3 under 2 hours left, 1 past SLA",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("img", { name: /^Last 7 days.*Today: 6\.$/ }),
+    ).toHaveLength(1);
+  });
+
+  it("sits in the same centred column as Scorecard and Incidents", () => {
+    renderIn("en", <OverviewScreen />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveClass("text-xl", "font-semibold");
+    expect(h1.closest("[data-page-container]")).not.toBeNull();
+  });
+
   it("shows a skeleton until the demo data is loaded", () => {
     useDemo.setState({ ready: false });
     renderIn("en", <OverviewScreen />);

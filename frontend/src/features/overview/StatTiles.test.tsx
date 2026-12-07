@@ -61,4 +61,23 @@ describe("StatTiles", () => {
     ]);
     expect(links[0]).toHaveTextContent("بانتظار المراجعة");
   });
+
+  it("draws each tile's last seven days, ending on the number it shows", () => {
+    const trends = {
+      review: [4, 7, 5, 8, 3, 5, 6],
+      investigating: [1, 2, 0, 3, 1, 2, 2],
+      withOwner: [3, 2, 4, 2, 3, 2, 1],
+      fixed: [5, 6, 4, 7, 5, 6, 1],
+    };
+    renderIn("en", <StatTiles stats={stats} trends={trends} />);
+    const review = screen.getByRole("link", { name: /Needs review/ });
+    expect(
+      within(review).getByRole("img", {
+        name: "Last 7 days, oldest first: 4, 7, 5, 8, 3, 5. Today: 6.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /^Last 7 days/ })).toHaveLength(
+      4,
+    );
+  });
 });

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
+import type { TileKey } from "@/data/overviewHistory";
 import type { OverviewStats } from "./select";
+import { TileTrend } from "./TileTrend";
 
 interface Tile {
-  key: string;
+  key: TileKey;
   label: string;
   value: number;
   hint: string;
@@ -16,7 +18,14 @@ interface Tile {
 }
 
 /** The four headline numbers, each a way into the screen that holds those cases. */
-export function StatTiles({ stats }: { stats: OverviewStats }) {
+export function StatTiles({
+  stats,
+  trends,
+}: {
+  stats: OverviewStats;
+  /** Each tile's last seven days, ending on the number it shows. */
+  trends?: Record<TileKey, number[]>;
+}) {
   const t = useT("overview");
   const { locale } = useLocale();
   const tiles: Tile[] = [
@@ -65,8 +74,11 @@ export function StatTiles({ stats }: { stats: OverviewStats }) {
             className="flex h-full flex-col gap-1 rounded-xl border border-line px-4 pt-3.5 pb-3 transition-colors hover:bg-sunk"
           >
             <span className="text-sm text-fg-muted">{tile.label}</span>
-            <span className="text-[1.75rem] leading-9 font-semibold tracking-tight text-fg">
-              {formatNumber(tile.value, locale)}
+            <span className="flex items-end justify-between gap-3">
+              <span className="text-[1.75rem] leading-9 font-semibold tracking-tight text-fg">
+                {formatNumber(tile.value, locale)}
+              </span>
+              {trends && <TileTrend points={trends[tile.key]} />}
             </span>
             <span
               className={cn(

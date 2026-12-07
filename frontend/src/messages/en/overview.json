@@ -90,5 +90,43 @@
   "empty": {
     "title": "No cases yet",
     "body": "The overview fills in as soon as a customer reports a problem. L0 and L1 are ready."
+  },
+  "relay": {
+    "heading": "The relay, last 24 hours",
+    "note": "How far each conversation got. L0 and L1 are the AI agents; L2 is you.",
+    "levels": {
+      "l0": "L0",
+      "l1": "L1",
+      "l2": "L2",
+      "owner": "Owner"
+    },
+    "stages": {
+      "l0": "Talked to L0",
+      "l1": "Handed to L1",
+      "l2": "Reached your review",
+      "owner": "Sent to the owner"
+    },
+    "resolved": {
+      "one": "L0 resolved {count} on its own",
+      "other": "L0 resolved {count} on its own"
+    },
+    "summary": "Last 24 hours: {l0} conversations with L0, {l1} handed to L1, {l2} reached your review, {owner} sent to the owner."
+  },
+  "sla": {
+    "heading": "SLA health",
+    "note": "Open work with an SLA clock running, by time left.",
+    "review": "Waiting for your review",
+    "owners": "With aggregators",
+    "bands": {
+      "onTrack": "On track",
+      "atRisk": "Under 2 h left",
+      "past": "Past SLA"
+    },
+    "laneSummary": "{lane}: {onTrack} on track, {atRisk} under 2 hours left, {past} past SLA",
+    "band": "{band}: {count}",
+    "empty": "Nothing open."
+  },
+  "trend": {
+    "label": "Last 7 days, oldest first: {values}. Today: {today}."
   }
 }

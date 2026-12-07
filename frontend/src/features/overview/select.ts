@@ -8,8 +8,15 @@ import {
   type QueueEntry,
 } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
+import {
+  l0ResolvedLast24h,
+  lastSevenDays,
+  tileHistory,
+  type TileKey,
+} from "@/data/overviewHistory";
 import type { Case } from "@/data/types";
 import { incidentRows, type IncidentRow } from "@/features/incidents/select";
+import { slaRisk } from "@/lib/sla";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -117,3 +124,81 @@ export function dayPart(at: number): "morning" | "afternoon" | "evening" {
 
 export type OverviewStats = ReturnType<typeof overviewStats>;
 export type AgentStats = ReturnType<typeof agentStats>;
+
+/** The relay's levels: L0 talks, L1 investigates, L2 is the person reviewing, then the owner. */
+export type RelayStage = "l0" | "l1" | "l2" | "owner";
+
+/**
+ * How far the last 24 hours got down the relay. Built from the same cohort as `agentStats`, so
+ * L1 here is L0's hand-overs and L2 is L1's verdicts. `l0Resolved` is the mock count L0 closed
+ * on its own; everything after it comes from the live cases.
+ */
+export function relayFunnel(
+  d: DemoData,
+  now: number,
+  l0Resolved: number = l0ResolvedLast24h,
+): { stage: RelayStage; count: number }[] {
+  const stages = Object.values(d.cases)
+    .filter((c) => within24h(c.openedAt, now))
+    .map((c) => stageAt(c, now));
+  const handed = stages.length;
+  return [
+    { stage: "l0", count: l0Resolved + handed },
+    { stage: "l1", count: handed },
+    { stage: "l2", count: stages.filter((s) => s !== "investigating").length },
+    {
+      stage: "owner",
+      count: stages.filter((s) => s === "with_owner" || s === "fixed").length,
+    },
+  ];
+}
+
+export type SlaBand = "onTrack" | "atRisk" | "past";
+export const slaBands: SlaBand[] = ["onTrack", "atRisk", "past"];
+
+export interface SlaLane {
+  /** Review: Soob's own SLA to route a case. Owners: each aggregator's SLA to fix it. */
+  lane: "review" | "owners";
+  counts: Record<SlaBand, number>;
+  total: number;
+}
+
+/** The SLA timers' own bands, folded to three: over, under two hours left, or fine. */
+const bandOf = (dueAt: number, now: number): SlaBand => {
+  const risk = slaRisk(dueAt, now);
+  if (risk === "breached") return "past";
+  return risk === "ok" ? "onTrack" : "atRisk";
+};
+
+function lane(name: SlaLane["lane"], dues: number[], now: number): SlaLane {
+  const counts: Record<SlaBand, number> = { onTrack: 0, atRisk: 0, past: 0 };
+  for (const due of dues) counts[bandOf(due, now)] += 1;
+  return { lane: name, counts, total: dues.length };
+}
+
+/**
+ * Open work that has an SLA clock running: the review queue (one item per case or incident, as
+ * the tile counts it) and the aggregator cases not yet fixed.
+ */
+export function slaHealth(d: DemoData, now: number): SlaLane[] {
+  const review = reviewQueue(d, now)
+    .filter((e) => e.stage === "review")
+    .map((e) => e.slaDueAt);
+  const owners = Object.values(d.aggregatorCases)
+    .filter((a) => a.status !== "fixed")
+    .map((a) => a.slaDueAt);
+  return [lane("review", review, now), lane("owners", owners, now)];
+}
+
+/** Each tile's last seven days: the mock past, then the live number it shows. */
+export function tileTrends(stats: OverviewStats): Record<TileKey, number[]> {
+  return {
+    review: lastSevenDays(tileHistory.review, stats.review),
+    investigating: lastSevenDays(
+      tileHistory.investigating,
+      stats.investigating,
+    ),
+    withOwner: lastSevenDays(tileHistory.withOwner, stats.withOwner),
+    fixed: lastSevenDays(tileHistory.fixed, stats.fixed24h),
+  };
+}

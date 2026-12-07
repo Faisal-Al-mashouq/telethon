@@ -32,7 +32,7 @@ export function AgentsStrip({ stats }: { stats: AgentStats }) {
           />
         </Link>
       </header>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <Agent
           name={t("agents.l0.name")}
           today={t("agents.l0.handedOver", { count: l0.handedOver })}

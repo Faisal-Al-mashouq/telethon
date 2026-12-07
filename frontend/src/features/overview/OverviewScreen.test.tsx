@@ -73,6 +73,25 @@ describe("OverviewScreen", () => {
     expect(h1.closest("[data-page-container]")).not.toBeNull();
   });
 
+  it("lines every row up on the tiles' four columns", () => {
+    renderIn("en", <OverviewScreen />);
+    const tiles = screen.getByRole("list", { name: "At a glance" });
+    const page = tiles.closest("[data-page-container]")!;
+    const agents = screen
+      .getByRole("region", { name: "AI agents" })
+      .querySelector(":scope > .grid")!;
+    const rows = [
+      ...[...page.querySelectorAll(":scope > .grid")].filter(
+        (el) => el !== tiles,
+      ),
+      agents,
+    ] as HTMLElement[];
+    expect(tiles).toHaveClass("grid-cols-4", "gap-4");
+    // Halves of a 4-column grid with the same gap land on the tiles' middle edge.
+    expect(rows).toHaveLength(3);
+    for (const row of rows) expect(row).toHaveClass("grid-cols-2", "gap-4");
+  });
+
   it("shows a skeleton until the demo data is loaded", () => {
     useDemo.setState({ ready: false });
     renderIn("en", <OverviewScreen />);

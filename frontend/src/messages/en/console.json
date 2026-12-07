@@ -137,6 +137,7 @@
   },
   "toast": {
     "approved": "Approved. Sent to {owner}.",
+    "approvedCustomer": "Approved. Fix steps sent to the customer.",
     "rejected": "Verdict rejected",
     "reassigned": "Reassigned to {name}",
     "edited": "Verdict updated",

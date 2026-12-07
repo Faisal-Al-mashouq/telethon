@@ -26,8 +26,11 @@ export function EvidencePanel({ evidence }: { evidence: Evidence }) {
         <h2 id="evidence-heading" className="text-md font-semibold">
           {t("evidence.heading")}
         </h2>
-        <span className="font-mono text-xs text-fg-subtle" dir="ltr">
-          {t("evidence.traceId", { id: evidence.traceId })}
+        <span className="text-xs text-fg-subtle">
+          {t("evidence.trace")}{" "}
+          <span className="font-mono" dir="ltr">
+            {evidence.traceId}
+          </span>
         </span>
       </div>
       <div className="space-y-5 p-5">

@@ -143,7 +143,7 @@ function BackLink() {
   const { locale } = useLocale();
   return (
     <Link
-      href={`/${locale}/aggregator`}
+      href={`/${locale}/nova`}
       className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />

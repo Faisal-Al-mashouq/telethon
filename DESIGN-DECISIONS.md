@@ -74,12 +74,16 @@ each. Newest at the bottom of each section. Change any of them; this file says w
   and the console needs every horizontal pixel for its three panes at 1440.
 - **Presenter bar at the bottom, not the top** (PLAN.md said top). At the top it pushed the real
   product down and competed with each screen's own header. Docked at the bottom on ink, it reads
-  as "not the product". It reserves its height through `--presenter-h` and collapses to a
-  floating pill, which also hides it from phone screenshots.
+  as "not the product". It reserves its height through `--presenter-h` while open.
+- **The presenter panel is hidden until Shift+D**, with no pill or handle on screen, so judges only
+  see the product. It isn't stored, so every load starts hidden. It has no link to Nova's portal.
 - **Routes.** `/{l}/console?case=`, `/{l}/incidents` and `/{l}/incidents/[id]`,
-  `/{l}/aggregator`, `/{l}/aggregator/cases/[id]`, `/{l}/aggregator/mcp`, `/{l}/chat`,
+  `/{l}/nova`, `/{l}/nova/cases/[id]`, `/{l}/nova/mcp`, `/{l}/chat`,
   `/{l}/scorecard`. `/` redirects to `/en/console`. Console selection is a search param, so
   switching cases doesn't remount the screen.
+- **Nova's portal is a separate entry point** at `/{l}/nova`, opened by its address like the
+  aggregator's own app. Soob's console and incident pages show the owner's status but don't link
+  into the portal.
 - **Language toggle keeps the query string**, so switching language keeps the selected case.
 
 ## L2 console layout

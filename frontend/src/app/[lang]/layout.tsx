@@ -55,7 +55,7 @@ export default async function LocaleLayout({
     <html
       lang={lang}
       dir={dirOf(lang)}
-      data-presenter="open"
+      data-presenter="closed"
       className={`${latin.variable} ${arabic.variable} ${mono.variable}`}
       // The appearance script below sets data attributes on <html> before React hydrates.
       suppressHydrationWarning

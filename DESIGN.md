@@ -371,7 +371,7 @@ Arabic line heights replace the Latin ones under `:lang(ar)`: 1.125rem, 1.375rem
 
 ## Layout
 
-The staff frame is a 48px Night Desk Navy bar pinned to the top. The partner frame is a 56px White Sheet bar with a hairline under it. A 56px presenter bar docks at the bottom on ink and reserves its height through `--presenter-h`, collapsing to a floating pill. Screens subtract both bars from the viewport, so panes scroll inside themselves and the page never does.
+The staff frame is a 48px Night Desk Navy bar pinned to the top. The partner frame is a 56px White Sheet bar with a hairline under it. A 56px presenter bar, hidden until Shift+D, docks at the bottom on ink and reserves its height through `--presenter-h` while open. Screens subtract both bars from the viewport, so panes scroll inside themselves and the page never does.
 
 - **L2 console (1440px):** three fixed columns: the queue at 19rem, the case in the middle (fluid, its content capped at 56rem with 24px sides and 20px top), and the decision rail at 20rem. Panes are White Sheet with hairline dividers on their logical inline edges; the middle column sits on Cool Paper with 16px between cards.
 - **Incidents and scorecard:** a centred column (88rem for incidents, 80rem for the scorecard) with 24px sides, 20 to 24px between blocks.
@@ -450,7 +450,7 @@ Precise and quiet: state over decoration. Components are hand-built on Tailwind 
 
 - **Staff header:** 48px Night Desk Navy. The CaseRelay mark in Relay Teal Edge, then text tabs in Body Small (500) and Night Desk Muted; hover brightens to Night Desk Text. The current tab turns Night Desk Text with a 2px Relay Teal Edge underline inset 12px from each side. The Review tab carries a round tabular count on Night Desk Raised. The language toggle and the reviewer's initials sit at the logical end.
 - **Partner header:** 56px White Sheet with a hairline under it, the aggregator's violet monogram tile (32px, 8px radius) and name, and tabs whose current state is Partner Violet Text with a violet underline. "Powered by CaseRelay" sits quietly in Subtle Text.
-- **Presenter bar:** demo-only, on ink at the bottom so it reads as "not the product". It collapses to a round ink pill with the Float shadow.
+- **Presenter bar:** demo-only, on ink at the bottom so it reads as "not the product". Hidden until Shift+D, with nothing left on screen when closed.
 - **Language toggle:** always visible in every frame, a 32px ghost link with the languages icon.
 
 ### AI Tag and Confidence Meter (signature)

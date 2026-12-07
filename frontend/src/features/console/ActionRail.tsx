@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   ArrowRightLeft,
   CircleCheck,
   ChevronRight,
@@ -39,6 +38,7 @@ import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { isTypingTarget, shortcutKey } from "@/lib/keys";
 import { useDemo, whenApplied, type ActionResult } from "@/store/demo";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
@@ -65,21 +65,6 @@ function usePending() {
     return result;
   };
   return [pending, track] as const;
-}
-
-export function isTypingTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
-  );
-}
-
-/** The letter a shortcut key stands for, by position: on an Arabic layout the A key types "ش". */
-export function shortcutKey(e: KeyboardEvent) {
-  return /^Key[A-Z]$/.test(e.code)
-    ? e.code.slice(3).toLowerCase()
-    : e.key.toLowerCase();
 }
 
 /** L2's decision. Nothing reaches an owner or a customer until a person approves here. */
@@ -788,18 +773,6 @@ function OutcomeLinks({ kase }: { kase: Case }) {
           className="font-medium text-accent-fg hover:underline"
         >
           {t("actions.openIncident")}
-        </Link>
-      )}
-      {kase.aggregatorCaseId && (
-        <Link
-          href={`/${locale}/aggregator/cases/${kase.aggregatorCaseId}`}
-          className="inline-flex items-center gap-1 font-medium text-accent-fg hover:underline"
-        >
-          {t("actions.openPortal")}
-          <ArrowRight
-            aria-hidden="true"
-            className="size-3.5 rtl:-scale-x-100"
-          />
         </Link>
       )}
     </div>

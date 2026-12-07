@@ -3,19 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  ChevronDown,
-  Pause,
-  Play,
-  RotateCcw,
-  SlidersHorizontal,
-  Users,
-} from "lucide-react";
+import { ChevronDown, Pause, Play, RotateCcw, Users } from "lucide-react";
 import { scenarioIds, scenarios } from "@/data/scenarios";
 import type { ScenarioId } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatTimer } from "@/lib/format";
+import { isTypingTarget, shortcutKey } from "@/lib/keys";
 import { useNow } from "@/store/clock";
 import { useDemo, whenApplied } from "@/store/demo";
 
@@ -26,7 +20,6 @@ const surfaces = [
   { key: "go.chat", path: "chat" },
   { key: "go.console", path: "console" },
   { key: "go.incident", path: "incidents", newest: true },
-  { key: "go.portal", path: "aggregator" },
   { key: "go.scorecard", path: "scorecard" },
 ] as const;
 
@@ -55,7 +48,7 @@ function Divider() {
   return <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-ink-line" />;
 }
 
-/** Demo-only controls for the person presenting. Hidden from screenshots of real screens by collapsing it. */
+/** Demo-only controls for the person presenting. Hidden until Shift+D, so the audience only sees the product. */
 export function PresenterBar() {
   const { locale } = useLocale();
   const t = useT("presenter");
@@ -72,6 +65,18 @@ export function PresenterBar() {
     document.documentElement.dataset.presenter = open ? "open" : "closed";
   }, [open]);
   useEffect(() => () => window.clearTimeout(disarm.current), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat || !e.shiftKey || isTypingTarget(e.target)) return;
+      if (shortcutKey(e) !== "d") return;
+      e.preventDefault();
+      const s = useDemo.getState();
+      s.setPresenterOpen(!s.presenterOpen);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const running =
     timer.startedAt !== undefined && timer.stoppedAt === undefined;
@@ -90,19 +95,7 @@ export function PresenterBar() {
     </span>
   );
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => useDemo.getState().setPresenterOpen(true)}
-        aria-label={t("expand")}
-        className="fixed end-4 bottom-4 z-40 flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-ink-fg shadow-e2 transition-transform active:scale-[0.96]"
-      >
-        <SlidersHorizontal aria-hidden className="size-4" strokeWidth={1.75} />
-        {timer.startedAt !== undefined && clock}
-      </button>
-    );
-  }
+  if (!open) return null;
 
   const trigger = (id: ScenarioId) => {
     const message = t("toast.triggered", { title: l(scenarios[id].title) });
@@ -139,8 +132,8 @@ export function PresenterBar() {
         <button
           type="button"
           className={cn(ctl, "px-2")}
-          data-presenter-collapse
           aria-label={t("collapse")}
+          title={t("hint")}
           onClick={() => useDemo.getState().setPresenterOpen(false)}
         >
           <ChevronDown aria-hidden strokeWidth={1.75} />

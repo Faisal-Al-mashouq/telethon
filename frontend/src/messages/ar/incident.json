@@ -88,7 +88,6 @@
     "reminders": "التذكيرات",
     "remindersValue": "أُرسل {count} من {total}",
     "agent": "يعمل {agent} على هذه الحالة عبر MCP",
-    "openPortal": "فتح في البوابة",
     "waitingTitle": "بانتظار اعتماد L2",
     "waitingBody": "لم يخرج شيء من صوب. يستلم {owner} الحالة والأدلة بعد أن يعتمدها مراجِع.",
     "slaTerms": "ثم أمام {owner} {hours} س لنشر الإصلاح.",

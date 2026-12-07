@@ -100,6 +100,8 @@ await con
   .waitFor({ timeout: 30000 });
 await con.waitForTimeout(800);
 await shot(con, "06-console-verdict-en");
+// The presenter panel is hidden until Shift+D.
+await con.keyboard.press("Shift+D");
 await con.getByRole("button", { name: "Spawn 20 customers" }).click();
 await con.waitForTimeout(2000);
 await shot(con, "07-console-grouped-en");
@@ -133,10 +135,11 @@ await con.bringToFront();
 await con.locator('a[hreflang="ar"]').first().click();
 await con.waitForTimeout(1500);
 await shot(con, "12-incident-fixed-ar");
-await con.getByRole("link", { name: "البوابة", exact: true }).click();
+// Nova's portal is its own app: opened by address, with no link from Soob's screens.
+await con.goto(`${BASE}/ar/nova`, { waitUntil: "networkidle" });
 await con.waitForTimeout(1500);
 await shot(con, "13-nova-portal-ar");
-await con.getByRole("link", { name: "الأداء", exact: true }).click();
+await con.goto(`${BASE}/ar/scorecard`, { waitUntil: "networkidle" });
 await con.waitForTimeout(1500);
 await shot(con, "14-scorecard-after-ar");
 const txt = await chat.locator("body").innerText();

@@ -16,14 +16,10 @@ const shots = [
   { name: "console", path: "/console", viewport: DESKTOP },
   { name: "incident", path: "/incidents/INC-0409", viewport: DESKTOP },
   { name: "incidents-list", path: "/incidents", viewport: DESKTOP },
-  { name: "aggregator", path: "/aggregator", viewport: DESKTOP },
-  {
-    name: "aggregator-case",
-    path: "/aggregator/cases/AC-1031",
-    viewport: DESKTOP,
-  },
-  { name: "aggregator-mcp", path: "/aggregator/mcp", viewport: DESKTOP },
-  { name: "chat", path: "/chat", viewport: PHONE, presenter: false },
+  { name: "aggregator", path: "/nova", viewport: DESKTOP },
+  { name: "aggregator-case", path: "/nova/cases/AC-1031", viewport: DESKTOP },
+  { name: "aggregator-mcp", path: "/nova/mcp", viewport: DESKTOP },
+  { name: "chat", path: "/chat", viewport: PHONE },
   { name: "scorecard", path: "/scorecard", viewport: DESKTOP },
 ];
 
@@ -48,10 +44,6 @@ for (const shot of selected) {
     await page.goto(`${BASE}/${lang}${shot.path}`, {
       waitUntil: "networkidle",
     });
-    if (shot.presenter === false) {
-      const collapse = page.locator("[data-presenter-collapse]");
-      if (await collapse.count()) await collapse.click();
-    }
     if (shot.setup) await shot.setup(page);
     await page.waitForTimeout(500);
     const file = path.join(OUT, `${shot.name}-${lang}.png`);

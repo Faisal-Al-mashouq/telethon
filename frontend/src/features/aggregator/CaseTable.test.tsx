@@ -42,7 +42,7 @@ describe("OpenCases", () => {
     expect(row).toHaveTextContent("1h 30m left");
     expect(within(row).getByRole("link")).toHaveAttribute(
       "href",
-      `/en/aggregator/cases/${acId}`,
+      `/en/nova/cases/${acId}`,
     );
     expect(within(row).getByRole("progressbar")).toHaveAttribute(
       "data-risk",
@@ -58,7 +58,7 @@ describe("OpenCases", () => {
     );
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      `/ar/aggregator/cases/${acId}`,
+      `/ar/nova/cases/${acId}`,
     );
   });
 });

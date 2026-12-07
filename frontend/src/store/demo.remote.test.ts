@@ -202,7 +202,6 @@ describe("demo store, remote mode", () => {
     act(() => server.push(SERVER));
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
     expect(stored.state).not.toHaveProperty("data");
-    expect(stored.state.presenterOpen).toBe(false);
   });
 
   it("closes the stream when the backend is switched off", async () => {

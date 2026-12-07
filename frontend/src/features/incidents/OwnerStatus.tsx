@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   Bot,
   CircleHelp,
   Hourglass,
@@ -9,11 +8,9 @@ import {
   Smartphone,
   Wrench,
 } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
-import { buttonStyles } from "@/components/ui/Button";
 import { Chip, type Tone } from "@/components/ui/Chip";
 import { REMINDER_THRESHOLDS } from "@/data/engine";
 import { aggregators, people } from "@/data/fixtures";
@@ -225,17 +222,6 @@ function AggregatorClock({ ac, now }: { ac: AggregatorCase; now: number }) {
           {t("owner.agent", { agent: l(agent.name) })}
         </p>
       )}
-
-      <Link
-        href={`/${locale}/aggregator/cases/${ac.id}`}
-        className={cn(
-          buttonStyles({ variant: "secondary", size: "sm" }),
-          "w-full",
-        )}
-      >
-        {t("owner.openPortal")}
-        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-      </Link>
     </div>
   );
 }

@@ -1,552 +1,800 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T02:11:32Z",
+  "generatedAt": "2026-12-07T18:01:01Z",
   "title": "Design System: CaseRelay",
   "extensions": {
     "colorMeta": {
       "ink": {
         "role": "neutral",
-        "displayName": "Night Desk Navy",
-        "canonical": "oklch(0.22 0.028 256)",
+        "displayName": "Night Desk",
+        "canonical": "light-dark(#1b1d24, #1d2028)",
+        "light": "#1b1d24",
+        "dark": "#1d2028",
+        "oklchLight": "oklch(0.23 0.014 273)",
         "tonalRamp": [
-          "oklch(0.15 0.017 256)",
-          "oklch(0.26 0.024 256)",
-          "oklch(0.38 0.028 256)",
-          "oklch(0.5 0.03 256)",
-          "oklch(0.62 0.03 256)",
-          "oklch(0.74 0.027 256)",
-          "oklch(0.85 0.019 256)",
-          "oklch(0.95 0.01 256)"
-        ]
+          "oklch(0.15 0.010 273)",
+          "oklch(0.26 0.014 273)",
+          "oklch(0.38 0.014 273)",
+          "oklch(0.49 0.014 273)",
+          "oklch(0.61 0.014 273)",
+          "oklch(0.72 0.014 273)",
+          "oklch(0.84 0.011 273)",
+          "oklch(0.95 0.004 273)"
+        ],
+        "swappedByScheme": false
       },
       "ink-raised": {
         "role": "neutral",
         "displayName": "Night Desk Raised",
-        "canonical": "oklch(0.27 0.03 256)",
+        "canonical": "light-dark(#2a2d36, #2a2e38)",
+        "light": "#2a2d36",
+        "dark": "#2a2e38",
+        "oklchLight": "oklch(0.30 0.017 271)",
         "tonalRamp": [
-          "oklch(0.15 0.017 256)",
-          "oklch(0.26 0.024 256)",
-          "oklch(0.38 0.028 256)",
-          "oklch(0.5 0.03 256)",
-          "oklch(0.62 0.03 256)",
-          "oklch(0.74 0.027 256)",
-          "oklch(0.85 0.019 256)",
-          "oklch(0.95 0.01 256)"
-        ]
+          "oklch(0.15 0.010 271)",
+          "oklch(0.26 0.016 271)",
+          "oklch(0.38 0.017 271)",
+          "oklch(0.49 0.017 271)",
+          "oklch(0.61 0.017 271)",
+          "oklch(0.72 0.016 271)",
+          "oklch(0.84 0.011 271)",
+          "oklch(0.95 0.004 271)"
+        ],
+        "swappedByScheme": false
       },
       "ink-line": {
         "role": "neutral",
         "displayName": "Night Desk Seam",
-        "canonical": "oklch(0.33 0.03 256)",
+        "canonical": "light-dark(#3a3e48, #3b3f4a)",
+        "light": "#3a3e48",
+        "dark": "#3b3f4a",
+        "oklchLight": "oklch(0.36 0.018 268)",
         "tonalRamp": [
-          "oklch(0.15 0.017 256)",
-          "oklch(0.26 0.024 256)",
-          "oklch(0.38 0.028 256)",
-          "oklch(0.5 0.03 256)",
-          "oklch(0.62 0.03 256)",
-          "oklch(0.74 0.027 256)",
-          "oklch(0.85 0.019 256)",
-          "oklch(0.95 0.01 256)"
-        ]
+          "oklch(0.15 0.010 268)",
+          "oklch(0.26 0.015 268)",
+          "oklch(0.38 0.018 268)",
+          "oklch(0.49 0.018 268)",
+          "oklch(0.61 0.018 268)",
+          "oklch(0.72 0.016 268)",
+          "oklch(0.84 0.011 268)",
+          "oklch(0.95 0.004 268)"
+        ],
+        "swappedByScheme": false
       },
       "ink-fg": {
         "role": "neutral",
         "displayName": "Night Desk Text",
-        "canonical": "oklch(0.95 0.008 256)",
+        "canonical": "#e9ebf0",
+        "light": "#e9ebf0",
+        "dark": "#e9ebf0",
+        "oklchLight": "oklch(0.94 0.007 269)",
         "tonalRamp": [
-          "oklch(0.15 0.017 256)",
-          "oklch(0.26 0.024 256)",
-          "oklch(0.38 0.028 256)",
-          "oklch(0.5 0.03 256)",
-          "oklch(0.62 0.03 256)",
-          "oklch(0.74 0.027 256)",
-          "oklch(0.85 0.019 256)",
-          "oklch(0.95 0.01 256)"
-        ]
+          "oklch(0.15 0.007 269)",
+          "oklch(0.26 0.007 269)",
+          "oklch(0.38 0.007 269)",
+          "oklch(0.49 0.007 269)",
+          "oklch(0.61 0.007 269)",
+          "oklch(0.72 0.007 269)",
+          "oklch(0.84 0.007 269)",
+          "oklch(0.95 0.006 269)"
+        ],
+        "swappedByScheme": false
       },
       "ink-fg-muted": {
         "role": "neutral",
-        "displayName": "Night Desk Muted Text",
-        "canonical": "oklch(0.76 0.02 256)",
+        "displayName": "Night Desk Muted",
+        "canonical": "#a8adb8",
+        "light": "#a8adb8",
+        "dark": "#a8adb8",
+        "oklchLight": "oklch(0.75 0.017 266)",
         "tonalRamp": [
-          "oklch(0.15 0.017 256)",
-          "oklch(0.26 0.024 256)",
-          "oklch(0.38 0.028 256)",
-          "oklch(0.5 0.03 256)",
-          "oklch(0.62 0.03 256)",
-          "oklch(0.74 0.027 256)",
-          "oklch(0.85 0.019 256)",
-          "oklch(0.95 0.01 256)"
-        ]
+          "oklch(0.15 0.011 266)",
+          "oklch(0.26 0.017 266)",
+          "oklch(0.38 0.017 266)",
+          "oklch(0.49 0.017 266)",
+          "oklch(0.61 0.017 266)",
+          "oklch(0.72 0.017 266)",
+          "oklch(0.84 0.012 266)",
+          "oklch(0.95 0.004 266)"
+        ],
+        "swappedByScheme": false
       },
       "canvas": {
         "role": "neutral",
-        "displayName": "Cool Paper",
-        "canonical": "oklch(0.972 0.004 250)",
+        "displayName": "Canvas",
+        "canonical": "light-dark(#eceef3, #0a0c10)",
+        "light": "#eceef3",
+        "dark": "#0a0c10",
+        "oklchLight": "oklch(0.95 0.007 269)",
         "tonalRamp": [
-          "oklch(0.15 0.007 250)",
-          "oklch(0.26 0.01 250)",
-          "oklch(0.38 0.011 250)",
-          "oklch(0.5 0.012 250)",
-          "oklch(0.62 0.012 250)",
-          "oklch(0.74 0.011 250)",
-          "oklch(0.85 0.008 250)",
-          "oklch(0.95 0.004 250)"
-        ]
+          "oklch(0.15 0.007 269)",
+          "oklch(0.26 0.007 269)",
+          "oklch(0.38 0.007 269)",
+          "oklch(0.49 0.007 269)",
+          "oklch(0.61 0.007 269)",
+          "oklch(0.72 0.007 269)",
+          "oklch(0.84 0.007 269)",
+          "oklch(0.95 0.007 269)"
+        ],
+        "swappedByScheme": true
       },
       "surface": {
         "role": "neutral",
-        "displayName": "White Sheet",
-        "canonical": "oklch(1 0 0)",
+        "displayName": "Sheet",
+        "canonical": "light-dark(#ffffff, #121419)",
+        "light": "#ffffff",
+        "dark": "#121419",
+        "oklchLight": "oklch(1.00 0 0)",
         "tonalRamp": [
           "oklch(0.15 0 0)",
           "oklch(0.26 0 0)",
           "oklch(0.38 0 0)",
-          "oklch(0.5 0 0)",
-          "oklch(0.62 0 0)",
-          "oklch(0.74 0 0)",
-          "oklch(0.85 0 0)",
+          "oklch(0.49 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.72 0 0)",
+          "oklch(0.84 0 0)",
           "oklch(0.95 0 0)"
-        ]
+        ],
+        "swappedByScheme": true
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "Glass",
+        "canonical": "light-dark(rgb(250 251 253 / 0.56), rgb(26 29 38 / 0.5))",
+        "light": "rgb(250 251 253 / 0.56)",
+        "dark": "rgb(26 29 38 / 0.5)",
+        "oklchLight": "oklch(0.99 0.003 265)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 265)",
+          "oklch(0.26 0.003 265)",
+          "oklch(0.38 0.003 265)",
+          "oklch(0.49 0.003 265)",
+          "oklch(0.61 0.003 265)",
+          "oklch(0.72 0.003 265)",
+          "oklch(0.84 0.003 265)",
+          "oklch(0.95 0.003 265)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
+      },
+      "glass-solid": {
+        "role": "neutral",
+        "displayName": "Solid Glass",
+        "canonical": "light-dark(#f6f7f9, #17191f)",
+        "light": "#f6f7f9",
+        "dark": "#17191f",
+        "oklchLight": "oklch(0.98 0.003 265)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 265)",
+          "oklch(0.26 0.003 265)",
+          "oklch(0.38 0.003 265)",
+          "oklch(0.49 0.003 265)",
+          "oklch(0.61 0.003 265)",
+          "oklch(0.72 0.003 265)",
+          "oklch(0.84 0.003 265)",
+          "oklch(0.95 0.003 265)"
+        ],
+        "swappedByScheme": true
+      },
+      "glass-edge": {
+        "role": "neutral",
+        "displayName": "Glass Edge",
+        "canonical": "light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.08))",
+        "light": "rgb(255 255 255 / 0.75)",
+        "dark": "rgb(255 255 255 / 0.08)",
+        "oklchLight": "oklch(1.00 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.26 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.49 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.72 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selected",
+        "canonical": "light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07))",
+        "light": "rgb(255 255 255 / 0.9)",
+        "dark": "rgb(255 255 255 / 0.07)",
+        "oklchLight": "oklch(1.00 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.26 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.49 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.72 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "sunk": {
         "role": "neutral",
-        "displayName": "Recessed Paper",
-        "canonical": "oklch(0.962 0.005 250)",
+        "displayName": "Well",
+        "canonical": "light-dark(rgb(20 24 33 / 0.045), rgb(255 255 255 / 0.045))",
+        "light": "rgb(20 24 33 / 0.045)",
+        "dark": "rgb(255 255 255 / 0.045)",
+        "oklchLight": "oklch(0.21 0.019 266)",
         "tonalRamp": [
-          "oklch(0.15 0.007 250)",
-          "oklch(0.26 0.01 250)",
-          "oklch(0.38 0.011 250)",
-          "oklch(0.5 0.012 250)",
-          "oklch(0.62 0.012 250)",
-          "oklch(0.74 0.011 250)",
-          "oklch(0.85 0.008 250)",
-          "oklch(0.95 0.004 250)"
-        ]
+          "oklch(0.15 0.015 266)",
+          "oklch(0.26 0.019 266)",
+          "oklch(0.38 0.019 266)",
+          "oklch(0.49 0.019 266)",
+          "oklch(0.61 0.019 266)",
+          "oklch(0.72 0.019 266)",
+          "oklch(0.84 0.016 266)",
+          "oklch(0.95 0.005 266)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "oklch(0.912 0.006 250)",
+        "canonical": "light-dark(rgb(20 24 33 / 0.08), rgb(255 255 255 / 0.07))",
+        "light": "rgb(20 24 33 / 0.08)",
+        "dark": "rgb(255 255 255 / 0.07)",
+        "oklchLight": "oklch(0.21 0.019 266)",
         "tonalRamp": [
-          "oklch(0.15 0.007 250)",
-          "oklch(0.26 0.01 250)",
-          "oklch(0.38 0.011 250)",
-          "oklch(0.5 0.012 250)",
-          "oklch(0.62 0.012 250)",
-          "oklch(0.74 0.011 250)",
-          "oklch(0.85 0.008 250)",
-          "oklch(0.95 0.004 250)"
-        ]
+          "oklch(0.15 0.015 266)",
+          "oklch(0.26 0.019 266)",
+          "oklch(0.38 0.019 266)",
+          "oklch(0.49 0.019 266)",
+          "oklch(0.61 0.019 266)",
+          "oklch(0.72 0.019 266)",
+          "oklch(0.84 0.016 266)",
+          "oklch(0.95 0.005 266)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Firm Line",
-        "canonical": "oklch(0.85 0.009 250)",
+        "canonical": "light-dark(rgb(20 24 33 / 0.15), rgb(255 255 255 / 0.13))",
+        "light": "rgb(20 24 33 / 0.15)",
+        "dark": "rgb(255 255 255 / 0.13)",
+        "oklchLight": "oklch(0.21 0.019 266)",
         "tonalRamp": [
-          "oklch(0.15 0.007 250)",
-          "oklch(0.26 0.01 250)",
-          "oklch(0.38 0.011 250)",
-          "oklch(0.5 0.012 250)",
-          "oklch(0.62 0.012 250)",
-          "oklch(0.74 0.011 250)",
-          "oklch(0.85 0.008 250)",
-          "oklch(0.95 0.004 250)"
-        ]
+          "oklch(0.15 0.015 266)",
+          "oklch(0.26 0.019 266)",
+          "oklch(0.38 0.019 266)",
+          "oklch(0.49 0.019 266)",
+          "oklch(0.61 0.019 266)",
+          "oklch(0.72 0.019 266)",
+          "oklch(0.84 0.016 266)",
+          "oklch(0.95 0.005 266)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "line-input": {
         "role": "neutral",
         "displayName": "Field Edge",
-        "canonical": "oklch(0.62 0.012 250)",
+        "canonical": "light-dark(#8a909b, #5d636e)",
+        "light": "#8a909b",
+        "dark": "#5d636e",
+        "oklchLight": "oklch(0.65 0.018 263)",
         "tonalRamp": [
-          "oklch(0.15 0.007 250)",
-          "oklch(0.26 0.01 250)",
-          "oklch(0.38 0.011 250)",
-          "oklch(0.5 0.012 250)",
-          "oklch(0.62 0.012 250)",
-          "oklch(0.74 0.011 250)",
-          "oklch(0.85 0.008 250)",
-          "oklch(0.95 0.004 250)"
-        ]
+          "oklch(0.15 0.010 263)",
+          "oklch(0.26 0.015 263)",
+          "oklch(0.38 0.018 263)",
+          "oklch(0.49 0.018 263)",
+          "oklch(0.61 0.018 263)",
+          "oklch(0.72 0.016 263)",
+          "oklch(0.84 0.011 263)",
+          "oklch(0.95 0.004 263)"
+        ],
+        "swappedByScheme": true
       },
       "fg": {
         "role": "neutral",
         "displayName": "Ink Text",
-        "canonical": "oklch(0.25 0.02 258)",
+        "canonical": "light-dark(#15171c, #e9ebf0)",
+        "light": "#15171c",
+        "dark": "#e9ebf0",
+        "oklchLight": "oklch(0.20 0.010 268)",
         "tonalRamp": [
-          "oklch(0.15 0.011 258)",
-          "oklch(0.26 0.016 258)",
-          "oklch(0.38 0.019 258)",
-          "oklch(0.5 0.02 258)",
-          "oklch(0.62 0.02 258)",
-          "oklch(0.74 0.018 258)",
-          "oklch(0.85 0.013 258)",
-          "oklch(0.95 0.007 258)"
-        ]
+          "oklch(0.15 0.008 268)",
+          "oklch(0.26 0.010 268)",
+          "oklch(0.38 0.010 268)",
+          "oklch(0.49 0.010 268)",
+          "oklch(0.61 0.010 268)",
+          "oklch(0.72 0.010 268)",
+          "oklch(0.84 0.009 268)",
+          "oklch(0.95 0.003 268)"
+        ],
+        "swappedByScheme": true
       },
       "fg-muted": {
         "role": "neutral",
         "displayName": "Muted Text",
-        "canonical": "oklch(0.44 0.02 258)",
+        "canonical": "light-dark(#4a4f5a, #a8adb8)",
+        "light": "#4a4f5a",
+        "dark": "#a8adb8",
+        "oklchLight": "oklch(0.43 0.019 266)",
         "tonalRamp": [
-          "oklch(0.15 0.011 258)",
-          "oklch(0.26 0.016 258)",
-          "oklch(0.38 0.019 258)",
-          "oklch(0.5 0.02 258)",
-          "oklch(0.62 0.02 258)",
-          "oklch(0.74 0.018 258)",
-          "oklch(0.85 0.013 258)",
-          "oklch(0.95 0.007 258)"
-        ]
+          "oklch(0.15 0.010 266)",
+          "oklch(0.26 0.015 266)",
+          "oklch(0.38 0.019 266)",
+          "oklch(0.49 0.019 266)",
+          "oklch(0.61 0.019 266)",
+          "oklch(0.72 0.016 266)",
+          "oklch(0.84 0.011 266)",
+          "oklch(0.95 0.004 266)"
+        ],
+        "swappedByScheme": true
       },
       "fg-subtle": {
         "role": "neutral",
         "displayName": "Subtle Text",
-        "canonical": "oklch(0.51 0.016 258)",
+        "canonical": "light-dark(#636975, #8b919d)",
+        "light": "#636975",
+        "dark": "#8b919d",
+        "oklchLight": "oklch(0.52 0.020 264)",
         "tonalRamp": [
-          "oklch(0.15 0.011 258)",
-          "oklch(0.26 0.016 258)",
-          "oklch(0.38 0.019 258)",
-          "oklch(0.5 0.02 258)",
-          "oklch(0.62 0.02 258)",
-          "oklch(0.74 0.018 258)",
-          "oklch(0.85 0.013 258)",
-          "oklch(0.95 0.007 258)"
-        ]
+          "oklch(0.15 0.010 264)",
+          "oklch(0.26 0.016 264)",
+          "oklch(0.38 0.019 264)",
+          "oklch(0.49 0.020 264)",
+          "oklch(0.61 0.019 264)",
+          "oklch(0.72 0.016 264)",
+          "oklch(0.84 0.011 264)",
+          "oklch(0.95 0.004 264)"
+        ],
+        "swappedByScheme": true
       },
       "accent": {
         "role": "primary",
-        "displayName": "Relay Teal",
-        "canonical": "oklch(0.48 0.09 200)",
+        "displayName": "Relay Blue",
+        "canonical": "light-dark(#3a4fd9, #4560f0)",
+        "light": "#3a4fd9",
+        "dark": "#4560f0",
+        "oklchLight": "oklch(0.50 0.210 270)",
         "tonalRamp": [
-          "oklch(0.15 0.05 200)",
-          "oklch(0.26 0.072 200)",
-          "oklch(0.38 0.085 200)",
-          "oklch(0.5 0.09 200)",
-          "oklch(0.62 0.09 200)",
-          "oklch(0.74 0.081 200)",
-          "oklch(0.85 0.058 200)",
-          "oklch(0.95 0.032 200)"
-        ]
+          "oklch(0.15 0.107 270)",
+          "oklch(0.26 0.164 270)",
+          "oklch(0.38 0.198 270)",
+          "oklch(0.49 0.210 270)",
+          "oklch(0.61 0.201 270)",
+          "oklch(0.72 0.169 270)",
+          "oklch(0.84 0.116 270)",
+          "oklch(0.95 0.040 270)"
+        ],
+        "swappedByScheme": true
       },
       "accent-hover": {
         "role": "primary",
-        "displayName": "Relay Teal Deep",
-        "canonical": "oklch(0.43 0.085 200)",
+        "displayName": "Relay Blue Deep",
+        "canonical": "light-dark(#3043c4, #5470ff)",
+        "light": "#3043c4",
+        "dark": "#5470ff",
+        "oklchLight": "oklch(0.46 0.200 270)",
         "tonalRamp": [
-          "oklch(0.15 0.05 200)",
-          "oklch(0.26 0.072 200)",
-          "oklch(0.38 0.085 200)",
-          "oklch(0.5 0.09 200)",
-          "oklch(0.62 0.09 200)",
-          "oklch(0.74 0.081 200)",
-          "oklch(0.85 0.058 200)",
-          "oklch(0.95 0.032 200)"
-        ]
+          "oklch(0.15 0.103 270)",
+          "oklch(0.26 0.157 270)",
+          "oklch(0.38 0.190 270)",
+          "oklch(0.49 0.200 270)",
+          "oklch(0.61 0.192 270)",
+          "oklch(0.72 0.162 270)",
+          "oklch(0.84 0.111 270)",
+          "oklch(0.95 0.038 270)"
+        ],
+        "swappedByScheme": true
       },
       "accent-soft": {
         "role": "primary",
-        "displayName": "Relay Teal Wash",
-        "canonical": "oklch(0.955 0.022 200)",
+        "displayName": "Relay Blue Wash",
+        "canonical": "light-dark(rgb(58 79 217 / 0.09), rgb(110 130 255 / 0.15))",
+        "light": "rgb(58 79 217 / 0.09)",
+        "dark": "rgb(110 130 255 / 0.15)",
+        "oklchLight": "oklch(0.50 0.210 270)",
         "tonalRamp": [
-          "oklch(0.15 0.05 200)",
-          "oklch(0.26 0.072 200)",
-          "oklch(0.38 0.085 200)",
-          "oklch(0.5 0.09 200)",
-          "oklch(0.62 0.09 200)",
-          "oklch(0.74 0.081 200)",
-          "oklch(0.85 0.058 200)",
-          "oklch(0.95 0.032 200)"
-        ]
+          "oklch(0.15 0.107 270)",
+          "oklch(0.26 0.164 270)",
+          "oklch(0.38 0.198 270)",
+          "oklch(0.49 0.210 270)",
+          "oklch(0.61 0.201 270)",
+          "oklch(0.72 0.169 270)",
+          "oklch(0.84 0.116 270)",
+          "oklch(0.95 0.040 270)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "accent-line": {
         "role": "primary",
-        "displayName": "Relay Teal Edge",
-        "canonical": "oklch(0.85 0.05 200)",
+        "displayName": "Relay Blue Edge",
+        "canonical": "light-dark(rgb(58 79 217 / 0.35), rgb(140 155 255 / 0.4))",
+        "light": "rgb(58 79 217 / 0.35)",
+        "dark": "rgb(140 155 255 / 0.4)",
+        "oklchLight": "oklch(0.50 0.210 270)",
         "tonalRamp": [
-          "oklch(0.15 0.05 200)",
-          "oklch(0.26 0.072 200)",
-          "oklch(0.38 0.085 200)",
-          "oklch(0.5 0.09 200)",
-          "oklch(0.62 0.09 200)",
-          "oklch(0.74 0.081 200)",
-          "oklch(0.85 0.058 200)",
-          "oklch(0.95 0.032 200)"
-        ]
+          "oklch(0.15 0.107 270)",
+          "oklch(0.26 0.164 270)",
+          "oklch(0.38 0.198 270)",
+          "oklch(0.49 0.210 270)",
+          "oklch(0.61 0.201 270)",
+          "oklch(0.72 0.169 270)",
+          "oklch(0.84 0.116 270)",
+          "oklch(0.95 0.040 270)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": true
       },
       "accent-fg": {
         "role": "primary",
-        "displayName": "Relay Teal Text",
-        "canonical": "oklch(0.4 0.08 200)",
+        "displayName": "Relay Blue Text",
+        "canonical": "light-dark(#3446cc, #9aa8ff)",
+        "light": "#3446cc",
+        "dark": "#9aa8ff",
+        "oklchLight": "oklch(0.47 0.206 270)",
         "tonalRamp": [
-          "oklch(0.15 0.05 200)",
-          "oklch(0.26 0.072 200)",
-          "oklch(0.38 0.085 200)",
-          "oklch(0.5 0.09 200)",
-          "oklch(0.62 0.09 200)",
-          "oklch(0.74 0.081 200)",
-          "oklch(0.85 0.058 200)",
-          "oklch(0.95 0.032 200)"
-        ]
+          "oklch(0.15 0.105 270)",
+          "oklch(0.26 0.161 270)",
+          "oklch(0.38 0.194 270)",
+          "oklch(0.49 0.206 270)",
+          "oklch(0.61 0.197 270)",
+          "oklch(0.72 0.166 270)",
+          "oklch(0.84 0.113 270)",
+          "oklch(0.95 0.039 270)"
+        ],
+        "swappedByScheme": true
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "light": "#ffffff",
+        "dark": "#ffffff",
+        "oklchLight": "oklch(1.00 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.26 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.49 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.72 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ],
+        "swappedByScheme": true
       },
       "agg": {
         "role": "secondary",
         "displayName": "Partner Violet",
-        "canonical": "oklch(0.5 0.14 290)",
+        "canonical": "light-dark(#7442a8, #a586d6)",
+        "light": "#7442a8",
+        "dark": "#a586d6",
+        "oklchLight": "oklch(0.49 0.159 304)",
         "tonalRamp": [
-          "oklch(0.15 0.077 290)",
-          "oklch(0.26 0.112 290)",
-          "oklch(0.38 0.133 290)",
-          "oklch(0.5 0.14 290)",
-          "oklch(0.62 0.14 290)",
-          "oklch(0.74 0.126 290)",
-          "oklch(0.85 0.091 290)",
-          "oklch(0.95 0.049 290)"
-        ]
+          "oklch(0.15 0.081 304)",
+          "oklch(0.26 0.124 304)",
+          "oklch(0.38 0.150 304)",
+          "oklch(0.49 0.159 304)",
+          "oklch(0.61 0.152 304)",
+          "oklch(0.72 0.128 304)",
+          "oklch(0.84 0.088 304)",
+          "oklch(0.95 0.030 304)"
+        ],
+        "swappedByScheme": false
       },
       "agg-soft": {
         "role": "secondary",
         "displayName": "Partner Violet Wash",
-        "canonical": "oklch(0.958 0.022 290)",
+        "canonical": "light-dark(rgb(116 66 168 / 0.09), rgb(198 168 236 / 0.13))",
+        "light": "rgb(116 66 168 / 0.09)",
+        "dark": "rgb(198 168 236 / 0.13)",
+        "oklchLight": "oklch(0.49 0.159 304)",
         "tonalRamp": [
-          "oklch(0.15 0.077 290)",
-          "oklch(0.26 0.112 290)",
-          "oklch(0.38 0.133 290)",
-          "oklch(0.5 0.14 290)",
-          "oklch(0.62 0.14 290)",
-          "oklch(0.74 0.126 290)",
-          "oklch(0.85 0.091 290)",
-          "oklch(0.95 0.049 290)"
-        ]
+          "oklch(0.15 0.081 304)",
+          "oklch(0.26 0.124 304)",
+          "oklch(0.38 0.150 304)",
+          "oklch(0.49 0.159 304)",
+          "oklch(0.61 0.152 304)",
+          "oklch(0.72 0.128 304)",
+          "oklch(0.84 0.088 304)",
+          "oklch(0.95 0.030 304)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "agg-line": {
         "role": "secondary",
         "displayName": "Partner Violet Edge",
-        "canonical": "oklch(0.86 0.05 290)",
+        "canonical": "light-dark(rgb(116 66 168 / 0.3), rgb(198 168 236 / 0.35))",
+        "light": "rgb(116 66 168 / 0.3)",
+        "dark": "rgb(198 168 236 / 0.35)",
+        "oklchLight": "oklch(0.49 0.159 304)",
         "tonalRamp": [
-          "oklch(0.15 0.077 290)",
-          "oklch(0.26 0.112 290)",
-          "oklch(0.38 0.133 290)",
-          "oklch(0.5 0.14 290)",
-          "oklch(0.62 0.14 290)",
-          "oklch(0.74 0.126 290)",
-          "oklch(0.85 0.091 290)",
-          "oklch(0.95 0.049 290)"
-        ]
+          "oklch(0.15 0.081 304)",
+          "oklch(0.26 0.124 304)",
+          "oklch(0.38 0.150 304)",
+          "oklch(0.49 0.159 304)",
+          "oklch(0.61 0.152 304)",
+          "oklch(0.72 0.128 304)",
+          "oklch(0.84 0.088 304)",
+          "oklch(0.95 0.030 304)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "agg-fg": {
         "role": "secondary",
         "displayName": "Partner Violet Text",
-        "canonical": "oklch(0.43 0.14 290)",
+        "canonical": "light-dark(#6a3a9e, #c6a8ec)",
+        "light": "#6a3a9e",
+        "dark": "#c6a8ec",
+        "oklchLight": "oklch(0.46 0.157 303)",
         "tonalRamp": [
-          "oklch(0.15 0.077 290)",
-          "oklch(0.26 0.112 290)",
-          "oklch(0.38 0.133 290)",
-          "oklch(0.5 0.14 290)",
-          "oklch(0.62 0.14 290)",
-          "oklch(0.74 0.126 290)",
-          "oklch(0.85 0.091 290)",
-          "oklch(0.95 0.049 290)"
-        ]
+          "oklch(0.15 0.081 303)",
+          "oklch(0.26 0.123 303)",
+          "oklch(0.38 0.149 303)",
+          "oklch(0.49 0.157 303)",
+          "oklch(0.61 0.151 303)",
+          "oklch(0.72 0.127 303)",
+          "oklch(0.84 0.087 303)",
+          "oklch(0.95 0.030 303)"
+        ],
+        "swappedByScheme": false
       },
       "danger": {
         "role": "state",
         "displayName": "Breach Red",
-        "canonical": "oklch(0.56 0.19 27)",
+        "canonical": "light-dark(#c4322a, #d8483d)",
+        "light": "#c4322a",
+        "dark": "#d8483d",
+        "oklchLight": "oklch(0.54 0.184 28)",
         "tonalRamp": [
-          "oklch(0.15 0.105 27)",
-          "oklch(0.26 0.152 27)",
-          "oklch(0.38 0.18 27)",
-          "oklch(0.5 0.19 27)",
-          "oklch(0.62 0.19 27)",
-          "oklch(0.74 0.171 27)",
-          "oklch(0.85 0.124 27)",
-          "oklch(0.95 0.066 27)"
-        ]
+          "oklch(0.15 0.095 28)",
+          "oklch(0.26 0.144 28)",
+          "oklch(0.38 0.175 28)",
+          "oklch(0.49 0.184 28)",
+          "oklch(0.61 0.177 28)",
+          "oklch(0.72 0.149 28)",
+          "oklch(0.84 0.102 28)",
+          "oklch(0.95 0.035 28)"
+        ],
+        "swappedByScheme": false
       },
       "danger-soft": {
         "role": "state",
         "displayName": "Breach Red Wash",
-        "canonical": "oklch(0.962 0.022 27)",
+        "canonical": "light-dark(rgb(179 38 30 / 0.08), rgb(242 146 138 / 0.12))",
+        "light": "rgb(179 38 30 / 0.08)",
+        "dark": "rgb(242 146 138 / 0.12)",
+        "oklchLight": "oklch(0.50 0.178 29)",
         "tonalRamp": [
-          "oklch(0.15 0.105 27)",
-          "oklch(0.26 0.152 27)",
-          "oklch(0.38 0.18 27)",
-          "oklch(0.5 0.19 27)",
-          "oklch(0.62 0.19 27)",
-          "oklch(0.74 0.171 27)",
-          "oklch(0.85 0.124 27)",
-          "oklch(0.95 0.066 27)"
-        ]
+          "oklch(0.15 0.091 29)",
+          "oklch(0.26 0.139 29)",
+          "oklch(0.38 0.168 29)",
+          "oklch(0.49 0.178 29)",
+          "oklch(0.61 0.170 29)",
+          "oklch(0.72 0.143 29)",
+          "oklch(0.84 0.098 29)",
+          "oklch(0.95 0.034 29)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "danger-line": {
         "role": "state",
         "displayName": "Breach Red Edge",
-        "canonical": "oklch(0.86 0.07 27)",
+        "canonical": "light-dark(rgb(179 38 30 / 0.3), rgb(242 146 138 / 0.35))",
+        "light": "rgb(179 38 30 / 0.3)",
+        "dark": "rgb(242 146 138 / 0.35)",
+        "oklchLight": "oklch(0.50 0.178 29)",
         "tonalRamp": [
-          "oklch(0.15 0.105 27)",
-          "oklch(0.26 0.152 27)",
-          "oklch(0.38 0.18 27)",
-          "oklch(0.5 0.19 27)",
-          "oklch(0.62 0.19 27)",
-          "oklch(0.74 0.171 27)",
-          "oklch(0.85 0.124 27)",
-          "oklch(0.95 0.066 27)"
-        ]
+          "oklch(0.15 0.091 29)",
+          "oklch(0.26 0.139 29)",
+          "oklch(0.38 0.168 29)",
+          "oklch(0.49 0.178 29)",
+          "oklch(0.61 0.170 29)",
+          "oklch(0.72 0.143 29)",
+          "oklch(0.84 0.098 29)",
+          "oklch(0.95 0.034 29)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "danger-fg": {
         "role": "state",
         "displayName": "Breach Red Text",
-        "canonical": "oklch(0.48 0.17 27)",
+        "canonical": "light-dark(#b3261e, #f2928a)",
+        "light": "#b3261e",
+        "dark": "#f2928a",
+        "oklchLight": "oklch(0.50 0.178 29)",
         "tonalRamp": [
-          "oklch(0.15 0.105 27)",
-          "oklch(0.26 0.152 27)",
-          "oklch(0.38 0.18 27)",
-          "oklch(0.5 0.19 27)",
-          "oklch(0.62 0.19 27)",
-          "oklch(0.74 0.171 27)",
-          "oklch(0.85 0.124 27)",
-          "oklch(0.95 0.066 27)"
-        ]
+          "oklch(0.15 0.091 29)",
+          "oklch(0.26 0.139 29)",
+          "oklch(0.38 0.168 29)",
+          "oklch(0.49 0.178 29)",
+          "oklch(0.61 0.170 29)",
+          "oklch(0.72 0.143 29)",
+          "oklch(0.84 0.098 29)",
+          "oklch(0.95 0.034 29)"
+        ],
+        "swappedByScheme": false
       },
       "warning": {
         "role": "state",
         "displayName": "Caution Amber",
-        "canonical": "oklch(0.76 0.15 72)",
+        "canonical": "light-dark(#d4900f, #e2b660)",
+        "light": "#d4900f",
+        "dark": "#e2b660",
+        "oklchLight": "oklch(0.70 0.146 75)",
         "tonalRamp": [
-          "oklch(0.15 0.083 72)",
-          "oklch(0.26 0.12 72)",
-          "oklch(0.38 0.142 72)",
-          "oklch(0.5 0.15 72)",
-          "oklch(0.62 0.15 72)",
-          "oklch(0.74 0.135 72)",
-          "oklch(0.85 0.098 72)",
-          "oklch(0.95 0.052 72)"
-        ]
+          "oklch(0.15 0.089 75)",
+          "oklch(0.26 0.136 75)",
+          "oklch(0.38 0.146 75)",
+          "oklch(0.49 0.146 75)",
+          "oklch(0.61 0.146 75)",
+          "oklch(0.72 0.141 75)",
+          "oklch(0.84 0.096 75)",
+          "oklch(0.95 0.033 75)"
+        ],
+        "swappedByScheme": false
       },
       "warning-soft": {
         "role": "state",
         "displayName": "Caution Amber Wash",
-        "canonical": "oklch(0.97 0.035 85)",
+        "canonical": "light-dark(rgb(138 90 0 / 0.08), rgb(226 182 96 / 0.12))",
+        "light": "rgb(138 90 0 / 0.08)",
+        "dark": "rgb(226 182 96 / 0.12)",
+        "oklchLight": "oklch(0.51 0.108 73)",
         "tonalRamp": [
-          "oklch(0.15 0.083 85)",
-          "oklch(0.26 0.12 85)",
-          "oklch(0.38 0.142 85)",
-          "oklch(0.5 0.15 85)",
-          "oklch(0.62 0.15 85)",
-          "oklch(0.74 0.135 85)",
-          "oklch(0.85 0.098 85)",
-          "oklch(0.95 0.052 85)"
-        ]
+          "oklch(0.15 0.055 73)",
+          "oklch(0.26 0.084 73)",
+          "oklch(0.38 0.102 73)",
+          "oklch(0.49 0.108 73)",
+          "oklch(0.61 0.103 73)",
+          "oklch(0.72 0.087 73)",
+          "oklch(0.84 0.059 73)",
+          "oklch(0.95 0.021 73)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "warning-line": {
         "role": "state",
         "displayName": "Caution Amber Edge",
-        "canonical": "oklch(0.86 0.08 80)",
+        "canonical": "light-dark(rgb(138 90 0 / 0.3), rgb(226 182 96 / 0.35))",
+        "light": "rgb(138 90 0 / 0.3)",
+        "dark": "rgb(226 182 96 / 0.35)",
+        "oklchLight": "oklch(0.51 0.108 73)",
         "tonalRamp": [
-          "oklch(0.15 0.083 80)",
-          "oklch(0.26 0.12 80)",
-          "oklch(0.38 0.142 80)",
-          "oklch(0.5 0.15 80)",
-          "oklch(0.62 0.15 80)",
-          "oklch(0.74 0.135 80)",
-          "oklch(0.85 0.098 80)",
-          "oklch(0.95 0.052 80)"
-        ]
+          "oklch(0.15 0.055 73)",
+          "oklch(0.26 0.084 73)",
+          "oklch(0.38 0.102 73)",
+          "oklch(0.49 0.108 73)",
+          "oklch(0.61 0.103 73)",
+          "oklch(0.72 0.087 73)",
+          "oklch(0.84 0.059 73)",
+          "oklch(0.95 0.021 73)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "warning-fg": {
         "role": "state",
         "displayName": "Caution Amber Text",
-        "canonical": "oklch(0.48 0.1 60)",
+        "canonical": "light-dark(#8a5a00, #e2b660)",
+        "light": "#8a5a00",
+        "dark": "#e2b660",
+        "oklchLight": "oklch(0.51 0.108 73)",
         "tonalRamp": [
-          "oklch(0.15 0.083 60)",
-          "oklch(0.26 0.12 60)",
-          "oklch(0.38 0.142 60)",
-          "oklch(0.5 0.15 60)",
-          "oklch(0.62 0.15 60)",
-          "oklch(0.74 0.135 60)",
-          "oklch(0.85 0.098 60)",
-          "oklch(0.95 0.052 60)"
-        ]
+          "oklch(0.15 0.055 73)",
+          "oklch(0.26 0.084 73)",
+          "oklch(0.38 0.102 73)",
+          "oklch(0.49 0.108 73)",
+          "oklch(0.61 0.103 73)",
+          "oklch(0.72 0.087 73)",
+          "oklch(0.84 0.059 73)",
+          "oklch(0.95 0.021 73)"
+        ],
+        "swappedByScheme": false
       },
       "success": {
         "role": "state",
         "displayName": "Resolved Green",
-        "canonical": "oklch(0.56 0.12 155)",
+        "canonical": "light-dark(#1f8a4c, #2f9e5f)",
+        "light": "#1f8a4c",
+        "dark": "#2f9e5f",
+        "oklchLight": "oklch(0.56 0.134 153)",
         "tonalRamp": [
-          "oklch(0.15 0.066 155)",
-          "oklch(0.26 0.096 155)",
-          "oklch(0.38 0.114 155)",
-          "oklch(0.5 0.12 155)",
-          "oklch(0.62 0.12 155)",
-          "oklch(0.74 0.108 155)",
-          "oklch(0.85 0.078 155)",
-          "oklch(0.95 0.042 155)"
-        ]
+          "oklch(0.15 0.069 153)",
+          "oklch(0.26 0.105 153)",
+          "oklch(0.38 0.127 153)",
+          "oklch(0.49 0.134 153)",
+          "oklch(0.61 0.129 153)",
+          "oklch(0.72 0.109 153)",
+          "oklch(0.84 0.074 153)",
+          "oklch(0.95 0.026 153)"
+        ],
+        "swappedByScheme": false
       },
       "success-soft": {
         "role": "state",
         "displayName": "Resolved Green Wash",
-        "canonical": "oklch(0.962 0.03 155)",
+        "canonical": "light-dark(rgb(28 115 64 / 0.08), rgb(116 199 147 / 0.12))",
+        "light": "rgb(28 115 64 / 0.08)",
+        "dark": "rgb(116 199 147 / 0.12)",
+        "oklchLight": "oklch(0.49 0.114 153)",
         "tonalRamp": [
-          "oklch(0.15 0.066 155)",
-          "oklch(0.26 0.096 155)",
-          "oklch(0.38 0.114 155)",
-          "oklch(0.5 0.12 155)",
-          "oklch(0.62 0.12 155)",
-          "oklch(0.74 0.108 155)",
-          "oklch(0.85 0.078 155)",
-          "oklch(0.95 0.042 155)"
-        ]
+          "oklch(0.15 0.058 153)",
+          "oklch(0.26 0.089 153)",
+          "oklch(0.38 0.108 153)",
+          "oklch(0.49 0.114 153)",
+          "oklch(0.61 0.109 153)",
+          "oklch(0.72 0.092 153)",
+          "oklch(0.84 0.063 153)",
+          "oklch(0.95 0.022 153)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "success-line": {
         "role": "state",
         "displayName": "Resolved Green Edge",
-        "canonical": "oklch(0.85 0.07 155)",
+        "canonical": "light-dark(rgb(28 115 64 / 0.3), rgb(116 199 147 / 0.35))",
+        "light": "rgb(28 115 64 / 0.3)",
+        "dark": "rgb(116 199 147 / 0.35)",
+        "oklchLight": "oklch(0.49 0.114 153)",
         "tonalRamp": [
-          "oklch(0.15 0.066 155)",
-          "oklch(0.26 0.096 155)",
-          "oklch(0.38 0.114 155)",
-          "oklch(0.5 0.12 155)",
-          "oklch(0.62 0.12 155)",
-          "oklch(0.74 0.108 155)",
-          "oklch(0.85 0.078 155)",
-          "oklch(0.95 0.042 155)"
-        ]
+          "oklch(0.15 0.058 153)",
+          "oklch(0.26 0.089 153)",
+          "oklch(0.38 0.108 153)",
+          "oklch(0.49 0.114 153)",
+          "oklch(0.61 0.109 153)",
+          "oklch(0.72 0.092 153)",
+          "oklch(0.84 0.063 153)",
+          "oklch(0.95 0.022 153)"
+        ],
+        "note": "Translucent; the ramp is built from its opaque base colour.",
+        "swappedByScheme": false
       },
       "success-fg": {
         "role": "state",
         "displayName": "Resolved Green Text",
-        "canonical": "oklch(0.44 0.1 155)",
+        "canonical": "light-dark(#1c7340, #74c793)",
+        "light": "#1c7340",
+        "dark": "#74c793",
+        "oklchLight": "oklch(0.49 0.114 153)",
         "tonalRamp": [
-          "oklch(0.15 0.066 155)",
-          "oklch(0.26 0.096 155)",
-          "oklch(0.38 0.114 155)",
-          "oklch(0.5 0.12 155)",
-          "oklch(0.62 0.12 155)",
-          "oklch(0.74 0.108 155)",
-          "oklch(0.85 0.078 155)",
-          "oklch(0.95 0.042 155)"
-        ]
+          "oklch(0.15 0.058 153)",
+          "oklch(0.26 0.089 153)",
+          "oklch(0.38 0.108 153)",
+          "oklch(0.49 0.114 153)",
+          "oklch(0.61 0.109 153)",
+          "oklch(0.72 0.092 153)",
+          "oklch(0.84 0.063 153)",
+          "oklch(0.95 0.022 153)"
+        ],
+        "swappedByScheme": false
       }
     },
     "typographyMeta": {
       "fontStacks": {
         "sans": "var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif",
         "sansArabic": "var(--font-arabic), var(--font-latin), ui-sans-serif, system-ui, sans-serif",
-        "mono": "var(--font-plex-mono), ui-monospace, \"SFMono-Regular\", monospace"
+        "mono": "var(--font-geist-mono), ui-monospace, \"SFMono-Regular\", monospace"
       },
       "families": {
-        "IBM Plex Sans": {
-          "weights": [
-            400,
-            500,
-            600,
-            700
-          ],
-          "loader": "next/font/google"
+        "Geist": {
+          "variable": "--font-latin",
+          "loader": "next/font/google",
+          "note": "adjustFontFallback: false"
         },
         "IBM Plex Sans Arabic": {
+          "variable": "--font-arabic",
           "weights": [
             400,
             500,
@@ -555,11 +803,8 @@
           ],
           "loader": "next/font/google"
         },
-        "IBM Plex Mono": {
-          "weights": [
-            400,
-            500
-          ],
+        "Geist Mono": {
+          "variable": "--font-geist-mono",
           "loader": "next/font/google"
         }
       },
@@ -567,37 +812,44 @@
         "xs": {
           "size": "0.75rem",
           "lineHeight": "1rem",
-          "lineHeightAr": "1.125rem"
+          "lineHeightAr": "1.125rem",
+          "compactSize": "0.75rem"
         },
         "sm": {
           "size": "0.8125rem",
           "lineHeight": "1.25rem",
-          "lineHeightAr": "1.375rem"
+          "lineHeightAr": "1.375rem",
+          "compactSize": "0.78125rem"
         },
         "base": {
           "size": "0.875rem",
           "lineHeight": "1.375rem",
-          "lineHeightAr": "1.5rem"
+          "lineHeightAr": "1.5rem",
+          "compactSize": "0.8125rem"
         },
         "md": {
           "size": "1rem",
           "lineHeight": "1.5rem",
-          "lineHeightAr": "1.75rem"
+          "lineHeightAr": "1.75rem",
+          "compactSize": "0.9375rem"
         },
         "lg": {
           "size": "1.125rem",
           "lineHeight": "1.625rem",
-          "lineHeightAr": "1.875rem"
+          "lineHeightAr": "1.875rem",
+          "compactSize": "1.0625rem"
         },
         "xl": {
           "size": "1.3125rem",
           "lineHeight": "1.75rem",
-          "lineHeightAr": "2rem"
+          "lineHeightAr": "2rem",
+          "compactSize": "1.1875rem"
         },
         "2xl": {
           "size": "1.625rem",
           "lineHeight": "2rem",
-          "lineHeightAr": "2.375rem"
+          "lineHeightAr": "2.375rem",
+          "compactSize": "1.5rem"
         },
         "3xl": {
           "size": "2.125rem",
@@ -635,27 +887,36 @@
     },
     "shadows": {
       "e1": {
-        "value": "0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04)",
-        "role": "Whisper on resting cards, tables, buttons, fields. Always with a border."
+        "value": "0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04))",
+        "role": "Whisper: the edge of borderless controls (buttons, selected row, current rail item, switch thumb)."
       },
       "e2": {
-        "value": "0 12px 32px -10px oklch(0.22 0.03 256 / 0.22), 0 2px 6px oklch(0.22 0.03 256 / 0.06)",
-        "role": "Floating layers only: the collapsed presenter pill and focused skip links."
+        "value": "0 12px 32px -14px light-dark(rgb(20 24 33 / 0.22), rgb(0 0 0 / 0.6)), 0 1px 3px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3))",
+        "role": "Float: the glass pane, the appearance panel, the filter menu, the focused skip link."
+      },
+      "frame": {
+        "value": "0 12px 32px -14px light-dark(rgb(20 24 33 / 0.16), rgb(0 0 0 / 0.6)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.05), rgb(255 255 255 / 0.06))",
+        "role": "The one floating frame per staff screen."
       },
       "ring-accent": {
-        "value": "0 0 0 3px oklch(0.48 0.09 200 / 0.18)",
+        "value": "0 0 0 3px color-mix(in oklch, var(--color-accent) 20%, transparent)",
         "role": "Focus signal on chat and portal text fields. Not depth."
       },
       "armed": {
-        "value": "0 0 0 4px oklch(0.48 0.09 200 / 0.28)",
+        "value": "0 0 0 4px color-mix(in oklch, var(--color-accent) 35%, transparent)",
         "role": "Armed Approve button between the first and second press. Not depth."
+      },
+      "glass": {
+        "value": "inset 0 0 0 1px var(--color-glass-edge), var(--shadow-e2)",
+        "backdropFilter": "blur(24px) saturate(1.5)",
+        "role": "The .glass pane. Solid surfaces drop the blur and use glass-solid."
       }
     },
     "motion": {
       "easing": {
         "ease-out": {
           "value": "cubic-bezier(0.23, 1, 0.32, 1)",
-          "role": "The one default curve."
+          "role": "The one default curve, also the default transition timing."
         },
         "ease-in-out": {
           "value": "cubic-bezier(0.77, 0, 0.175, 1)",
@@ -672,7 +933,7 @@
         "enter": {
           "value": "enter 260ms var(--ease-out) both",
           "effect": "opacity 0 to 1, translateY(var(--enter-rise, 6px)) to 0",
-          "uses": "Verdict card (6px), evidence (4px, 60ms delay), new chat bubbles (8px)."
+          "uses": "Verdict (6px), evidence (4px, 60ms delay), new chat bubbles (8px)."
         },
         "tick": {
           "value": "tick 180ms var(--ease-out) both",
@@ -695,7 +956,7 @@
     "breakpoints": {
       "md": {
         "value": "768px",
-        "role": "Chat column gains side borders."
+        "role": "Chat column gains side hairlines; the portal shows 'Powered by'."
       },
       "lg": {
         "value": "1024px",
@@ -709,6 +970,41 @@
         "console": "1440px",
         "chat": "390px"
       }
+    },
+    "appearance": {
+      "storageKey": "caserelay-appearance",
+      "attributes": {
+        "data-theme": "light | dark (absent = follow the system)",
+        "data-scheme-light": "one of the schemes",
+        "data-scheme-dark": "one of the schemes",
+        "data-glass": "glass | solid",
+        "data-density": "comfortable | compact"
+      },
+      "default": {
+        "theme": "system",
+        "light": "relay",
+        "dark": "relay",
+        "glass": "glass",
+        "density": "comfortable"
+      },
+      "schemes": [
+        "relay",
+        "mono",
+        "orchid",
+        "grove",
+        "ocean",
+        "ember",
+        "iris",
+        "teal",
+        "air",
+        "oasis"
+      ],
+      "schemeSwaps": "canvas, glows, glass, glass-solid, surface, selected, sunk, line, line-strong, line-input, fg, fg-muted, fg-subtle and the accent set",
+      "fixedAcrossSchemes": "state colours, agg and ink",
+      "compact": {
+        "--spacing": "0.225rem",
+        "note": "Type steps sm to 2xl shrink; xs stays."
+      }
     }
   },
   "components": [
@@ -716,108 +1012,109 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Relay Teal fill, white text, whisper shadow. The one action that sends something out, such as Approve and send.",
+      "description": "Relay Blue fill, On Blue text, Whisper shadow, no border. The one action that sends something out, such as Approve and send.",
       "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Approve and send</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-btn:active { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-primary { background: var(--color-accent, oklch(0.48 0.09 200)); color: #fff; box-shadow: 0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04); }\n.ds-btn-primary:hover { background: var(--color-accent-hover, oklch(0.43 0.085 200)); }\n.ds-btn-primary:active { background: var(--color-accent-hover, oklch(0.43 0.085 200)); }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, #3a4fd9); outline-offset: 2px; }\n.ds-btn:active:not(:disabled) { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-primary { background: var(--color-accent, #3a4fd9); color: var(--color-on-accent, #ffffff); box-shadow: 0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04)); }\n.ds-btn-primary:hover { background: var(--color-accent-hover, #3043c4); }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "The default button: White Sheet with a Firm Line border; hover deepens the border and fills Recessed Paper.",
-      "html": "<button class=\"ds-btn ds-btn-secondary\" type=\"button\">Edit verdict</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-btn:active { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-secondary { background: var(--color-surface, oklch(1 0 0)); color: var(--color-fg, oklch(0.25 0.02 258)); border-color: var(--color-line-strong, oklch(0.85 0.009 250)); box-shadow: 0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04); }\n.ds-btn-secondary:hover { background: var(--color-sunk, oklch(0.962 0.005 250)); border-color: var(--color-fg-subtle, oklch(0.51 0.016 258)); }\n.ds-btn-secondary:active { background: var(--color-sunk, oklch(0.962 0.005 250)); }"
+      "description": "The default button: Sheet fill, Ink Text, Whisper shadow as its only edge. Hover fills Well.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\" type=\"button\">Open in Logfire</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, #3a4fd9); outline-offset: 2px; }\n.ds-btn:active:not(:disabled) { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-secondary { background: var(--color-surface, #ffffff); color: var(--color-fg, #15171c); box-shadow: 0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04)); }\n.ds-btn-secondary:hover { background: var(--color-sunk, rgb(20 24 33 / 0.045)); }"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Outlined, never solid: Breach Red Edge border and Breach Red Text on White Sheet; hover fills Breach Red Wash.",
-      "html": "<button class=\"ds-btn ds-btn-danger\" type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg>Reject</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-btn:active { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-danger { background: var(--color-surface, oklch(1 0 0)); color: var(--color-danger-fg, oklch(0.48 0.17 27)); border-color: var(--color-danger-line, oklch(0.86 0.07 27)); }\n.ds-btn-danger:hover { background: var(--color-danger-soft, oklch(0.962 0.022 27)); border-color: var(--color-danger, oklch(0.56 0.19 27)); }\n.ds-btn-danger:active { background: var(--color-danger-soft, oklch(0.962 0.022 27)); }"
+      "description": "Breach Red Wash with Breach Red Text; turns solid red with white text on hover.",
+      "html": "<button class=\"ds-btn ds-btn-danger\" type=\"button\">Reject</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-btn svg { width: 16px; height: 16px; flex-shrink: 0; }\n.ds-btn:focus-visible { outline: 2px solid var(--color-accent, #3a4fd9); outline-offset: 2px; }\n.ds-btn:active:not(:disabled) { transform: scale(0.96); }\n.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }\n.ds-btn-danger { background: var(--color-danger-soft, rgb(179 38 30 / 0.08)); color: var(--color-danger-fg, #b3261e); }\n.ds-btn-danger:hover { background: var(--color-danger, #c4322a); color: #fff; }"
     },
     {
       "name": "Owner Chips",
       "kind": "chip",
       "refersTo": "chip-soob",
-      "description": "Dotted 20px chips that show who owns a fault: teal for Soob, violet for the aggregator, amber for unknown.",
-      "html": "<div class=\"ds-chip-row\"><span class=\"ds-chip ds-chip-soob\" tabindex=\"0\"><span class=\"ds-chip-dot\"></span>Soob</span><span class=\"ds-chip ds-chip-agg\" tabindex=\"0\"><span class=\"ds-chip-dot\"></span>Nova Mobile</span><span class=\"ds-chip ds-chip-unknown\" tabindex=\"0\"><span class=\"ds-chip-dot\"></span>Owner unknown</span></div>",
-      "css": ".ds-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }\n.ds-chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.75rem; line-height: 1rem; font-weight: 500; white-space: nowrap; transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; }\n.ds-chip-soob { background: var(--color-accent-soft, oklch(0.955 0.022 200)); border-color: var(--color-accent-line, oklch(0.85 0.05 200)); color: var(--color-accent-fg, oklch(0.4 0.08 200)); }\n.ds-chip-soob .ds-chip-dot { background: var(--color-accent, oklch(0.48 0.09 200)); }\n.ds-chip-agg { background: var(--color-agg-soft, oklch(0.958 0.022 290)); border-color: var(--color-agg-line, oklch(0.86 0.05 290)); color: var(--color-agg-fg, oklch(0.43 0.14 290)); }\n.ds-chip-agg .ds-chip-dot { background: var(--color-agg, oklch(0.5 0.14 290)); }\n.ds-chip-unknown { background: var(--color-warning-soft, oklch(0.97 0.035 85)); border-color: var(--color-warning-line, oklch(0.86 0.08 80)); color: var(--color-warning-fg, oklch(0.48 0.1 60)); }\n.ds-chip-unknown .ds-chip-dot { background: var(--color-warning, oklch(0.76 0.15 72)); }\n.ds-chip:hover { border-color: currentColor; }\n.ds-chip:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-chip:active { border-color: currentColor; }"
+      "description": "Borderless, always dotted. Blue for Soob, violet for the aggregator, grey for the customer, amber for unknown.",
+      "html": "<span class=\"ds-chip ds-chip-soob\"><span class=\"ds-chip-dot\"></span>Soob</span> <span class=\"ds-chip ds-chip-agg\"><span class=\"ds-chip-dot\"></span>Nova Mobile</span> <span class=\"ds-chip ds-chip-neutral\"><span class=\"ds-chip-dot\"></span>Customer</span> <span class=\"ds-chip ds-chip-warning\"><span class=\"ds-chip-dot\"></span>Owner unknown</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 6px; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.75rem; line-height: 1rem; font-weight: 500; white-space: nowrap; }\n.ds-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; }\n.ds-chip-soob { background: var(--color-accent-soft, rgb(58 79 217 / 0.09)); color: var(--color-accent-fg, #3446cc); }\n.ds-chip-soob .ds-chip-dot { background: var(--color-accent, #3a4fd9); }\n.ds-chip-agg { background: var(--color-agg-soft, rgb(116 66 168 / 0.09)); color: var(--color-agg-fg, #6a3a9e); }\n.ds-chip-agg .ds-chip-dot { background: var(--color-agg, #7442a8); }\n.ds-chip-neutral { background: var(--color-sunk, rgb(20 24 33 / 0.045)); color: var(--color-fg-muted, #4a4f5a); }\n.ds-chip-neutral .ds-chip-dot { background: var(--color-fg-subtle, #636975); }\n.ds-chip-warning { background: var(--color-warning-soft, rgb(138 90 0 / 0.08)); color: var(--color-warning-fg, #8a5a00); }\n.ds-chip-warning .ds-chip-dot { background: var(--color-warning, #d4900f); }"
     },
     {
       "name": "AI Tag",
       "kind": "chip",
       "refersTo": "ai-tag",
-      "description": "A 20px split label: a tinted 'AI' segment, then confidence in tabular figures. Teal at 80% and over, amber from 60%, red below.",
-      "html": "<div class=\"ds-chip-row\"><span class=\"ds-ai-tag ds-ai-high\" role=\"img\" aria-label=\"AI, 92% confidence\" tabindex=\"0\"><span class=\"ds-ai-mark\">AI</span><span class=\"ds-ai-pct\">92%</span></span><span class=\"ds-ai-tag ds-ai-medium\" role=\"img\" aria-label=\"AI, 71% confidence\" tabindex=\"0\"><span class=\"ds-ai-mark\">AI</span><span class=\"ds-ai-pct\">71%</span></span><span class=\"ds-ai-tag ds-ai-low\" role=\"img\" aria-label=\"AI, 48% confidence\" tabindex=\"0\"><span class=\"ds-ai-mark\">AI</span><span class=\"ds-ai-pct\">48%</span></span></div>",
-      "css": ".ds-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }\n.ds-ai-tag { display: inline-flex; align-items: stretch; height: 20px; overflow: hidden; border: 1px solid; border-radius: 4px; background: var(--color-surface, oklch(1 0 0)); font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.75rem; line-height: 18px; font-weight: 600; }\n.ds-ai-mark { padding: 0 6px; letter-spacing: 0.025em; background: color-mix(in oklch, currentColor 10%, transparent); }\n.ds-ai-pct { padding: 0 6px; font-variant-numeric: tabular-nums; }\n.ds-ai-high { border-color: var(--color-accent-line, oklch(0.85 0.05 200)); color: var(--color-accent-fg, oklch(0.4 0.08 200)); }\n.ds-ai-medium { border-color: var(--color-warning-line, oklch(0.86 0.08 80)); color: var(--color-warning-fg, oklch(0.48 0.1 60)); }\n.ds-ai-low { border-color: var(--color-danger-line, oklch(0.86 0.07 27)); color: var(--color-danger-fg, oklch(0.48 0.17 27)); }\n.ds-ai-tag:hover { border-color: currentColor; }\n.ds-ai-tag:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-ai-tag:active { border-color: currentColor; }"
+      "description": "A borderless label in its confidence band colour: a small tinted 'AI' block, then the percentage in tabular figures.",
+      "html": "<span class=\"ds-ai ds-ai-high\"><span class=\"ds-ai-mark\">AI</span>92%</span> <span class=\"ds-ai ds-ai-medium\"><span class=\"ds-ai-mark\">AI</span>71%</span> <span class=\"ds-ai ds-ai-low\"><span class=\"ds-ai-mark\">AI</span>48%</span>",
+      "css": ".ds-ai { display: inline-flex; align-items: center; gap: 4px; height: 20px; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.75rem; line-height: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }\n.ds-ai-mark { display: flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 5px; background: color-mix(in oklch, currentColor 10%, transparent); font-size: 10px; font-weight: 600; letter-spacing: 0.025em; }\n.ds-ai-high { color: var(--color-fg-muted, #4a4f5a); }\n.ds-ai-medium { color: var(--color-warning-fg, #8a5a00); }\n.ds-ai-low { color: var(--color-danger-fg, #b3261e); }"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input-text",
-      "description": "White Sheet field with a 3:1 Field Edge border, 6px radius and whisper shadow. Focus turns the border teal and adds the accent ring; errors turn it red.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Fix note</span><input class=\"ds-input\" type=\"text\" placeholder=\"What was changed\" /></label>",
-      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-field-label { font-size: 0.8125rem; line-height: 1.25rem; font-weight: 500; color: var(--color-fg, oklch(0.25 0.02 258)); }\n.ds-input { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--color-line-input, oklch(0.62 0.012 250)); border-radius: 6px; background: var(--color-surface, oklch(1 0 0)); color: var(--color-fg, oklch(0.25 0.02 258)); caret-color: var(--color-accent, oklch(0.48 0.09 200)); font: inherit; font-size: 0.875rem; line-height: 1.375rem; box-shadow: 0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04); outline: none; transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-input::placeholder { color: var(--color-fg-subtle, oklch(0.51 0.016 258)); }\n.ds-input:hover { border-color: var(--color-fg-subtle, oklch(0.51 0.016 258)); }\n.ds-input:focus-visible { border-color: var(--color-accent, oklch(0.48 0.09 200)); box-shadow: 0 0 0 3px oklch(0.48 0.09 200 / 0.18); }\n.ds-input:active { border-color: var(--color-accent, oklch(0.48 0.09 200)); }\n.ds-input[aria-invalid=\"true\"] { border-color: var(--color-danger, oklch(0.56 0.19 27)); }"
+      "description": "Sheet fill, 1px Field Edge border, 10px radius, Body Small. Focus turns the border Relay Blue; errors turn it red.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Note for the owner\" aria-label=\"Note for the owner\" />",
+      "css": ".ds-input { width: 100%; padding: 8px 12px; border: 1px solid var(--color-line-input, #8a909b); border-radius: 10px; background: var(--color-surface, #ffffff); color: var(--color-fg, #15171c); font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.8125rem; line-height: 1.25rem; caret-color: var(--color-accent, #3a4fd9); }\n.ds-input::placeholder { color: var(--color-fg-subtle, #636975); }\n.ds-input:focus-visible { border-color: var(--color-accent, #3a4fd9); outline: 2px solid var(--color-accent, #3a4fd9); outline-offset: 2px; }\n.ds-input[aria-invalid='true'] { border-color: var(--color-danger, #c4322a); }"
     },
     {
-      "name": "Verdict Card",
+      "name": "Frame and Glass Pane",
       "kind": "card",
-      "refersTo": "card",
-      "description": "The L1 verdict: an 8px bordered White Sheet card with 20px padding, a heading with the AI tag, a one-line statement, the owner chip and the confidence meter.",
-      "html": "<article class=\"ds-card\" tabindex=\"0\"><header class=\"ds-card-head\"><h3 class=\"ds-card-heading\">L1 verdict</h3><span class=\"ds-ai-tag\"><span class=\"ds-ai-mark\">AI</span><span class=\"ds-ai-pct\">92%</span></span></header><p class=\"ds-card-title\">Payment captured but the order was never created.</p><p class=\"ds-card-body\">The order service timed out after the payment callback, so the order write was dropped.</p><div class=\"ds-card-meta\"><span class=\"ds-chip-soob\"><span class=\"ds-chip-dot\"></span>Soob</span><span class=\"ds-meter\"><span class=\"ds-meter-track\"><span class=\"ds-meter-fill\" style=\"width:92%\"></span></span><span class=\"ds-meter-label\">92%</span></span></div></article>",
-      "css": ".ds-card { box-sizing: border-box; max-width: 36rem; padding: 20px; border: 1px solid var(--color-line, oklch(0.912 0.006 250)); border-radius: 8px; background: var(--color-surface, oklch(1 0 0)); box-shadow: 0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04); font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); color: var(--color-fg, oklch(0.25 0.02 258)); transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-card:hover { border-color: var(--color-line-strong, oklch(0.85 0.009 250)); }\n.ds-card:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-card:active { border-color: var(--color-line-strong, oklch(0.85 0.009 250)); }\n.ds-card-head { display: flex; align-items: center; gap: 8px; }\n.ds-card-heading { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }\n.ds-card-title { margin: 12px 0 4px; font-size: 1.125rem; line-height: 1.625rem; font-weight: 600; text-wrap: balance; }\n.ds-card-body { margin: 0; max-width: 68ch; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-fg-muted, oklch(0.44 0.02 258)); text-wrap: pretty; }\n.ds-card-meta { display: flex; align-items: center; gap: 12px; margin-top: 16px; }\n.ds-ai-tag { display: inline-flex; height: 20px; overflow: hidden; border: 1px solid var(--color-accent-line, oklch(0.85 0.05 200)); border-radius: 4px; color: var(--color-accent-fg, oklch(0.4 0.08 200)); font-size: 0.75rem; line-height: 18px; font-weight: 600; }\n.ds-ai-mark { padding: 0 6px; background: color-mix(in oklch, currentColor 10%, transparent); }\n.ds-ai-pct { padding: 0 6px; font-variant-numeric: tabular-nums; }\n.ds-chip-soob { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border: 1px solid var(--color-accent-line, oklch(0.85 0.05 200)); border-radius: 4px; background: var(--color-accent-soft, oklch(0.955 0.022 200)); color: var(--color-accent-fg, oklch(0.4 0.08 200)); font-size: 0.75rem; font-weight: 500; }\n.ds-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-accent, oklch(0.48 0.09 200)); }\n.ds-meter { display: inline-flex; align-items: center; gap: 8px; }\n.ds-meter-track { position: relative; width: 80px; height: 6px; border-radius: 9999px; background: var(--color-line, oklch(0.912 0.006 250)); overflow: hidden; }\n.ds-meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 9999px; background: var(--color-accent, oklch(0.48 0.09 200)); }\n.ds-meter-label { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }"
+      "refersTo": "frame",
+      "description": "The staff screen: a frosted glass pane beside one floating Sheet frame, both at 16px radius, over the canvas glow.",
+      "html": "<div class=\"ds-stage\"><aside class=\"ds-glass\">Queue</aside><section class=\"ds-frame\"><p class=\"ds-frame-label\">Case</p><div class=\"ds-well\">The customer's words</div></section></div>",
+      "css": ".ds-stage { display: grid; grid-template-columns: 12rem 1fr; gap: 8px; padding: 8px; min-height: 220px; background: radial-gradient(40rem 30rem at 0% 100%, light-dark(rgb(58 79 217 / 0.22), rgb(69 96 240 / 0.4)), transparent 62%), radial-gradient(36rem 28rem at 0% 0%, light-dark(rgb(150 120 220 / 0.16), rgb(120 110 200 / 0.14)), transparent 60%), var(--color-canvas, #eceef3); font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; color: var(--color-fg, #15171c); }\n.ds-glass { padding: 16px; border-radius: 16px; background: var(--color-glass, rgb(250 251 253 / 0.56)); backdrop-filter: blur(24px) saturate(1.5); box-shadow: inset 0 0 0 1px var(--color-glass-edge, rgb(255 255 255 / 0.75)), 0 12px 32px -14px light-dark(rgb(20 24 33 / 0.22), rgb(0 0 0 / 0.6)), 0 1px 3px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)); }\n.ds-frame { padding: 24px; border-radius: 16px; background: var(--color-surface, #ffffff); box-shadow: 0 12px 32px -14px light-dark(rgb(20 24 33 / 0.16), rgb(0 0 0 / 0.6)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.05), rgb(255 255 255 / 0.06)); }\n.ds-frame-label { margin: 0 0 12px; font-size: 0.8125rem; font-weight: 500; color: var(--color-fg-subtle, #636975); }\n.ds-well { padding: 14px 20px; border-radius: 16px; background: var(--color-sunk, rgb(20 24 33 / 0.045)); font-size: 1rem; }"
     },
     {
       "name": "Queue Row",
       "kind": "custom",
       "refersTo": "queue-row",
-      "description": "A review-queue row: title and SLA timer, then a line of chips. Hover fills Recessed Paper; selected is a Relay Teal Wash fill with a full Relay Teal Edge border, never a side bar.",
-      "html": "<ul class=\"ds-queue\"><li><button class=\"ds-row\" type=\"button\"><span class=\"ds-row-top\"><span class=\"ds-row-title\">eSIM profile download fails</span><span class=\"ds-sla\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>12m</span></span><span class=\"ds-row-chips\"><span class=\"ds-mono\">CR-2041</span></span></button></li><li><button class=\"ds-row\" type=\"button\" aria-current=\"true\"><span class=\"ds-row-top\"><span class=\"ds-row-title\">Payment captured, no order</span><span class=\"ds-sla ds-sla-risk\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>4m</span></span><span class=\"ds-row-chips\"><span class=\"ds-mono\">CR-2038</span></span></button></li></ul>",
-      "css": ".ds-queue { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; width: 19rem; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-row { display: grid; gap: 6px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--color-fg, oklch(0.25 0.02 258)); text-align: start; font: inherit; cursor: pointer; }\n.ds-row:hover { background: var(--color-sunk, oklch(0.962 0.005 250)); }\n.ds-row:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-row:active { background: var(--color-sunk, oklch(0.962 0.005 250)); }\n.ds-row[aria-current=\"true\"] { background: var(--color-accent-soft, oklch(0.955 0.022 200)); border-color: var(--color-accent-line, oklch(0.85 0.05 200)); }\n.ds-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n.ds-row-title { font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-sla { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--color-fg-muted, oklch(0.44 0.02 258)); font-variant-numeric: tabular-nums; }\n.ds-sla svg { width: 14px; height: 14px; }\n.ds-sla-risk { color: var(--color-warning-fg, oklch(0.48 0.1 60)); }\n.ds-row-chips { display: flex; gap: 6px; }\n.ds-mono { direction: ltr; font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace); font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-muted, oklch(0.44 0.02 258)); }"
+      "description": "Borderless 10px row. Hover fills Well; selected fills Selected with the Whisper shadow. Selection never animates.",
+      "html": "<div class=\"ds-queue\"><div class=\"ds-row ds-row-selected\" aria-selected=\"true\"><div class=\"ds-row-top\"><span class=\"ds-row-title\">eSIM won't activate</span><span class=\"ds-row-sla\">14m</span></div><div class=\"ds-row-meta\"><span class=\"ds-chip-q\"><span class=\"ds-chip-dot\"></span>Nova Mobile</span><span>AI</span></div></div><div class=\"ds-row\"><div class=\"ds-row-top\"><span class=\"ds-row-title\">No data after top-up</span><span class=\"ds-row-sla\">41m</span></div><div class=\"ds-row-meta\"><span>Investigating</span></div></div></div>",
+      "css": ".ds-queue { display: grid; gap: 2px; padding: 10px; background: var(--color-glass-solid, #f6f7f9); font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-row { padding: 10px 12px; border-radius: 10px; color: var(--color-fg, #15171c); cursor: pointer; }\n.ds-row:hover { background: var(--color-sunk, rgb(20 24 33 / 0.045)); }\n.ds-row-selected, .ds-row-selected:hover { background: var(--color-selected, rgb(255 255 255 / 0.9)); box-shadow: 0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04)); }\n.ds-row-top { display: flex; justify-content: space-between; gap: 8px; }\n.ds-row-title { font-size: 0.875rem; line-height: 1.375rem; font-weight: 500; }\n.ds-row-sla { font-size: 0.75rem; color: var(--color-fg-muted, #4a4f5a); font-variant-numeric: tabular-nums; }\n.ds-row-meta { display: flex; align-items: center; gap: 10px; margin-top: 2px; font-size: 0.75rem; line-height: 1rem; color: var(--color-fg-subtle, #636975); }\n.ds-chip-q { display: inline-flex; align-items: center; gap: 4px; color: var(--color-agg-fg, #6a3a9e); font-weight: 500; }\n.ds-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-agg, #7442a8); }"
     },
     {
-      "name": "Staff Header",
+      "name": "Icon Rail",
       "kind": "nav",
-      "refersTo": "header-staff",
-      "description": "The 48px Night Desk Navy bar over Soob's screens: the relay mark, muted text tabs, and a 2px Relay Teal Edge underline on the current tab. Focus on ink uses the light text colour.",
-      "html": "<header class=\"ds-staff\" data-surface=\"ink\"><span class=\"ds-staff-mark\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"4\" cy=\"12\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"16\" cy=\"12\" r=\"2\"/><path d=\"M19 8l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>CaseRelay</span><nav class=\"ds-staff-nav\"><a href=\"#\" aria-current=\"page\">Review <span class=\"ds-count\">12</span></a><a href=\"#\">Incidents</a><a href=\"#\">Scorecard</a></nav></header>",
-      "css": ".ds-staff { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 16px; background: var(--color-ink, oklch(0.22 0.028 256)); color: var(--color-ink-fg, oklch(0.95 0.008 256)); font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-staff-mark { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }\n.ds-staff-mark svg { width: 20px; height: 20px; color: var(--color-accent-line, oklch(0.85 0.05 200)); }\n[dir=\"rtl\"] .ds-staff-mark svg { transform: scaleX(-1); }\n.ds-staff-nav { display: flex; align-self: stretch; }\n.ds-staff-nav a { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--color-ink-fg-muted, oklch(0.76 0.02 256)); font-size: 0.8125rem; font-weight: 500; text-decoration: none; transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-staff-nav a:hover { color: var(--color-ink-fg, oklch(0.95 0.008 256)); }\n.ds-staff-nav a:focus-visible { outline: 2px solid var(--color-ink-fg, oklch(0.95 0.008 256)); outline-offset: -2px; border-radius: 4px; }\n.ds-staff-nav a:active { color: var(--color-ink-fg, oklch(0.95 0.008 256)); }\n.ds-staff-nav a[aria-current=\"page\"] { color: var(--color-ink-fg, oklch(0.95 0.008 256)); }\n.ds-staff-nav a[aria-current=\"page\"]::after { content: \"\"; position: absolute; inset-inline: 12px; bottom: 0; height: 2px; border-radius: 9999px; background: var(--color-accent-line, oklch(0.85 0.05 200)); }\n.ds-count { padding: 0 6px; border-radius: 9999px; background: var(--color-ink-raised, oklch(0.27 0.03 256)); font-size: 0.75rem; font-variant-numeric: tabular-nums; }"
+      "refersTo": "rail-item",
+      "description": "The staff navigation: a 64px transparent rail of 56px items, icon over an 11px label. The current item fills Selected with the Whisper shadow and a blue icon.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Main\"><a class=\"ds-rail-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>Overview</a><a class=\"ds-rail-item\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/></svg>Review<span class=\"ds-rail-badge\">3</span></a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; padding: 8px 0; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-rail-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 56px; padding: 8px 0; border-radius: 10px; color: var(--color-fg-muted, #4a4f5a); font-size: 11px; font-weight: 500; text-decoration: none; transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-rail-item svg { width: 18px; height: 18px; }\n.ds-rail-item:hover { background: var(--color-sunk, rgb(20 24 33 / 0.045)); color: var(--color-fg, #15171c); }\n.ds-rail-item[aria-current='page'] { background: var(--color-selected, rgb(255 255 255 / 0.9)); color: var(--color-fg, #15171c); box-shadow: 0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04)); }\n.ds-rail-item[aria-current='page'] svg { color: var(--color-accent-fg, #3446cc); }\n.ds-rail-badge { position: absolute; inset-inline-end: 6px; top: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9999px; background: var(--color-accent, #3a4fd9); color: var(--color-on-accent, #ffffff); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Relay Track",
       "kind": "custom",
       "refersTo": "relay-hop-current",
-      "description": "Four 20px hops (L0, L1, L2, Owner) joined by 16px hairlines: done in Relay Teal Wash, current in solid teal, to-come outlined in Firm Line. Runs right to left in Arabic.",
-      "html": "<ol class=\"ds-track\" aria-label=\"Relay position\"><li class=\"ds-hop ds-hop-done\" tabindex=\"0\">L0</li><li class=\"ds-link ds-link-done\" aria-hidden=\"true\"></li><li class=\"ds-hop ds-hop-done\" tabindex=\"0\">L1</li><li class=\"ds-link ds-link-done\" aria-hidden=\"true\"></li><li class=\"ds-hop ds-hop-current\" aria-current=\"step\" tabindex=\"0\">L2</li><li class=\"ds-link\" aria-hidden=\"true\"></li><li class=\"ds-hop ds-hop-todo\" tabindex=\"0\">Owner</li></ol>",
-      "css": ".ds-track { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans, 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-hop { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 0.75rem; line-height: 1rem; font-weight: 600; transition: box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1); }\n.ds-hop-done { background: var(--color-accent-soft, oklch(0.955 0.022 200)); color: var(--color-accent-fg, oklch(0.4 0.08 200)); }\n.ds-hop-current { background: var(--color-accent, oklch(0.48 0.09 200)); color: #fff; }\n.ds-hop-todo { color: var(--color-fg-subtle, oklch(0.51 0.016 258)); box-shadow: inset 0 0 0 1px var(--color-line-strong, oklch(0.85 0.009 250)); }\n.ds-hop:hover { box-shadow: inset 0 0 0 1px var(--color-accent-line, oklch(0.85 0.05 200)); }\n.ds-hop:focus-visible { outline: 2px solid var(--color-accent, oklch(0.48 0.09 200)); outline-offset: 2px; }\n.ds-hop:active { box-shadow: inset 0 0 0 1px var(--color-accent, oklch(0.48 0.09 200)); }\n.ds-link { width: 16px; height: 1px; background: var(--color-line-strong, oklch(0.85 0.009 250)); }\n.ds-link-done { background: var(--color-accent, oklch(0.48 0.09 200)); }"
+      "description": "Four hops from customer to owner. Done hops are blue text, the current hop is a ringed wash circle, hops to come are subtle.",
+      "html": "<ol class=\"ds-relay\" aria-label=\"Relay\"><li class=\"ds-hop ds-hop-done\">L0</li><li class=\"ds-link ds-link-done\"></li><li class=\"ds-hop ds-hop-done\">L1</li><li class=\"ds-link ds-link-done\"></li><li class=\"ds-hop ds-hop-current\" aria-current=\"step\">L2</li><li class=\"ds-link\"></li><li class=\"ds-hop\">Owner</li></ol>",
+      "css": ".ds-relay { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans, Geist, 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif); }\n.ds-hop { display: flex; align-items: center; justify-content: center; height: 24px; padding: 0 8px; border-radius: 9999px; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--color-fg-subtle, #636975); }\n.ds-hop-done { color: var(--color-accent-fg, #3446cc); }\n.ds-hop-current { height: 28px; width: 28px; padding: 0; margin: 0 2px; background: var(--color-accent-soft, rgb(58 79 217 / 0.09)); color: var(--color-accent-fg, #3446cc); font-weight: 600; box-shadow: 0 0 0 3px var(--color-accent-soft, rgb(58 79 217 / 0.09)); outline: 1.5px solid var(--color-accent, #3a4fd9); }\n.ds-link { width: 12px; height: 1px; background: var(--color-line, rgb(20 24 33 / 0.08)); }\n.ds-link-done { background: var(--color-accent-line, rgb(58 79 217 / 0.35)); }"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Control Room",
-    "overview": "CaseRelay is a room where the lights are low and nothing blinks unless it needs you. Every working surface is Cool Paper and White Sheet, ruled with hairlines, set in one typeface family at a small, even scale. Colour and motion are spent only where something needs a person: whose fault it is (an owner), a clock that has run out (a breach), an AI that isn't sure (a low-confidence verdict), and the one press that sends a case out (an approval). Everything else stays neutral, so those four signals are the only things on screen that pull the eye.\n\nThe system is dense by design. The L2 reviewer works a 1440px three-pane console all shift, so text sits at 14px, buttons are 32px tall, and structure comes from 1px borders rather than space or shadow. Three frames share one token set: a Night Desk Navy bar over Soob's own screens, a light White Sheet bar in Partner Violet for the aggregator portal so it never reads as Soob's console, and a chrome-free 390px chat for customers. English and Arabic are equals: the Arabic layout is a true mirror, Arabic runs in IBM Plex Sans Arabic with taller lines, and numbers stay Western in both.\n\nThe feel of every component is precise and quiet: state over decoration. A chip says who owns something; a tint and a border say what is selected; a colour flash says something changed while you were looking. No gradients, no illustration, no hover lifts, no decorative colour.",
+    "overview": "CaseRelay is a room where the lights are low and nothing blinks unless it needs you. The work sits on one white sheet that floats over a soft, tinted background, next to a pane of frosted glass. Inside the sheet there are no boxes around every part: space, a few grey wells and the odd hairline do the sorting. Colour and motion are spent only where something needs a person: whose fault it is (an owner), a clock that has run out (a breach), an AI that isn't sure (a low-confidence verdict), and the one press that sends a case out (an approval). Everything else stays neutral, so those four signals are the only things that pull the eye.\n\nThe L2 reviewer works the console all shift on a 1440px screen, so text is small and even (14px body), buttons are 36px tall, and nothing moves unless the system changed something. Soob's staff screens hang off a slim icon rail on the logical start side. The aggregator portal has its own white top bar in Partner Violet, so it never reads as Soob's console. Customers get a single 390px chat column. English and Arabic are equals: the Arabic layout is a true mirror, Arabic runs in IBM Plex Sans Arabic with taller lines, and numbers stay Western in both.\n\nEach viewer can change the look from the Appearance menu: light, dark or system; one of ten colour schemes for light and for dark; glass or solid panes; comfortable or compact density. The rules below hold in every combination.",
     "keyCharacteristics": [
-      "Neutral, cool-grey working surfaces; hue is reserved for ownership, state and the primary action.",
-      "Flat and bordered: 1px hairlines carry structure, and shadows are a whisper.",
-      "One type family (IBM Plex Sans, Plex Sans Arabic, Plex Mono) on a fixed rem scale of about 1.15.",
-      "Dense: 14px body, 32px controls, 40px hit targets on icon buttons.",
-      "Fully mirrored RTL with logical sides only, Western digits, tabular numbers.",
+      "Neutral surfaces: a soft glow behind, a white (or near-black) sheet in front. Hue is kept for ownership, state and the primary action.",
+      "One floating frame per screen, often next to one glass pane. Content inside the frame is not boxed.",
+      "Borderless controls. Buttons and chips are filled; the light `shadow-e1` gives them their edge.",
+      "Geist for Latin, IBM Plex Sans Arabic for Arabic, Geist Mono for machine text, on a fixed rem scale.",
+      "Light and dark from one set of tokens, written with `light-dark()`.",
+      "Fully mirrored RTL with logical sides only, Western digits and tabular numbers.",
       "Motion only marks a change the system made while someone is watching."
     ],
     "rules": [
       {
         "name": "The One Owner Colour Rule",
-        "body": "Teal means Soob and violet means the aggregator. An owner chip, a portal tab and an agent switch take their owner's hue; teal also carries Soob's own primary action, selection and focus. Neither hue is ever used to decorate.",
+        "body": "Blue means Soob and violet means the aggregator. An owner chip, a portal tab and an agent switch take their owner's hue. Blue also carries Soob's primary action, focus and the current step. The customer, as an owner, is neutral grey. Neither hue is ever used to decorate.",
         "section": "Colors"
       },
       {
         "name": "The Four Signals Rule",
-        "body": "Saturated colour appears only for an owner, a breach, a low-confidence verdict or an approval. If a new element is coloured and is none of those, it should be neutral.",
+        "body": "Saturated colour appears only for an owner, a breach, a low-confidence verdict or an approval. If a new element is coloured and is none of those, make it neutral.",
         "section": "Colors"
       },
       {
         "name": "The One Swap Rule",
-        "body": "Every hue lives in `globals.css`. Rebranding for Soob changes the `accent` tokens (and the ink shell if needed) and nothing else; components never hard-code a colour.",
+        "body": "Every colour lives in `globals.css`. A scheme changes the accent, the surfaces, the lines and the text greys, and nothing else: state colours, Partner Violet and the ink surface stay fixed in every scheme. Components never hard-code a colour.",
         "section": "Colors"
       },
       {
@@ -827,37 +1124,42 @@
       },
       {
         "name": "The Arabic Never Tracks Rule",
-        "body": "Arabic text never takes letter-spacing; `:lang(ar)` forces it to 0, because tracking breaks the joins. Tight or wide tracking is a Latin-only adjustment.",
+        "body": "Arabic text never takes letter-spacing. `:lang(ar)` forces it to 0, because tracking breaks the joins. Tight or wide tracking is a Latin-only adjustment.",
         "section": "Typography"
       },
       {
         "name": "The Logical Sides Only Rule",
-        "body": "Layout uses start and end, never left and right: `ms-`, `pe-`, `start-`, `text-start`, `border-s`. An ESLint rule fails the build on physical side classes. Icons that point (back arrows, send, MCP direction, the relay mark) flip with the reading direction. Machine text (IDs, logs, traces, phone numbers, key hints) stays left-to-right inside Arabic.",
+        "body": "Layout uses start and end, never left and right: `ms-`, `pe-`, `start-`, `text-start`, `border-s`. An ESLint rule fails the build on physical side classes. Icons that point (back arrows, send, chevrons, the relay mark) flip with `rtl:-scale-x-100`. Machine text (IDs, logs, traces, phone numbers, key hints) stays left to right inside Arabic.",
         "section": "Layout"
       },
       {
-        "name": "The Flat and Bordered Rule",
-        "body": "Every card and pane has a 1px border. Shadows never replace a border, and nothing lifts on hover; colour is enough.",
+        "name": "The One Frame Rule",
+        "body": "A staff screen has at most one floating frame, and at most one glass pane next to it. Inside the frame, group with space, wells and hairlines. Do not put cards inside the frame.",
+        "section": "Layout"
+      },
+      {
+        "name": "The Fill Before Line Rule",
+        "body": "Buttons, chips, rows and rail items have no border. They are told apart by fill (Well, Selected, a wash) and by the Whisper shadow. Hairlines are for dividing: pane edges, list rules and the outlines of cards that sit on the open canvas.",
         "section": "Elevation & Depth"
       },
       {
         "name": "The Signal Is Not Depth Rule",
-        "body": "The accent ring and the armed halo are states. They never appear at rest and are never used to make something look raised.",
+        "body": "The accent ring and the armed halo are states. They never appear at rest and are never used to make something look raised. Nothing lifts on hover.",
         "section": "Elevation & Depth"
       },
       {
         "name": "The No Side Bars on Rounded Boxes Rule",
-        "body": "A rounded container never gets a coloured bar down one side. Selection is a tint plus a full border (Relay Teal Wash fill with a Relay Teal Edge border), as on the selected queue row.",
+        "body": "A rounded container never gets a coloured bar down one side. Selection is a fill plus the Whisper shadow, as on the selected queue row and the current rail item.",
         "section": "Shapes"
       },
       {
         "name": "The Motion Marks a Change Someone Is Watching Rule",
-        "body": "An element animates only when its value changed while the viewer stayed on the same case or incident (`useChangedWhileWatching`). Keyboard actions, navigation, hover and data being read never animate. The only exceptions are the 0.96 press, the switch thumb and loading indicators that end.",
+        "body": "An element animates only when its value changed while the viewer stayed on the same case or incident (`useChangedWhileWatching`). Keyboard actions, navigation, hover and data being read never animate. The only exceptions are the 0.96 press, short colour changes on hover, the switch thumb and loading indicators that end.",
         "section": "Components"
       },
       {
         "name": "The AI Is Always Labelled Rule",
-        "body": "Every piece of AI output carries the AI tag, and every AI judgment (an owner verdict, a grouping, an order match, an agent's fix) shows its confidence beside it. Procedural AI messages that claim nothing carry the tag alone.",
+        "body": "Every piece of AI output carries the AI tag, and every AI judgment (an owner verdict, a grouping, an order match, an agent's fix) shows its confidence where it is read in full. Lists may carry the tag alone. Procedural AI messages that claim nothing carry the tag alone.",
         "section": "Components"
       },
       {
@@ -867,27 +1169,28 @@
       }
     ],
     "dos": [
-      "**Do** keep working surfaces neutral: White Sheet (oklch(1 0 0)) cards on Cool Paper (oklch(0.972 0.004 250)), bordered in Hairline (oklch(0.912 0.006 250)).",
-      "**Do** show ownership with the Owner Chip: teal for Soob, violet for the aggregator, amber for unknown.",
-      "**Do** show selection as a Relay Teal Wash fill with a full Relay Teal Edge border.",
-      "**Do** put the AI tag on every AI output, with its confidence on every AI judgment, and show low confidence in red rather than hiding it.",
+      "**Do** keep working surfaces neutral: one Sheet frame (`surface`) over the Canvas glow, with Well fills for anything folded or quoted.",
+      "**Do** show ownership with the Owner Chip: blue for Soob, violet for the aggregator, grey for the customer, amber for unknown.",
+      "**Do** show selection as the Selected fill with the Whisper shadow, never a border or a side bar.",
+      "**Do** put the AI tag on every AI output, with its confidence on every AI judgment where it is read in full, and show low confidence in red rather than hiding it.",
       "**Do** use logical utilities (`ms-`, `pe-`, `start-`, `text-start`, `border-s`) and flip directional icons with `rtl:-scale-x-100`.",
       "**Do** use tabular figures for every timer, count and percentage, and Western digits in Arabic.",
-      "**Do** keep controls at 32px with a 40px hit area in the console, and 44px targets in the chat.",
-      "**Do** give text fields the Field Edge border (oklch(0.62 0.012 250)) so they reach 3:1 on white.",
-      "**Do** use the light ink foreground for focus on anything marked `data-surface=\"ink\"`.",
+      "**Do** keep console buttons at 32 to 40px with a 40px hit area on icon buttons, and 44px targets in the chat.",
+      "**Do** give text fields the Field Edge border (`line-input`) so they reach 3:1 on the sheet.",
+      "**Do** write every new colour as a `light-dark()` token in `globals.css` and check it in both themes and in compact density.",
       "**Do** gate any new motion through `useChangedWhileWatching` and the shared ease-out curve."
     ],
     "donts": [
-      "**Don't** use teal or violet as decoration; each one means an owner.",
+      "**Don't** use blue or violet as decoration; each one means an owner.",
+      "**Don't** put a card inside the frame, or a second frame on a screen.",
+      "**Don't** add borders to buttons, chips or rows; the Whisper shadow is their edge.",
       "**Don't** put a coloured bar down one side of a rounded box.",
       "**Don't** use physical left/right classes; the lint rule fails the build.",
       "**Don't** add letter-spacing to Arabic text.",
-      "**Don't** replace borders with shadows, or lift cards and rows on hover.",
-      "**Don't** use `shadow-e2` on anything that sits in the page; it is for floating layers only.",
-      "**Don't** animate keyboard actions, queue selection, route changes, counting numbers or table rows.",
+      "**Don't** lift cards or rows on hover.",
+      "**Don't** animate keyboard actions, queue selection, route changes, menus opening, counting numbers or table rows.",
       "**Don't** show unmasked personal data in a staff view by default.",
-      "**Don't** hard-code a hue in a component; add or reuse a token in `globals.css`.",
+      "**Don't** hard-code a colour such as `text-white` in a component; add or reuse a token.",
       "**Don't** round an uncertain AI confidence up to 100%; anything below 1 caps at 99%."
     ]
   }

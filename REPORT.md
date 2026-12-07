@@ -1,101 +1,235 @@
-# CaseRelay UI: final report
+# CaseRelay: project report
 
-Front end for CaseRelay, Track 2 (telecom AI), built for Soob. Internal to the team: the idea is
-confidential. Branch `faisal/caserelay-ui`. Not pushed.
+Telethon 2026, Track 2 (telecom AI). Team: Faisal, Ajlan, Nawaf. Built for **Soob (صوب)**, a Saudi
+MVNO and aggregator platform. **Confidential: the idea is not to be shared outside the team.**
 
-## Plan in 10 lines
+This is the one place that says what exists, how to run it and what is still open. The other docs go
+deeper on one topic each (see [Where things are](#where-things-are)).
 
-1. One Next.js app in `frontend/` with mock data and no backend. Every AI step sits behind a small interface.
-2. Routes live under `/{en|ar}/…`. The server sets `lang` and `dir`, so Arabic is right-to-left from the first paint.
-3. The L2 review console is the hero: queue, case with L1 verdict and evidence, and a decision rail.
-4. L1 groups cases into incidents. The incident view shows every affected customer, masked by default.
-5. Nothing leaves Soob until a person approves. Approving sends the case to the owner and updates customers.
-6. The aggregator portal and an MCP page let Nova's agent pick the case up and post the fix, which stops the SLA timer.
-7. Customer chat (390px), plus a mocked voice call: AR/EN, phone OTP, order lookup. Order IDs are never shown.
-8. The scorecard compares owners on time to fix and how often reminders were needed.
-9. A presenter panel, hidden until Shift+D, plays scenarios 1–6, spawns 20 customers, toggles Nova's agent and resets the demo.
-10. There were three fresh-reviewer rounds, then polish and motion passes and a final review. Decisions are in `DESIGN-DECISIONS.md` and the system in `DESIGN.md`.
+## In one paragraph
+
+CaseRelay turns a customer's complaint into one structured case and relays it through four layers:
+
+1. **L0** is an AI front door that talks to the customer in Arabic or English.
+2. **L1** is an AI investigator that names the fault's owner, with its confidence and evidence.
+3. **L2** is a Soob engineer who approves, edits, rejects or reassigns that verdict.
+4. **The owner** fixes the fault: Soob, an aggregator such as Nova Mobile, or the customer.
+
+An aggregator gets the case in its own portal, or its own AI agent picks it up over MCP. An SLA clock
+runs, with reminders, until the fix is posted. Every affected customer hears what happened in their own
+language. Nothing leaves Soob until a person approves it. Product truth is in [PRODUCT.md](PRODUCT.md).
+
+## Status (7 Dec 2026)
+
+| Part | State |
+|---|---|
+| Front end (`frontend/`) | Done. Every screen in EN and AR, with full RTL. Runs on its own or against the backend. |
+| Backend (`backend/`) | Done for the demo. A FastAPI port of the front end's engine, hardened for a single-instance deploy. |
+| AI (L0, L1) | **Scripted.** No model provider has been chosen yet. L1's steps and verdicts come from seven scripted scenarios, and L0 follows fixed rules. |
+| MCP | The tool contract is served over HTTP with a token per aggregator. The real MCP transport isn't built yet. |
+| Voice (HUMAIN) | Mocked in the browser. |
+| Deploy | `backend/Dockerfile` is ready. No host has been chosen. |
+
+**Pull requests:**
+
+| PR | What | State |
+|---|---|---|
+| #1, #2 | Claude Code team setup, CI static checks | Merged |
+| #3 | The front end, including the calmer redesign | Merged |
+| #4 | Duplicate of #3 | Closed |
+| #5 | The backend, plus the front end's remote mode | Merged |
+| #6 to #11 | Dependabot updates. TypeScript 7 (#10) and Python 3.15 (#7) are major jumps, so test them before merging. | Open |
+| #12 | Hidden presenter panel (Shift+D), Nova's portal at `/{l}/nova`, and this doc update | Open |
 
 ## What was built
 
-| Screen | Route | Notes |
-|---|---|---|
-| L2 review console | `/en/console` | The queue sorts by time left. It can be driven by keyboard: J/K, A twice to approve, E/R/G. The live L1 steps resolve into the verdict. |
-| Incidents list and incident | `/en/incidents`, `/en/incidents/INC-0409` | Shows affected customers with masked PII and a logged reveal, the fix owner with the SLA timer, and the timeline. |
-| Aggregator portal | `/en/nova`, `/en/nova/cases/AC-1031` | Nova's own app at its own address, with a "Post fix" action. Soob's screens show the owner's status but don't link into it. |
-| MCP connection | `/en/nova/mcp` | The connection, the tool list, and Nova's agent activity as it happens. |
-| Customer chat and voice | `/ar/chat` (390px) | The customer describes the problem in their own words, then goes through OTP and order pick to a live status tracker. "Call instead" opens the mocked voice view. |
-| Scorecard | `/en/scorecard` | Owner league table and trends. |
+### Screens
 
-Every screen also has:
-- EN and AR, mirrored.
+All routes sit under `/en/…` or `/ar/…`. `/{l}` lands on Overview.
+
+| Screen | Route | Who it's for | What it does |
+|---|---|---|---|
+| Overview | `/{l}/overview` | Soob staff | A quick read of the day: stat tiles with 7-day trends, "Needs your review", SLA health per lane, open incidents, the L0 → L1 → L2 → Owner funnel for the last 24 hours, where open cases sit, and AI agent stats. Every row links into the case or incident. |
+| Review console (L2) | `/{l}/console?case=` | Soob reviewer | The queue sorted by time left, with search and filters (assignee, owner, channel, past SLA). The case shows L1's live steps, then its verdict and evidence. The decision rail has approve, edit, reject and reassign, and keys A (press twice), E, R and G. The tab opens on "No case selected". |
+| Incidents | `/{l}/incidents`, `/{l}/incidents/[id]` | Soob staff | Customers grouped by root cause. Personal data is masked, and revealing it is logged. Shows the owner's status with its SLA timer, the timeline, and the update in both languages. |
+| Scorecard | `/{l}/scorecard` | Soob support lead | Owners compared on time to fix and how often reminders were needed, plus AI accuracy. |
+| Agents | `/{l}/agents` | Soob staff | What L0 and L1 know, which tools they can call, and their settings. The settings are stored in the browser but **don't change the demo engine yet**. |
+| Nova's portal | `/{l}/nova`, `/{l}/nova/cases/[id]` | The aggregator's team | Nova Mobile's own app: open cases from Soob, the evidence pack and "Post fix". It has its own address. Soob's screens show the owner's status but don't link into it. |
+| MCP connection | `/{l}/nova/mcp` | The aggregator's team | The connection, the tool list and Nova's agent activity as it happens. |
+| Customer chat and voice | `/{l}/chat` (390px) | The customer | The customer describes the problem in their own words, then confirms with phone and OTP, picks the order and watches a live status tracker. "Call instead" opens the mocked voice call. Order IDs are never shown. |
+
+### On every screen
+
+- EN and AR, mirrored, with Western digits in both.
 - Empty, loading and error states (`?state=empty|loading|error`).
-- Low-confidence states from real fixtures: scenario 3 at 31% with owner unknown, scenario 6 at 58%.
-- An AI tag with confidence on every AI output, and the person and time on every human action.
+- An AI tag on every AI output, with its confidence wherever the AI makes a judgment, and who acted and when on every human action.
+- Staff can choose the Appearance (System, Light or Dark, 10 colour schemes each, glass or solid panes, comfortable or compact density). The choice is saved per device and applied before first paint.
 
-Test suite: 89 files, 537 tests, Vitest and Testing Library. Every component has its own test file next to it.
+### The demo
+
+- **Seven scenarios:**
+  1. Payment taken, but no order created (Soob).
+  2. The Nafath identity callback times out (Soob).
+  3. A bundle isn't applied after a top-up (L1 isn't sure: owner unknown, 31%).
+  4. Activation is stuck at the aggregator's provisioning step.
+  5. The eSIM profile download fails (Nova).
+  6. A number port-in is rejected (aggregator, 58% confidence).
+  7. The data bundle is active but there's no internet: mobile data is set to the other SIM (customer).
+- **Customer as owner** (scenario 7): approving sends the customer the fix steps and opens no partner case. Customer faults are never grouped into an incident.
+- **Presenter panel:** hidden until **Shift+D**, with nothing left on screen when it's closed, and hidden again on every load. It does the following:
+  - triggers scenarios 1 to 7;
+  - spawns 20 customers with the same fault;
+  - runs a big timer;
+  - turns Nova's agent's auto mode on or off;
+  - resets the demo;
+  - links to the chat, console, newest incident and scorecard.
+
+## How it works
+
+```
+customer chat ─┐                          ┌──────────── backend (FastAPI, one process) ────────────┐
+console ───────┤  useDemo store           │ POST /api/commands ─► run_command() ─► new state       │
+incidents ─────┼─ dispatch(Command) ──────┤ GET  /api/stream   ◄─ SSE snapshot on every change     │
+portal ────────┘   local: runCommand()    │ ticker: L1 steps, SLA reminders, Nova's agent          │
+                   remote: HTTP + SSE     │ /api/aggregator/*  bearer token per aggregator (MCP)   │
+                                          │ /api/customer/tracker  (no order IDs)                  │
+                                          └────────────────────────────────────────────────────────┘
+```
+
+- **One engine, two languages.** `frontend/src/data/engine.ts` is a pure state machine: case → L1 → incident → L2 → owner → fix → customer update. `backend/app/domain/engine.py` is a line-by-line port of it. Every change is a `Command` from one shared union (`frontend/src/data/commands.ts`, `backend/app/domain/commands.py`).
+- **Two modes, same screens.**
+  - **Local** (the default): the browser runs the engine and keeps the demo in `localStorage`, shared across tabs.
+  - **Remote** (`NEXT_PUBLIC_CASERELAY_API_URL` set): commands go to the API and the state comes back over SSE. The server runs the clock, so tabs can't race.
+  - Success messages wait for the server. Replies older than the newest state are ignored. A dropped stream shows one "reconnecting" notice after 5 seconds.
+- **The TypeScript side stays the source of truth for content and rules.** The demo content is exported to `backend/app/seed/content.json`. A scripted story of every command is recorded to `backend/tests/golden/story.json`, and the Python engine must replay it exactly. Tests fail on both sides if either file is stale. To regenerate them:
+  ```bash
+  cd frontend
+  UPDATE_BACKEND_FIXTURES=1 npm test -- contentExport
+  UPDATE_BACKEND_FIXTURES=1 npm test -- engineStory
+  cd ../backend && uv run pytest tests/domain/test_commands.py   # parity must stay green
+  ```
+- **API:**
+  - `/api`: `health`, `state`, `stream` (SSE) and `commands`.
+  - `/api/customer/tracker`.
+  - `/api/aggregator/cases`, `/cases/{id}`, `/cases/{id}/evidence`, `/cases/{id}/status` and `/cases/{id}/fix`. These are the MCP tools `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`. Each needs that aggregator's bearer token, returns only its cases, masks personal data and logs every call.
+  - Full detail is in [backend/PLAN.md](backend/PLAN.md) §6.
+- **Limits:**
+  - The demo holds at most 500 cases. Past that, the API answers 409 `demo_full` and the UI asks for a reset.
+  - Free text is capped at 2000 characters and request bodies at 64 KiB.
+  - A decision that changes nothing answers 409.
+  - Streams end after `STREAM_MAX_SECONDS` and the browser reconnects.
 
 ## How to run
 
 ```bash
-cd frontend
-npm install
-npm run dev -- -p 3100        # open http://localhost:3100 (redirects to /en/console)
-npm test                      # unit tests
-BASE=http://localhost:3100 node scripts/scenario5-walk.mjs   # replays the demo, saves screenshots/scenario-5
-BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs   # every screen, EN and AR
+cp .env.example .env              # placeholders are fine for local use; never commit .env
+cd backend && uv sync && cd ..
+cd frontend && npm install && cd ..
 ```
 
-Demo state lives in `localStorage` (`caserelay-demo-v1`). Press Shift+D for the presenter panel and use **Reset demo** to start over.
+**Both servers in one command** (from the repo root; Ctrl+C stops both):
+
+```bash
+bash -c 'trap "kill 0" EXIT; (cd backend && uv run --env-file ../.env uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 1) & (cd frontend && NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:8000 npm run dev -- -p 3100) & wait'
+```
+
+**Front end only** (local engine): `cd frontend && npm run dev -- -p 3100`.
+
+**Pages to open:**
+- Staff: `http://localhost:3100/en/overview`.
+- Customer chat: `/ar/chat`. The demo OTP is `482916`.
+- Nova's portal: `/ar/nova`.
+- Press **Shift+D** for the presenter panel. Use **Reset demo** there to start over.
+
+**Production:**
+- `backend/Dockerfile` builds a single-worker image. The demo's state lives in one process, so keep it to one worker.
+- Set `ENVIRONMENT=production`. The server then refuses placeholder or short tokens, requires an https `FRONTEND_ORIGIN` and hides `/docs`.
+- Set `STATE_FILE` and mount a volume to keep the state across restarts.
+- Every variable is explained in [.env.example](.env.example). Details are in [backend/PLAN.md](backend/PLAN.md) §10.
+
+**Scripts** (from `frontend/`, with the app running):
+
+```bash
+BASE=http://localhost:3100 node scripts/scenario5-walk.mjs                  # replays Scenario 5, saves screenshots/scenario-5
+CASERELAY_API_URL=http://localhost:8000 BASE=… node scripts/scenario5-walk.mjs   # same, against the backend
+BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # every screen, EN and AR
+```
 
 ## Click-path: Scenario 5 (eSIM, Nova)
 
-Captured with no reloads in `screenshots/scenario-5/`. The walk-through uses two tabs:
+1. **`/ar/chat` at 390px.** The customer writes in Arabic that the eSIM won't download, enters their phone and OTP `482916`, and picks "5G unlimited eSIM". The case opens, and L0 promises updates in Arabic.
+2. **`/en/console`.** Open the new "eSIM profile download fails" case. L1 runs its five steps, then gives its verdict: Nova's SM-DP+ server, 92%, with trace, log and metric evidence.
+3. **Shift+D, then "Spawn 20 customers".** Twenty more customers report the same fault, and L1 groups all 21 into one incident.
+4. **Approve and send** (or press A twice). All 21 customers are told in their own language, and the case goes to Nova.
+5. **The incident page.** The SLA timer runs. Nova's agent (on auto) picks the case up over MCP and posts the fix. The timer stops, and every customer row shows Fixed.
+6. **The chat** shows two updates in Arabic, the cause and then the fix, and the tracker reads "Fixed".
+7. **`/ar/nova`** shows the same case from Nova's side, in its own app.
 
-1. `/ar/chat` at 390px. The customer writes in Arabic that the eSIM won't download, enters the phone number and OTP `482916`, and picks "5G unlimited eSIM". The case opens, and L0 promises updates in Arabic. (shots 01–04)
-2. `/en/console`. Select the new "eSIM profile download fails" case. L1 runs its five steps, then the **L1 verdict** appears: Nova's SM-DP+ server, 92%, with trace, logs and metric evidence. (05–06)
-3. Presenter panel (Shift+D): **+20**. Twenty more customers report the fault, and L1 groups all 21 into incident INC-0413. (07)
-4. **Approve and send** (or press A twice). The rail confirms "21 customers told in their own language", and the case is sent to Nova. (08)
-5. **Incident.** The SLA timer runs. Nova's agent, set to auto in the presenter, picks the case up over MCP and posts the fix. The timer stops ("Stopped after 18s"), and every customer row shows Fixed and Fix sent. (09–10)
-6. The chat tab now shows two status updates in Arabic: the cause, then the fix. The tracker reads "Fixed". (11)
-7. Switch to العربية. The incident, Nova's portal and the scorecard are all mirrored. (12–14)
+## Quality
 
-## Must-pass checks
+- **Tests:**
+  - Front end: 124 files, 894 tests (Vitest and Testing Library). Every component has its own test file.
+  - Backend: 376 tests (pytest and `TestClient`), including the story replay and a privacy test that checks no names, phones or notes are logged.
+- **CI** (`.github/workflows/ci.yml`, on every PR and on `main`):
+  - gitleaks;
+  - a check that every changed component has a test;
+  - ruff, ty and pip-audit for the backend;
+  - ESLint, Prettier, tsc and npm audit for the front end.
+  - Pre-commit runs ruff, gitleaks and basic file checks on each commit.
+- **Must-pass checks**, all passed at the final front-end review (before the calm redesign and the backend; not re-run since):
+  - no RTL breaks;
+  - WCAG AA contrast;
+  - a keyboard-operable console;
+  - no order IDs shown to customers;
+  - confidence on every AI judgment;
+  - no customer message without a person's approval.
+- **Reviews:**
+  - The front end went through three rounds with fresh reviewers, then motion, polish and final reviews ([REVIEW-LOG.md](REVIEW-LOG.md)).
+  - The backend went through an isolated review before merging, and every finding was fixed test-first (PR #5).
+- **Scenario 5 walk:** passes in local and remote mode.
 
-All six passed in round 3 and the final review: no RTL breaks, WCAG AA contrast, a keyboard-operable console, no order IDs to customers, confidence on every AI output, and no customer message without human approval. The final review also found 2 P1s and 7 P2s, all fixed and tested: no flash when the open case joined an incident, English tab titles on Arabic routes, a staff toast showing on the customer chat, and smaller motion, icon, copy and keyboard details. Evidence is in `REVIEW-LOG.md`.
+## Known gaps and open decisions
 
-## Known gaps
+**To decide as a team:**
+- **The AI model provider.** It blocks real L0 and L1. The seams to replace are:
+  - `l0Reply()` in `frontend/src/features/chat/conversation.ts`;
+  - the scripted steps in `frontend/src/data/scenarios.ts`;
+  - the backend's `tick`.
+- **The deploy host**, and staff sign-in before any real data. Right now `/api/state`, `/api/commands` and `/api/stream` have no authentication, so keep the API on a private network.
 
-- **Mock agents can race across tabs.** Every tab runs the mock timers, so two tabs can both advance the same case. The Scenario 5 walk-through used two tabs and didn't hit it, but present from one tab and use the presenter bar's links.
-- **Evidence doesn't change after a reroute.** It still shows the scenario's trace; the real L1 would re-investigate.
-- **Turning Nova's agent auto mode on or off isn't logged.** It's a presenter control.
-- **Polish gaps:**
-  - Error states drop the shell chrome.
-  - The incidents table is tight at 1280px.
-  - Avatar initials stay Latin in Arabic.
-  - The presenter pill shows in the chat.
-- **Not verified:** screen-reader output on real assistive tech, real mobile browsers, performance on a mid-range phone, and widths other than 1440 and 390.
-- **Brand:** Soob's brand is unknown. Colours are placeholders, swapped in one place (`--color-accent*` in `globals.css`).
+**Not built yet:**
+- The real MCP transport around the aggregator routes.
+- HUMAIN voice: `startCall()` in `features/chat/voice.ts` would emit the same `TranscriptLine` events.
+- Logfire queries: `logfireUrl()` builds links, but the evidence comes from fixtures.
+- An SMS OTP provider.
+- Sending updates over SMS or a voice callback.
+- Rate limiting and token rotation.
+- More than one backend instance.
 
-## Wiring the real backend
+**Known rough edges:**
+- The Agents page settings don't drive the engine.
+- Evidence doesn't change after a verdict is rerouted.
+- Turning Nova's agent's auto mode on or off isn't logged.
+- In local mode, two tabs can both advance the same case. Present from one tab, or use remote mode.
+- A dev-only React warning ("script tag while rendering React component") fires on the EN → AR switch. It comes from the appearance script in the root layout.
+- Error states drop the shell chrome, and avatar initials stay Latin in Arabic.
+- Soob's brand is unknown. Its colours are placeholders, swapped in one place (`--color-accent*` in `globals.css`).
 
-The mocks sit behind seams that match the real services. Replace each one and keep the UI as it is.
-
-| Service | Today (mock) | Next step |
-|---|---|---|
-| **Case engine** | `src/data/engine.ts`: pure transitions such as `approve`, `reject`, `reassign`, `spawnCustomers`, `postFix` and `markFixed`, called by the zustand store. | Build the same transitions as FastAPI routes. The types in `src/data/types.ts` (`Case`, `Verdict`, `Evidence`, `HumanAction`, `TimelineEvent`) become the API schema. Swap the store's calls for fetches, and replace `tick` with server pushes (SSE). |
-| **L1 investigator** | Scripted `InvestigationStep`s and verdicts in `src/data/scenarios.ts`. | Run an agent that pulls the order, traces and service health, and returns `{owner, confidence, summary, evidence}`. Stream each step over SSE into `InvestigatingSteps`. Grouping becomes a server-side similarity check on verdict and error signature. |
-| **Logfire** | `logfireUrl()` in `features/console/EvidencePanel.tsx` builds links. The trace, logs and metric are fixtures. | Query Logfire by trace ID for spans, logs and metrics. Keep the deep links. Write L1's own calls to Logfire too, so the evidence is auditable. |
-| **L0 front door** | `l0Reply()` in `features/chat/conversation.ts`: rules for phone, order matching and next turn. `DEMO_OTP` stands in for SMS. | Put an LLM behind `l0Reply` with the same inputs and outputs, a real SMS OTP provider, and the order API. Keep the rule that order IDs never go to the customer, on the server too. |
-| **HUMAIN voice** | `startCall()` in `features/chat/voice.ts` plays a scripted call on timers and emits transcript events. | Replace `startCall` with a HUMAIN streaming session that emits the same `TranscriptLine` events, so `CallView` stays as it is. |
-| **MCP server** | `features/aggregator/McpToolList.tsx` lists the contract. The tools are `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`; the pushed events are `notify_new_case` and `reminder`. The agent is simulated in `engine.ts`. | Expose those tools from the backend as an MCP server with a token per aggregator, scoped to that aggregator's cases only. `post_fix` calls the same transition as the portal. Reminders fire at 50/75/90% of the SLA (`REMINDER_THRESHOLDS`). |
-| **Customer updates** | Approved copy in both languages goes into the chat. | Send through each customer's channel (chat, SMS, voice callback) in their language. Messages only go out after an approval event. |
+**Not verified:**
+- the six must-pass checks after the calm redesign (queue rows no longer show the confidence %; the verdict still does);
+- a real screen reader;
+- real phones and mid-range phone performance;
+- widths other than 1440 and 390.
 
 ## Where things are
 
-- `PRODUCT.md`: product truth.
-- `PLAN.md`: the build plan.
-- `DESIGN.md`: the design system.
-- `DESIGN-DECISIONS.md`: every call made and why.
-- `REVIEW-LOG.md`: review rounds and fixes.
-- `screenshots/`: every screen in EN and AR, plus the Scenario 5 walk-through.
+| File | What it covers |
+|---|---|
+| [PRODUCT.md](PRODUCT.md) | Product truth: users, purpose, principles, constraints |
+| [DESIGN.md](DESIGN.md) | The design system as built |
+| [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md) | Every design and product call, and why, in order |
+| [REVIEW-LOG.md](REVIEW-LOG.md) | Review rounds, findings and fixes |
+| [PLAN.md](PLAN.md) | The original front-end build plan (historical) |
+| [backend/PLAN.md](backend/PLAN.md) | Backend design: API, parity, configuration, production |
+| [CLAUDE.md](CLAUDE.md) | Setup, commands, testing rules, CI and team workflow |
+| `screenshots/` | Every screen in EN and AR, plus the Scenario 5 walk. Taken before the calm redesign; rerun the scripts above to refresh them |

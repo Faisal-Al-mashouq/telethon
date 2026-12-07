@@ -1,9 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approve, tick, triggerScenario } from "@/data/engine";
-import { useDemo } from "@/store/demo";
+import { configureDemoBackend, useDemo } from "@/store/demo";
+import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { PostFixForm } from "./PostFixForm";
 
@@ -11,6 +12,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => {
   vi.mocked(toast.success).mockReset();
+  vi.mocked(toast.error).mockReset();
   useDemo.getState().reset();
   useDemo.setState({ ready: true });
 });
@@ -35,6 +37,13 @@ function Harness({ id }: { id: string }) {
 }
 
 describe("PostFixForm", () => {
+  it("stops the note at the server's 2000-character limit", () => {
+    renderIn("en", <Harness id={sendNovaCase()} />);
+    expect(
+      screen.getByRole("textbox", { name: "What did you fix?" }),
+    ).toHaveAttribute("maxlength", "2000");
+  });
+
   it("asks for a note before posting", async () => {
     const acId = sendNovaCase();
     renderIn("en", <Harness id={acId} />);
@@ -76,5 +85,62 @@ describe("PostFixForm", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByText("نُشر الإصلاح")).toBeInTheDocument();
     expect(screen.getByText("مساعد نوفا")).toBeInTheDocument();
+  });
+});
+
+describe("PostFixForm, against the backend", () => {
+  let server: ReturnType<typeof pendingBackend>;
+  beforeEach(() => {
+    server = pendingBackend();
+  });
+  afterEach(() => {
+    configureDemoBackend(undefined);
+    vi.restoreAllMocks();
+  });
+
+  async function post(acId: string) {
+    configureDemoBackend(server.api);
+    renderIn("en", <Harness id={acId} />);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "What did you fix?" }),
+      "Released the stuck profiles.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Post fix" }));
+  }
+
+  it("confirms the fix and its stopped time only once the server has it", async () => {
+    const acId = sendNovaCase();
+    await post(acId);
+    expect(server.sent).toEqual([
+      {
+        type: "postFix",
+        aggregatorCaseId: acId,
+        by: "nova-ops",
+        note: "Released the stuck profiles.",
+      },
+    ]);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await server.confirm();
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringMatching(/^Fix posted\. Timer stopped at /),
+    );
+    expect(screen.getByText("Fix posted")).toBeInTheDocument();
+  });
+
+  it("keeps the note and says nothing was posted when the server refuses", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const acId = sendNovaCase();
+    await post(acId);
+    await server.refuse(0);
+
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Can't reach the server. Check your connection and try again.",
+      expect.anything(),
+    );
+    expect(
+      screen.getByRole("textbox", { name: "What did you fix?" }),
+    ).toHaveValue("Released the stuck profiles.");
   });
 });

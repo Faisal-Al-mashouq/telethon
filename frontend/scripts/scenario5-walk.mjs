@@ -1,10 +1,31 @@
 // Walks Scenario 5 (eSIM, Nova) end to end with no reloads and captures each step.
 // An Arabic customer chats at 390px; Layla reviews in English at 1440px; both tabs share one demo
 // state. Ends with the incident, portal and scorecard in Arabic.
-//   BASE=http://localhost:3100 node scripts/scenario5-walk.mjs   (MOTION=reduce for reduced motion)
+//
+// Local mode (the built-in engine; the demo lives in the browser):
+//   BASE=http://localhost:3100 node scripts/scenario5-walk.mjs
+// Remote mode (the front end was started with NEXT_PUBLIC_CASERELAY_API_URL pointing at the backend):
+//   BASE=http://localhost:3100 CASERELAY_API_URL=http://localhost:8000 node scripts/scenario5-walk.mjs
+// NEXT_PUBLIC_CASERELAY_API_URL is read too when CASERELAY_API_URL is unset. Remotely the walk resets
+// the server's demo first and reads the case id from GET /api/state, since the browser doesn't keep
+// the demo data. MOTION=reduce runs with reduced motion; OUT sets the screenshot folder.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 const BASE = process.env.BASE ?? "http://localhost:3100";
+const API =
+  (
+    process.env.CASERELAY_API_URL ||
+    process.env.NEXT_PUBLIC_CASERELAY_API_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "") || undefined;
+const api = async (path, init) => {
+  const res = await fetch(`${API}${path}`, init);
+  if (!res.ok)
+    throw new Error(`${init?.method ?? "GET"} ${API}${path}: ${res.status}`);
+  return res.json();
+};
 const OUT = process.env.OUT ?? "../screenshots/scenario-5";
 await mkdir(OUT, { recursive: true });
 const errors = [];
@@ -25,6 +46,12 @@ await chat.setViewportSize({ width: 390, height: 844 });
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
 await chat.goto(`${BASE}/ar/chat`, { waitUntil: "networkidle" });
 await chat.evaluate(() => localStorage.clear());
+if (API)
+  await api("/api/commands", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "reset" }),
+  });
 await chat.goto(`${BASE}/ar/chat`, { waitUntil: "networkidle" }); // fresh demo; the walk starts here
 await chat.waitForTimeout(600);
 await shot(chat, "01-chat-greeting-ar");
@@ -56,11 +83,14 @@ watch(con, "console");
 await con.setViewportSize({ width: 1440, height: 900 });
 await con.goto(`${BASE}/en/console`, { waitUntil: "networkidle" });
 await con.waitForTimeout(800);
-const caseId = await chat.evaluate(
-  () =>
-    JSON.parse(localStorage.getItem("caserelay-demo-v1")).state.data.chat
-      .caseId,
-);
+const caseId = API
+  ? (await api("/api/state")).chat.caseId
+  : await chat.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("caserelay-demo-v1")).state.data.chat
+          .caseId,
+    );
+if (!caseId) throw new Error("The chat hasn't opened a case");
 await con.locator(`[data-case="${caseId}"]`).first().click();
 await con.waitForTimeout(1500);
 await shot(con, "05-console-investigating-en");
@@ -94,7 +124,7 @@ await chat.waitForTimeout(1500);
 await shot(chat, "11-chat-customer-updated-ar");
 await chat.evaluate(() => {
   const l = document.querySelector('[role="log"]');
-  l && (l.scrollTop = l.scrollHeight);
+  if (l) l.scrollTop = l.scrollHeight;
   window.scrollTo(0, document.body.scrollHeight);
 });
 await chat.waitForTimeout(400);

@@ -1,9 +1,18 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { DEMO_OTP } from "@/data/fixtures";
-import { useDemo } from "@/store/demo";
+import { configureDemoBackend, useDemo } from "@/store/demo";
 import { nav, resetNav } from "@/test/navigation";
+import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { ChatScreen } from "./ChatScreen";
 
@@ -208,5 +217,102 @@ describe("ChatScreen", () => {
     renderIn("en", <ChatScreen replyDelayMs={0} />);
     expect(log()).toHaveTextContent("Tell me what's wrong");
     expect(log()).not.toHaveTextContent("Old message");
+  });
+});
+
+describe("ChatScreen, against the backend", () => {
+  const FAILED =
+    "Something didn't go through. Check your connection and try again.";
+  let server: ReturnType<typeof pendingBackend>;
+  beforeEach(() => {
+    server = pendingBackend();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    configureDemoBackend(undefined);
+    vi.restoreAllMocks();
+  });
+
+  /** The customer has described the problem and picked an order: L0's next turn escalates. */
+  function pickedAnOrder() {
+    const s = useDemo.getState();
+    s.chatAppend([{ from: "customer", text: "My eSIM won't activate" }]);
+    s.chatStep("order");
+    s.chatAppend([
+      {
+        from: "customer",
+        text: "5G unlimited eSIM",
+        vars: { orderId: "ORD-77812" },
+      },
+    ]);
+  }
+
+  it("tells the customer when their message didn't go through, and sends it again on request", async () => {
+    configureDemoBackend(server.api);
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Message" }),
+      "My eSIM won't activate{Enter}",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await server.refuse(0, "Backend unreachable: TypeError");
+    expect(screen.getByRole("alert")).toHaveTextContent(FAILED);
+    expect(document.body).not.toHaveTextContent("Backend unreachable");
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(server.sent.at(-1)).toEqual({
+      type: "chatAppend",
+      messages: [{ from: "customer", text: "My eSIM won't activate" }],
+    });
+    await server.confirm();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(log()).toHaveTextContent("My eSIM won't activate");
+  });
+
+  it("doesn't tell the customer their case was passed on until the server has opened it", async () => {
+    pickedAnOrder();
+    configureDemoBackend(server.api);
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+
+    await waitFor(() => expect(server.sent).toHaveLength(1));
+    expect(server.sent[0]).toMatchObject({
+      type: "escalate",
+      orderId: "ORD-77812",
+    });
+    await server.refuse(503);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(FAILED);
+    expect(server.sent).toHaveLength(1);
+    expect(log()).not.toHaveTextContent("passed it to our specialist team");
+    expect(
+      screen.queryByRole("status", { name: "The assistant is typing" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(server.sent[1]).toMatchObject({ type: "escalate" });
+    await server.confirm();
+    expect(server.sent[2]).toMatchObject({ type: "chatAppend" });
+    await server.confirm();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(log()).toHaveTextContent("passed it to our specialist team");
+  });
+
+  it("says so in Arabic", async () => {
+    nav.pathname = "/ar/chat";
+    configureDemoBackend(server.api);
+    renderIn("ar", <ChatScreen replyDelayMs={0} />);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "الرسالة" }),
+      "الشريحة ما تتفعل{Enter}",
+    );
+    await server.refuse(500);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "تعذّر إكمال ذلك. تحقّق من اتصالك وحاول مجددًا.",
+    );
+    expect(
+      screen.getByRole("button", { name: "حاول مجددًا" }),
+    ).toBeInTheDocument();
   });
 });

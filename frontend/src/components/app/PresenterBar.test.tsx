@@ -1,18 +1,24 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useDemo } from "@/store/demo";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configureDemoBackend, useDemo } from "@/store/demo";
 import { nav, resetNav } from "@/test/navigation";
+import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { PresenterBar } from "./PresenterBar";
 
 vi.mock("next/navigation", async () =>
   (await import("@/test/navigation")).navigationMock(),
 );
-vi.mock("sonner", () => ({ toast: { message: vi.fn(), success: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { message: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
 
 beforeEach(() => {
   resetNav();
+  vi.mocked(toast.message).mockClear();
+  vi.mocked(toast.error).mockClear();
   useDemo.getState().reset();
   useDemo.setState({ ready: true, presenterOpen: true, presenterTimer: {} });
 });
@@ -113,5 +119,67 @@ describe("PresenterBar", () => {
     const thumb = sw.querySelector("span[aria-hidden] > span");
     expect(thumb?.className).not.toMatch(/inset-inline-start/);
     expect(thumb?.className).toMatch(/transition-transform/);
+  });
+});
+
+describe("PresenterBar, local mode", () => {
+  it("announces a new case at once", async () => {
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /^New case:/ })[0],
+    );
+    expect(toast.message).toHaveBeenCalledWith(
+      expect.stringMatching(/^New case from a customer: /),
+    );
+  });
+});
+
+describe("PresenterBar, against the backend", () => {
+  let server: ReturnType<typeof pendingBackend>;
+  beforeEach(() => {
+    server = pendingBackend();
+    configureDemoBackend(server.api);
+  });
+  afterEach(() => {
+    configureDemoBackend(undefined);
+    vi.restoreAllMocks();
+  });
+
+  it("announces a new case and a spawn only once the server has them", async () => {
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /^New case:/ })[0],
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Spawn 20 customers" }),
+    );
+    expect(toast.message).not.toHaveBeenCalled();
+
+    await server.confirm();
+    expect(toast.message).toHaveBeenCalledTimes(1);
+    expect(toast.message).toHaveBeenCalledWith(
+      expect.stringMatching(/^New case from a customer: /),
+    );
+    await server.confirm();
+    expect(toast.message).toHaveBeenCalledWith(
+      "20 more customers reported the same fault",
+    );
+  });
+
+  it("does not say the demo was reset when the server refuses", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Reset demo" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Click again to reset" }),
+    );
+    expect(server.sent).toEqual([{ type: "reset" }]);
+    await server.refuse(503);
+
+    expect(toast.message).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Something went wrong on the server. Try again in a moment.",
+      expect.anything(),
+    );
   });
 });

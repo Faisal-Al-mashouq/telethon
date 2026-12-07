@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { STORAGE_KEY, hydrateDemo, useDemo } from "./demo";
+import { STORAGE_KEY, hydrateDemo, useDemo, whenApplied } from "./demo";
 
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
 
@@ -54,6 +54,17 @@ describe("demo store", () => {
     await hydrateDemo();
     expect(useDemo.getState()).not.toHaveProperty("shortcuts");
     expect(useDemo.getState()).not.toHaveProperty("setShortcuts");
+  });
+
+  it("applies an action at once, so feedback after it runs straight away", async () => {
+    await hydrateDemo();
+    const applied = vi.fn();
+    const failed = vi.fn();
+    const result = useDemo.getState().reveal("CR-24811");
+    expect(result).toBeUndefined();
+    whenApplied(result, applied, failed);
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(failed).not.toHaveBeenCalled();
   });
 
   it("starts, stops and resets the presenter timer", async () => {

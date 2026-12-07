@@ -17,26 +17,29 @@ The stack is only partly decided. Don't add frameworks or dependencies without a
 
 | Layer    | Decision                         | Status |
 |----------|----------------------------------|--------|
-| Backend  | Python, managed with `uv`        | TODO: confirm framework (FastAPI proposed) |
-| Frontend | JavaScript/TypeScript, `npm`     | TODO: confirm framework (Next.js proposed) |
+| Backend  | Python 3.13, `uv`, FastAPI, Pydantic v2 | Decided (see `backend/PLAN.md`). State in memory, optional `STATE_FILE` |
+| Frontend | TypeScript, `npm`, Next.js, Tailwind | Decided. Runs a local engine, or the backend when `NEXT_PUBLIC_CASERELAY_API_URL` is set |
 | AI / LLM | —                                | TODO: model provider, SDK, any data sources |
 | Lint     | `ruff` (Python), ESLint + Prettier (JS) | Enforced in CI |
 | Types    | `ty` (Python), `tsc --noEmit` (TS) | Enforced in CI |
-| Tests    | `pytest` (Python), TBD (JS)      | TODO: pick JS test runner |
+| Tests    | `pytest` + FastAPI `TestClient` (Python), Vitest (JS) | Decided |
 | CI       | GitHub Actions (`.github/workflows/ci.yml`) | See CI section |
-| Deploy   | —                                | TODO |
+| Deploy   | `backend/Dockerfile` (one worker) | Host TODO |
 
-## Folder structure (proposed)
+## Folder structure
 
 ```
-backend/     Python API and AI logic
+backend/     FastAPI service: app/domain (engine port), app/routes, app/seed, tests/golden
 frontend/    Web UI
 scripts/     Repo tooling used by CI (with its own tests in scripts/tests/)
 .github/     CI workflow, Dependabot, test exemptions
 .claude/     Shared Claude Code settings, slash commands, and skills
 ```
 
-TODO: update this once the folders are scaffolded.
+The backend engine is a port of `frontend/src/data/engine.ts`. Content and rules have one source of truth:
+regenerate `backend/app/seed/content.json` with `UPDATE_BACKEND_FIXTURES=1 npm test -- contentExport` and
+`backend/tests/golden/story.json` with `UPDATE_BACKEND_FIXTURES=1 npm test -- engineStory`. A change to the
+TS engine must keep `uv run pytest tests/domain/test_commands.py` (story parity) green.
 
 ## Setup
 
@@ -52,8 +55,8 @@ uvx pre-commit install        # once per clone: runs fast checks on every commit
 | Task               | Backend (`backend/`)                     | Frontend (`frontend/`) |
 |--------------------|------------------------------------------|------------------------|
 | Install            | `uv sync`                                | `npm install`          |
-| Run dev server     | `uv run uvicorn app.main:app --reload` (TODO: confirm entrypoint) | `npm run dev` |
-| Test               | `uv run pytest`                          | `npm test` (TODO)      |
+| Run dev server     | `uv run --env-file ../.env uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 1` | `npm run dev` |
+| Test               | `uv run pytest`                          | `npm test`             |
 | Lint               | `uv run ruff check .`                    | `npm run lint`         |
 | Format             | `uv run ruff format .`                   | `npm run format`       |
 | Format check       | `uv run ruff format --check .`           | `npm run format:check` |
@@ -116,7 +119,7 @@ Don't merge a PR with red checks.
 
 - Python: type hints on public functions, checked by `ty`. `ruff` for lint and formatting.
 - JS/TS: follow the ESLint config once it exists. Prefer TypeScript.
-- Keep config in environment variables, read in one place (TODO: settings module path).
+- Keep config in environment variables, read in one place (`backend/app/settings.py`; the front end reads its one variable in `frontend/src/data/api.ts`).
 - Prefer small modules and clear names over comments explaining unclear code.
 - TODO: API conventions (route naming, error format) once the backend exists.
 

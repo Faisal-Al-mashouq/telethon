@@ -1,0 +1,326 @@
+"""Every change a person can make to the demo, as data: a port of frontend/src/data/commands.ts.
+
+POST /api/commands accepts the same JSON the front end's store dispatches. `tick` is not a
+command: only the server's clock calls it.
+"""
+
+from typing import Annotated, Literal, assert_never
+
+from pydantic import AfterValidator, Field, TypeAdapter
+
+from app.domain import engine
+from app.domain.content import content
+from app.domain.types import (
+    CamelModel,
+    Channel,
+    ChatMessageInput,
+    ChatStep,
+    DemoData,
+    Locale,
+    Localized,
+    OwnerKind,
+    ScenarioId,
+)
+
+# The front end's "Spawn" button sends 20; this leaves room without letting one call flood the demo.
+MAX_SPAWN = 50
+# The demo refuses a command that would take it past this many cases, until someone resets it.
+# A snapshot is about 1.75KB a case, so 500 keeps every stream event under 1MB.
+MAX_CASES = 500
+# The longest free text a person can send: a note, reason, description, message or complaint.
+MAX_TEXT = 2000
+# The most chat messages one chatAppend carries. A scripted chat turn sends at most a few.
+MAX_CHAT_MESSAGES = 20
+
+
+def _not_blank(value: str) -> str:
+    if not value.strip():
+        raise ValueError("must not be blank")
+    return value
+
+
+Text = Annotated[str, Field(max_length=MAX_TEXT)]
+NonBlankText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_not_blank)]
+
+
+def _bounded_note(note: Localized) -> Localized:
+    for text in (note.en, note.ar):
+        _not_blank(text)
+        if len(text) > MAX_TEXT:
+            raise ValueError(f"must be at most {MAX_TEXT} characters")
+    return note
+
+
+# A note in one language, or in both: each non-blank and within MAX_TEXT.
+LocalizedNote = Annotated[Localized, AfterValidator(_bounded_note)]
+Note = NonBlankText | LocalizedNote
+
+
+def _aggregator_ops(value: str) -> str:
+    """Only an aggregator's ops person posts a fix by hand; its agent posts through MCP."""
+    people = content().people
+    if value not in {f"{a}-ops" for a in content().aggregators} or value not in people:
+        raise ValueError(f"unknown aggregator ops person {value!r}")
+    return value
+
+
+def _known_assignee(value: str) -> str:
+    if value not in content().assignees:
+        raise ValueError(f"unknown assignee {value!r}")
+    return value
+
+
+def _known_aggregator(value: str | None) -> str | None:
+    if value is not None and value not in content().aggregators:
+        raise ValueError(f"unknown aggregator {value!r}")
+    return value
+
+
+class TriggerCommand(CamelModel):
+    type: Literal["trigger"] = "trigger"
+    scenario_id: ScenarioId
+
+
+class SpawnCommand(CamelModel):
+    type: Literal["spawn"] = "spawn"
+    count: int = Field(ge=1, le=MAX_SPAWN)
+    scenario_id: ScenarioId
+
+
+class EscalateCommand(CamelModel):
+    type: Literal["escalate"] = "escalate"
+    order_id: str
+    text: NonBlankText
+    locale: Locale
+    channel: Channel
+
+
+class ApproveCommand(CamelModel):
+    type: Literal["approve"] = "approve"
+    case_id: str
+
+
+class VerdictPatch(CamelModel):
+    owner: OwnerKind | None = None
+    aggregator_id: Annotated[str | None, AfterValidator(_known_aggregator)] = None
+    description: Text | None = None
+
+
+class EditCommand(CamelModel):
+    type: Literal["edit"] = "edit"
+    case_id: str
+    patch: VerdictPatch
+
+
+class RejectCommand(CamelModel):
+    type: Literal["reject"] = "reject"
+    case_id: str
+    reason: NonBlankText
+
+
+class ReassignCommand(CamelModel):
+    type: Literal["reassign"] = "reassign"
+    case_id: str
+    assignee: Annotated[str, AfterValidator(_known_assignee)]
+
+
+class RevealCommand(CamelModel):
+    type: Literal["reveal"] = "reveal"
+    case_id: str
+
+
+class MarkFixedCommand(CamelModel):
+    type: Literal["markFixed"] = "markFixed"
+    case_id: str
+
+
+class PostFixCommand(CamelModel):
+    type: Literal["postFix"] = "postFix"
+    aggregator_case_id: str
+    by: Annotated[str, AfterValidator(_aggregator_ops)]
+    note: Note
+
+
+class SetAgentAutoCommand(CamelModel):
+    type: Literal["setAgentAuto"] = "setAgentAuto"
+    on: bool
+
+
+class ChatInput(ChatMessageInput):
+    text: Text | None = None
+
+
+class ChatAppendCommand(CamelModel):
+    type: Literal["chatAppend"] = "chatAppend"
+    messages: Annotated[list[ChatInput], Field(max_length=MAX_CHAT_MESSAGES)]
+
+
+class ChatStepCommand(CamelModel):
+    type: Literal["chatStep"] = "chatStep"
+    step: ChatStep
+
+
+class ChatResetCommand(CamelModel):
+    type: Literal["chatReset"] = "chatReset"
+
+
+class ResetCommand(CamelModel):
+    type: Literal["reset"] = "reset"
+
+
+Command = Annotated[
+    TriggerCommand
+    | SpawnCommand
+    | EscalateCommand
+    | ApproveCommand
+    | EditCommand
+    | RejectCommand
+    | ReassignCommand
+    | RevealCommand
+    | MarkFixedCommand
+    | PostFixCommand
+    | SetAgentAutoCommand
+    | ChatAppendCommand
+    | ChatStepCommand
+    | ChatResetCommand
+    | ResetCommand,
+    Field(discriminator="type"),
+]
+
+CommandAdapter: TypeAdapter[Command] = TypeAdapter(Command)
+
+
+def run_command(data: DemoData, cmd: Command, now: int) -> DemoData:
+    """Apply one command at `now`. Human actions are taken as the demo's signed-in reviewer."""
+    me = content().constants.current_reviewer
+    match cmd:
+        case TriggerCommand():
+            return engine.trigger_scenario(data, cmd.scenario_id, now)
+        case SpawnCommand():
+            return engine.spawn_customers(data, cmd.count, cmd.scenario_id, now)
+        case EscalateCommand():
+            return engine.escalate_from_chat(
+                data,
+                order_id=cmd.order_id,
+                text=cmd.text,
+                locale=cmd.locale,
+                channel=cmd.channel,
+                now=now,
+            )
+        case ApproveCommand():
+            return engine.approve(data, cmd.case_id, me, now)
+        case EditCommand():
+            patch = cmd.patch
+            return engine.edit_verdict(
+                data,
+                cmd.case_id,
+                owner=patch.owner,
+                aggregator_id=patch.aggregator_id,
+                description=patch.description,
+                by=me,
+                now=now,
+            )
+        case RejectCommand():
+            return engine.reject(data, cmd.case_id, cmd.reason, me, now)
+        case ReassignCommand():
+            return engine.reassign(data, cmd.case_id, cmd.assignee, me, now)
+        case RevealCommand():
+            return engine.reveal(data, cmd.case_id, me, now)
+        case MarkFixedCommand():
+            return engine.mark_fixed(data, cmd.case_id, me, now)
+        case PostFixCommand():
+            return engine.post_fix(data, cmd.aggregator_case_id, by=cmd.by, note=cmd.note, now=now)
+        case SetAgentAutoCommand():
+            if data.agent_auto == cmd.on:
+                return data
+            return data.model_copy(update={"agent_auto": cmd.on}, deep=True)
+        case ChatAppendCommand():
+            return engine.chat_append(data, cmd.messages, now)
+        case ChatStepCommand():
+            return engine.chat_set_step(data, cmd.step)
+        case ChatResetCommand():
+            return engine.chat_reset(data)
+        case ResetCommand():
+            return engine.create_initial_data(now)
+        case _:
+            assert_never(cmd)
+
+
+def unknown_reference(data: DemoData, cmd: Command) -> str | None:
+    """Names the case, aggregator case or order a command points at that the demo doesn't have.
+
+    The engine ignores such a command and returns the data unchanged; the API answers 404 instead.
+    """
+    match cmd:
+        case (
+            ApproveCommand()
+            | EditCommand()
+            | RejectCommand()
+            | ReassignCommand()
+            | RevealCommand()
+            | MarkFixedCommand()
+        ) if cmd.case_id not in data.cases:
+            return f"Unknown case {cmd.case_id}"
+        case PostFixCommand() if cmd.aggregator_case_id not in data.aggregator_cases:
+            return f"Unknown aggregator case {cmd.aggregator_case_id}"
+        case EscalateCommand() if cmd.order_id not in data.orders:
+            return f"Unknown order {cmd.order_id}"
+        case _:
+            return None
+
+
+def invalid_in(data: DemoData, cmd: Command) -> str | None:
+    """Explains a command that is well formed but can't apply to this state: the API answers 422.
+
+    An edit that routes a case to "aggregator" must leave it naming one, or the case could never
+    be approved."""
+    match cmd:
+        case EditCommand(patch=VerdictPatch(owner="aggregator", aggregator_id=None)) if (
+            data.cases[cmd.case_id].verdict.aggregator_id is None
+        ):
+            return f"Case {cmd.case_id} has no aggregator; name one with aggregatorId"
+        case _:
+            return None
+
+
+def over_capacity(before: DemoData, after: DemoData) -> str | None:
+    """Refuses a command that would take the demo past MAX_CASES cases: the API answers 409."""
+    if len(after.cases) > MAX_CASES and len(after.cases) > len(before.cases):
+        return f"The demo holds at most {MAX_CASES} cases; reset it to start again"
+    return None
+
+
+_STAGE_PHRASES = {
+    "investigating": "still being investigated",
+    "review": "awaiting review",
+    "with_owner": "already with its owner",
+    "fixed": "already fixed",
+    "rejected": "rejected",
+}
+
+
+def why_unchanged(data: DemoData, cmd: Command, now: int) -> str | None:
+    """Explains why a decision on a case changed nothing, so the API can answer 409 instead of a
+    silent 200. Call it only once the engine has returned `data` itself. Toggles, `reveal` and the
+    chat commands return None: doing them twice is fine."""
+    match cmd:
+        case ApproveCommand() | EditCommand() | RejectCommand():
+            c = data.cases[cmd.case_id]
+            stage = engine.stage_at(c, now)
+            if stage != "review":
+                return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not awaiting review"
+            if c.verdict.owner == "unknown":
+                return f"Case {c.id} has no owner to send it to; edit its verdict first"
+            return f"Case {c.id} has no aggregator to send it to; edit its verdict first"
+        case MarkFixedCommand():
+            c = data.cases[cmd.case_id]
+            stage = engine.stage_at(c, now)
+            if stage != "with_owner":
+                return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not with its owner"
+            return f"Case {c.id} is with an aggregator, which posts its own fix"
+        case PostFixCommand():
+            return f"Aggregator case {cmd.aggregator_case_id} is already fixed"
+        case ReassignCommand():
+            return f"Case {cmd.case_id} could not be reassigned"
+        case _:
+            return None

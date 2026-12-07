@@ -32,13 +32,14 @@ import {
   people,
   scenarioAggregator,
 } from "@/data/fixtures";
+import { MAX_TEXT } from "@/data/commands";
 import { customerAck, customerFixed } from "@/data/customerMessages";
 import { caseGroup, stageAt } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { useDemo } from "@/store/demo";
+import { useDemo, whenApplied, type ActionResult } from "@/store/demo";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
 
@@ -48,6 +49,22 @@ const ARM_MS = 4000;
 /** The Soob team a Soob-owned case is routed to on approval. */
 function soobTeam(kase: Case) {
   return kase.scenarioId === 1 ? "payments" : "platform";
+}
+
+/**
+ * Whether an action is still waiting for the server, and `track` to follow one. Locally an action
+ * is applied at once, so nothing is ever pending.
+ */
+function usePending() {
+  const [pending, setPending] = useState(false);
+  const track = (result: ActionResult) => {
+    if (result) {
+      setPending(true);
+      void result.finally(() => setPending(false));
+    }
+    return result;
+  };
+  return [pending, track] as const;
 }
 
 export function isTypingTarget(target: EventTarget | null) {
@@ -83,6 +100,9 @@ export function ActionRail({
   const [armed, setArmed] = useState(false);
   const approve = useDemo((s) => s.approve);
   const markFixed = useDemo((s) => s.markFixed);
+  // A second press while the server decides would only come back as a conflict.
+  const [approving, trackApprove] = usePending();
+  const [fixing, trackFix] = usePending();
   const editRef = useRef<HTMLButtonElement>(null);
   const rejectRef = useRef<HTMLButtonElement>(null);
   const reassignRef = useRef<HTMLButtonElement>(null);
@@ -114,13 +134,12 @@ export function ActionRail({
       aggregator !== undefined);
 
   const doApprove = () => {
-    if (!canApprove) return;
-    approve(kase.id);
-    toast.success(
+    if (!canApprove || approving) return;
+    const message =
       verdict.owner === "customer"
         ? t("toast.approvedCustomer")
-        : t("toast.approved", { owner: ownerName }),
-    );
+        : t("toast.approved", { owner: ownerName });
+    whenApplied(trackApprove(approve(kase.id)), () => toast.success(message));
   };
 
   // Closing a panel puts focus back on the button that opened it, so the reviewer keeps their place.
@@ -178,7 +197,7 @@ export function ActionRail({
         if (armed) {
           setArmed(false);
           doApprove();
-        } else if (canApprove) setArmed(true);
+        } else if (canApprove && !approving) setArmed(true);
       } else if (key === "g" || ((key === "e" || key === "r") && deciding)) {
         setArmed(false);
         setMode(key === "e" ? "edit" : key === "r" ? "reject" : "reassign");
@@ -211,7 +230,7 @@ export function ActionRail({
               <Button
                 variant="primary"
                 size="lg"
-                disabled={!canApprove}
+                disabled={!canApprove || approving}
                 onClick={doApprove}
                 aria-keyshortcuts="a"
                 className={cn("w-full", armed && "shadow-armed")}
@@ -348,10 +367,12 @@ export function ActionRail({
               <Button
                 size="sm"
                 className="mt-1"
-                onClick={() => {
-                  markFixed(kase.id);
-                  toast.success(t("toast.fixed"));
-                }}
+                disabled={fixing}
+                onClick={() =>
+                  whenApplied(trackFix(markFixed(kase.id)), () =>
+                    toast.success(t("toast.fixed")),
+                  )
+                }
               >
                 <Wrench aria-hidden="true" />
                 {verdict.owner === "customer"
@@ -498,12 +519,14 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
       (owner !== "aggregator" || aggregatorId === verdict.aggregatorId) &&
       text === original;
     if (!unchanged) {
-      edit(kase.id, {
-        owner,
-        aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
-        description: text !== original ? text : undefined,
-      });
-      toast.success(t("toast.edited"));
+      whenApplied(
+        edit(kase.id, {
+          owner,
+          aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
+          description: text !== original ? text : undefined,
+        }),
+        () => toast.success(t("toast.edited")),
+      );
     }
     onDone();
   };
@@ -563,6 +586,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
         </label>
         <textarea
           id={`${id}-desc`}
+          maxLength={MAX_TEXT}
           rows={4}
           value={description}
           aria-invalid={missing || undefined}
@@ -605,8 +629,9 @@ function RejectForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
       setError(true);
       return;
     }
-    reject(kase.id, reason.trim());
-    toast(t("toast.rejected"));
+    whenApplied(reject(kase.id, reason.trim()), () =>
+      toast(t("toast.rejected")),
+    );
     onDone();
   };
 
@@ -618,6 +643,7 @@ function RejectForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
         </label>
         <textarea
           id={`${id}-reason`}
+          maxLength={MAX_TEXT}
           rows={3}
           autoFocus
           value={reason}
@@ -655,8 +681,8 @@ function ReassignForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    reassign(kase.id, to);
-    toast(t("toast.reassigned", { name: l(people[to].name) }));
+    const message = t("toast.reassigned", { name: l(people[to].name) });
+    whenApplied(reassign(kase.id, to), () => toast(message));
     onDone();
   };
 

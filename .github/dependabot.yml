@@ -16,6 +16,11 @@ updates:
       backend-minor-patch:
         update-types: [minor, patch]
 
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+
   - package-ecosystem: npm
     directory: /frontend
     schedule:

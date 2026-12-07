@@ -1,0 +1,32 @@
+[project]
+name = "caserelay-backend"
+version = "0.1.0"
+description = "CaseRelay demo backend: the engine behind the front end, served over FastAPI."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.165.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.2.0",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ty.src]
+include = ["app", "tests"]

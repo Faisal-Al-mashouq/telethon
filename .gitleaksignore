@@ -1,0 +1,4 @@
+# Known false positives (gitleaks fingerprints). Explain each one.
+# The demo key generator's character set, before it was renamed to DEMO_CHARSET. Not a secret.
+86adb031e611512cce89c7ba93525545073a8c9b:frontend/src/features/aggregator/select.ts:generic-api-key:90
+5d4a6477d842a849cc75e75abe5608d632fcc2d5:frontend/src/features/aggregator/select.ts:generic-api-key:90

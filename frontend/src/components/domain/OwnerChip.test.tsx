@@ -27,4 +27,17 @@ describe("OwnerChip", () => {
     expect(owner).toHaveAttribute("data-tone", "accent");
     expect(owner!.className).not.toMatch(/bg-accent-soft/);
   });
+
+  it("names the customer when the fault is on their side", () => {
+    renderIn("en", <OwnerChip owner="customer" />);
+    expect(screen.getByText("Customer").closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "neutral",
+    );
+  });
+
+  it("says customer in Arabic", () => {
+    renderIn("ar", <OwnerChip owner="customer" />);
+    expect(screen.getByText("العميل")).toBeInTheDocument();
+  });
 });

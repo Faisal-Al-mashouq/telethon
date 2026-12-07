@@ -33,7 +33,7 @@ describe("CaseQueue", () => {
     setup();
     const list = screen.getByRole("listbox", { name: "Cases to review" });
     const options = within(list).getAllByRole("option");
-    expect(options).toHaveLength(5);
+    expect(options).toHaveLength(6);
     expect(options[0]).toHaveTextContent(/port-in/i);
     expect(options[0]).toHaveAttribute("aria-selected", "true");
   });

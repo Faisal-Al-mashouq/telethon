@@ -28,6 +28,20 @@ describe("customerAck", () => {
     expect(ack.en).toMatch(/Nova Mobile/);
     expect(ack.ar).toMatch(/نوفا موبايل/);
   });
+  it("tells the customer the fix is on their side when a human routes it there", () => {
+    const c = structuredClone(createInitialData(T0).cases["CR-24814"]);
+    c.verdict.owner = "customer";
+    delete c.verdict.aggregatorId;
+    const ack = customerAck(c);
+    expect(ack.en).toMatch(/your side/);
+    expect(ack.ar).toMatch(/من جهتك/);
+    expect(ack.en).not.toMatch(/Sahab|\bour side/);
+  });
+
+  it("uses the scenario's own steps when L1 found a customer-side fault", () => {
+    const c = createInitialData(T0).cases["CR-24827"];
+    expect(customerAck(c)).toEqual(scenarios[7].customerAck);
+  });
 });
 
 describe("customerFixed", () => {

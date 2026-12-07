@@ -31,7 +31,8 @@
   "owner": {
     "soob": "Soob",
     "aggregator": "Aggregator",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "customer": "Customer"
   },
   "stage": {
     "investigating": "L1 investigating",

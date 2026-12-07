@@ -206,7 +206,9 @@ export function PresenterBar() {
                       ? "bg-agg-line"
                       : owner === "soob"
                         ? "bg-accent-line"
-                        : "bg-warning",
+                        : owner === "customer"
+                          ? "bg-ink-fg"
+                          : "bg-warning",
                   )}
                 />
                 {id}

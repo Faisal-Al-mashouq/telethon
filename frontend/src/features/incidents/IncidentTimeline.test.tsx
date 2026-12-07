@@ -5,6 +5,7 @@ import { IncidentTimeline } from "./IncidentTimeline";
 import {
   T0,
   MIN,
+  customerSide,
   novaFixed,
   rejected,
   seeded,
@@ -91,5 +92,13 @@ describe("IncidentTimeline", () => {
     const list = items();
     expect(list[3]).toHaveTextContent("Sent to the owner");
     expect(list[4]).toHaveTextContent("Waiting for the owner to fix it");
+  });
+
+  it("names the customer as the one fixing it when the fault is on their side", () => {
+    const { d, incident } = customerSide();
+    renderIn("en", <IncidentTimeline data={d} incident={incident} />);
+    const list = items();
+    expect(list[3]).toHaveTextContent("Sent to the customer");
+    expect(list[4]).toHaveTextContent("Waiting for the customer to fix it");
   });
 });

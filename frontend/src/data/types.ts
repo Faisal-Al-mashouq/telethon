@@ -4,8 +4,9 @@
 export type Locale = "en" | "ar";
 export type Localized = Record<Locale, string>;
 
-export type OwnerKind = "soob" | "aggregator" | "unknown";
-export type ScenarioId = 1 | 2 | 3 | 4 | 5 | 6;
+/** Who has to fix it. "customer" means a setting or step on the customer's own side. */
+export type OwnerKind = "soob" | "aggregator" | "customer" | "unknown";
+export type ScenarioId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type Channel = "chat" | "voice";
 
 export interface Aggregator {
@@ -71,7 +72,8 @@ export interface MetricSeries {
   unit: string;
   /** Evenly spaced points; one per minute. */
   points: number[];
-  spikeFrom: number;
+  /** Where the spike starts. Absent when the metric is steady, which is itself evidence. */
+  spikeFrom?: number;
 }
 
 export interface Evidence {

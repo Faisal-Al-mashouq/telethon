@@ -25,7 +25,12 @@ export function IncidentTimeline({
   const lead = data.cases[incident.caseIds[0]];
   const steps = timelineSteps(data, incident);
   const owner = ownerName(lead?.verdict.aggregatorId, incident);
-  const ownerLabel = owner ? l(owner) : t("timeline.ownerUnknown");
+  const ownerLabel =
+    lead?.verdict.owner === "customer"
+      ? t("timeline.ownerCustomer")
+      : owner
+        ? l(owner)
+        : t("timeline.ownerUnknown");
 
   return (
     <section

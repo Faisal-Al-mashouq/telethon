@@ -99,15 +99,19 @@ export function ActionRail({
   const ownerName =
     verdict.owner === "soob"
       ? tc("owner.soob")
-      : aggregator
-        ? l(aggregator.name)
-        : tc("owner.aggregator");
+      : verdict.owner === "customer"
+        ? tc("owner.customer")
+        : aggregator
+          ? l(aggregator.name)
+          : tc("owner.aggregator");
   const customers = tc("customers", { count: group.length });
   const deciding = stage === "review";
   const canApprove =
     deciding &&
     verdict.owner !== "unknown" &&
-    (verdict.owner === "soob" || aggregator !== undefined);
+    (verdict.owner === "soob" ||
+      verdict.owner === "customer" ||
+      aggregator !== undefined);
 
   const doApprove = () => {
     if (!canApprove) return;
@@ -245,10 +249,12 @@ export function ActionRail({
                           team: team ? l(team.name) : tc("owner.soob"),
                           customers,
                         })
-                      : t("actions.approveAggregator", {
-                          owner: ownerName,
-                          customers,
-                        })}
+                      : verdict.owner === "customer"
+                        ? t("actions.approveCustomer", { customers })
+                        : t("actions.approveAggregator", {
+                            owner: ownerName,
+                            customers,
+                          })}
               </p>
               <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
                 <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
@@ -334,7 +340,7 @@ export function ActionRail({
               />
             </p>
             <p>{t("actions.notified", { customers })}</p>
-            {verdict.owner === "soob" && (
+            {(verdict.owner === "soob" || verdict.owner === "customer") && (
               <Button
                 size="sm"
                 className="mt-1"
@@ -344,7 +350,9 @@ export function ActionRail({
                 }}
               >
                 <Wrench aria-hidden="true" />
-                {t("actions.markFixed")}
+                {verdict.owner === "customer"
+                  ? t("actions.customerFixed")
+                  : t("actions.markFixed")}
               </Button>
             )}
             <OutcomeLinks kase={kase} />
@@ -483,7 +491,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
     }
     const unchanged =
       owner === verdict.owner &&
-      (owner === "soob" || aggregatorId === verdict.aggregatorId) &&
+      (owner !== "aggregator" || aggregatorId === verdict.aggregatorId) &&
       text === original;
     if (!unchanged) {
       edit(kase.id, {
@@ -503,7 +511,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
           {t("actions.editOwner")}
         </legend>
         <div className="flex gap-1.5">
-          {(["soob", "aggregator"] as const).map((o) => (
+          {(["soob", "aggregator", "customer"] as const).map((o) => (
             <label
               key={o}
               className={cn(

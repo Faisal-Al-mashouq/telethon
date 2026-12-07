@@ -5,6 +5,7 @@ import { OwnerStatus } from "./OwnerStatus";
 import {
   MIN,
   T0,
+  customerSide,
   novaApproved,
   novaFixed,
   novaInReview,
@@ -68,5 +69,14 @@ describe("OwnerStatus", () => {
     const { d, incident } = rejected();
     renderIn("ar", <OwnerStatus data={d} incident={incident} now={T0} />);
     expect(screen.getByText("لم يُرسل")).toBeInTheDocument();
+  });
+
+  it("hands the fix to the customers when it's on their side", () => {
+    const { d, incident } = customerSide();
+    renderIn("en", <OwnerStatus data={d} incident={incident} now={T0} />);
+    expect(screen.getByText("The customer fixes it")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Customers got the steps to fix it/),
+    ).toBeInTheDocument();
   });
 });

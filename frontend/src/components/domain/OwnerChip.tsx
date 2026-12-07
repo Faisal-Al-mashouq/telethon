@@ -35,6 +35,13 @@ export function OwnerChip({
       </Chip>
     );
   }
+  if (owner === "customer") {
+    return (
+      <Chip tone="neutral" dot size={size} plain={quiet} className={className}>
+        {t("owner.customer")}
+      </Chip>
+    );
+  }
   const aggregator = aggregatorId ? aggregators[aggregatorId] : undefined;
   return (
     <Chip tone="agg" dot size={size} plain={quiet} className={className}>

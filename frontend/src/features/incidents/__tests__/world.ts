@@ -3,6 +3,7 @@
 import {
   approve,
   createInitialData,
+  editVerdict,
   postFix,
   reject,
   spawnCustomers,
@@ -72,5 +73,18 @@ export function rejected(now = T0) {
     "majed",
     now + MIN,
   );
+  return { d, incident: d.incidents["INC-0409"] };
+}
+
+/** The seeded Rawabi incident after a reviewer finds it's on the customers' side, then approves. */
+export function customerSide(now = T0) {
+  let d = editVerdict(
+    createInitialData(now),
+    "CR-24818",
+    { owner: "customer" },
+    "majed",
+    now,
+  );
+  d = approve(d, "CR-24818", "majed", now + MIN);
   return { d, incident: d.incidents["INC-0409"] };
 }

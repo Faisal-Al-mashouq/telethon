@@ -210,3 +210,22 @@ Every existing animation went through the "You don't need animations" gate.
   - The call view's speaking bars: show who is talking.
   - The system-driven entrances, tick and flashes from Phase 4.
 - **The colour flash stays at 900ms, over the 300ms UI budget, on purpose.** It moves nothing and blocks nothing, and it is there to catch an eye that was elsewhere when the count changed. At 250ms it would be missed.
+
+## Animation performance pass
+
+Checked from code against the 8ms (120Hz) budget. Nothing needed changing after the removals.
+
+- **Composite only:**
+  - entrance (`opacity`, `translateY`) and tick (`opacity`, `scale`);
+  - press scales, the Switch thumb, the spinner and the pulse dots;
+  - the call's speaking bars: Motion 15 `scaleY`, which goes through WAAPI and can be accelerated.
+- **Paint tier, accepted:**
+  - The flash (`background-color` + `box-shadow`) runs on a chip or a timer span, once, on a rare system event.
+  - The investigating row's background fade and the call ring's `box-shadow` are about a 64px area, a few times per call.
+  - A composite-only version of the flash would need an overlay that tints the text, so it isn't worth it.
+- **No layout animation:** the SLA bar's `width` transition was removed in the previous pass. No `transition: all` (Tailwind's `transition` lists paint and composite properties only). No `will-change`.
+- **Main thread:**
+  - No per-frame React state. The clock and the agent tick are 1s intervals.
+  - Entrances are CSS keyframes, so they hold up during the store update that triggers them.
+- **Not verified:** a recording on a mid-range phone, the chat at 390px especially.
+- **review-animations isn't installed.** Its job is covered by remove-animations above, this pass, and the final fresh reviewer, who is briefed to look at motion.

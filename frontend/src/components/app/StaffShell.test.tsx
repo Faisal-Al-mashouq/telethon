@@ -34,6 +34,13 @@ describe("StaffShell", () => {
     expect(rail.parentElement?.className).toMatch(/min-h-\[calc\(100dvh/);
   });
 
+  it("stacks the rail above the page so its popovers aren't covered", () => {
+    renderIn("en", <StaffShell>x</StaffShell>);
+    // A sticky rail is its own stacking context; without a z-index of its
+    // own, the page painted after it covers the Appearance popover.
+    expect(screen.getByRole("banner")).toHaveClass("z-30");
+  });
+
   it("always shows the language toggle", () => {
     renderIn("ar", <StaffShell>x</StaffShell>);
     expect(

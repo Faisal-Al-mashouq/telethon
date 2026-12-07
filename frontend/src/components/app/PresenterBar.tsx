@@ -248,8 +248,8 @@ export function PresenterBar() {
           >
             <span
               className={cn(
-                "absolute top-0.5 size-3 rounded-full bg-white transition-[inset-inline-start] duration-150",
-                agentAuto ? "start-3.5" : "start-0.5",
+                "absolute start-0.5 top-0.5 size-3 rounded-full bg-white transition-transform duration-150 ease-out",
+                agentAuto && "translate-x-3 rtl:-translate-x-3",
               )}
             />
           </span>

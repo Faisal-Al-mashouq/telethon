@@ -6,6 +6,9 @@ phones are masked. Every successful call is written to the MCP log, like the sim
 """
 
 import hmac
+import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -26,9 +29,12 @@ from app.domain.types import (
     ThreadMessage,
     Verdict,
 )
+from app.logs import fields
 from app.privacy import mask_name, mask_phone
 from app.settings import SettingsDep
 from app.store import StoreDep
+
+logger = logging.getLogger(__name__)
 
 _bearer = HTTPBearer(auto_error=False, description="An aggregator token from AGGREGATOR_TOKENS")
 
@@ -37,12 +43,19 @@ def aggregator_id(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     settings: SettingsDep,
 ) -> str:
-    """The aggregator the bearer token belongs to. Anything else is a 401."""
+    """The aggregator the bearer token belongs to. Anything else is a 401.
+
+    The token is compared with every configured token, in constant time, so how long a refusal
+    takes says nothing about how close a guess was or which aggregator it nearly matched."""
+    owner: str | None = None
     if credentials is not None:
         given = credentials.credentials.encode()
-        for token, owner in settings.aggregator_tokens.items():
+        for token, aggregator in settings.aggregator_tokens.items():
             if hmac.compare_digest(given, token.encode()):
-                return owner
+                owner = aggregator
+    if owner is not None:
+        return owner
+    _log_call(None, None, None, "unauthorized")
     raise HTTPException(
         status.HTTP_401_UNAUTHORIZED,
         detail="Missing or invalid bearer token",
@@ -202,6 +215,35 @@ _STATUS_SUMMARY = {
 }
 
 
+# ---------------------------------------------------------------- the server log
+
+_OUTCOMES = {
+    status.HTTP_404_NOT_FOUND: "not_found",
+    status.HTTP_409_CONFLICT: "conflict",
+}
+
+
+def _log_call(owner: str | None, tool: McpTool | None, case_id: str | None, outcome: str) -> None:
+    logger.info(
+        "aggregator call",
+        extra=fields(aggregator=owner, tool=tool, case_id=case_id, outcome=outcome),
+    )
+
+
+@contextmanager
+def _logged(owner: str, tool: McpTool, case_id: str | None = None) -> Generator[None]:
+    """Logs the call's outcome: ok, not_found, conflict, or error."""
+    try:
+        yield
+    except HTTPException as e:
+        _log_call(owner, tool, case_id, _OUTCOMES.get(e.status_code, str(e.status_code)))
+        raise
+    except Exception:
+        _log_call(owner, tool, case_id, "error")
+        raise
+    _log_call(owner, tool, case_id, "ok")
+
+
 # ---------------------------------------------------------------- routes
 
 
@@ -219,7 +261,8 @@ def list_open_cases(store: StoreDep, owner: AggregatorDep) -> list[CaseSummary]:
         en, ar = f"Listed open cases ({new} new)", f"عرض الحالات المفتوحة ({new} جديدة)"
         return _log(d, "list_open_cases", first, en, ar, now), [_summary(d, ac) for ac in listed]
 
-    return store.update(step)
+    with _logged(owner, "list_open_cases"):
+        return store.update(step)
 
 
 @router.get("/cases/{case_id}", response_model_exclude_none=True)
@@ -231,7 +274,8 @@ def get_case(case_id: str, store: StoreDep, owner: AggregatorDep) -> CaseDetail:
         logged = _log(d, "get_case", ac.id, f"Read case {ac.id}", f"قراءة الحالة {ac.id}", now)
         return logged, _detail(d, ac)
 
-    return store.update(step)
+    with _logged(owner, "get_case", case_id):
+        return store.update(step)
 
 
 @router.get("/cases/{case_id}/evidence", response_model_exclude_none=True)
@@ -243,7 +287,8 @@ def get_evidence(case_id: str, store: StoreDep, owner: AggregatorDep) -> Evidenc
         en, ar = "Pulled the evidence pack", "سحب حزمة الأدلة"
         return _log(d, "get_evidence", ac.id, en, ar, now), _evidence_pack(d, ac)
 
-    return store.update(step)
+    with _logged(owner, "get_evidence", case_id):
+        return store.update(step)
 
 
 @router.post("/cases/{case_id}/status", response_model_exclude_none=True)
@@ -261,7 +306,8 @@ def update_status(
         logged = _log(moved, "update_status", ac.id, en, ar, now)
         return logged, _detail(logged, logged.aggregator_cases[ac.id])
 
-    return store.update(step)
+    with _logged(owner, "update_status", case_id):
+        return store.update(step)
 
 
 @router.post("/cases/{case_id}/fix", response_model_exclude_none=True)
@@ -280,7 +326,8 @@ def post_fix(case_id: str, body: FixRequest, store: StoreDep, owner: AggregatorD
             fixed = _log(fixed, "post_fix", ac.id, en, ar, now)
         return fixed, _detail(fixed, fixed.aggregator_cases[ac.id])
 
-    return store.update(step)
+    with _logged(owner, "post_fix", case_id):
+        return store.update(step)
 
 
 def _conflict(ac: AggregatorCase) -> HTTPException:

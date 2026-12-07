@@ -8,7 +8,9 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal, get_args
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Request
 
@@ -19,6 +21,17 @@ class SettingsError(ValueError):
     """A variable is set to something the backend can't run with."""
 
 
+Environment = Literal["development", "production"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+# Production tokens must be at least this long; the example file's `change-me` ones never pass.
+MIN_PRODUCTION_TOKEN = 24
+PLACEHOLDER = "change-me"
+# Origins a production server still accepts over plain http: a page served from the viewer's own
+# machine, such as the front end's production build run locally against the production image.
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
 @dataclass(frozen=True)
 class Settings:
     # The one browser origin allowed to call the API (CORS).
@@ -27,6 +40,41 @@ class Settings:
     aggregator_tokens: Mapping[str, str] = field(default_factory=dict)
     # How often the server's clock advances the demo.
     tick_seconds: float = 1.0
+    # production also refuses unsafe settings and hides the API docs.
+    environment: Environment = "development"
+    log_level: LogLevel = "INFO"
+    # Where the demo's state survives a restart. None keeps it in memory only.
+    state_file: Path | None = None
+    # A stream closes after this long, and the browser's EventSource reconnects.
+    stream_max_seconds: float = 300.0
+    # Uvicorn's worker count from WEB_CONCURRENCY. The state lives in one process, so only 1 works.
+    web_concurrency: int = 1
+
+    def __post_init__(self) -> None:
+        if self.environment == "production":
+            _check_production(self)
+
+
+def _check_production(s: Settings) -> None:
+    """Refuses settings that are fine on a laptop but unsafe on a server. Never echoes a token."""
+    for token, aggregator_id in s.aggregator_tokens.items():
+        if PLACEHOLDER in token.lower():
+            raise SettingsError(
+                f"AGGREGATOR_TOKENS: {aggregator_id}'s token is a placeholder; "
+                "set a real secret in production"
+            )
+        if len(token) < MIN_PRODUCTION_TOKEN:
+            raise SettingsError(
+                f"AGGREGATOR_TOKENS: {aggregator_id}'s token is shorter than "
+                f"{MIN_PRODUCTION_TOKEN} characters"
+            )
+    origin = urlsplit(s.frontend_origin)
+    if origin.scheme != "https" and not (
+        origin.scheme == "http" and origin.hostname in LOOPBACK_HOSTS
+    ):
+        raise SettingsError(
+            "FRONTEND_ORIGIN must be https in production (plain http only for localhost)"
+        )
 
 
 def _origin(raw: str) -> str:
@@ -60,27 +108,67 @@ def _aggregator_tokens(raw: str) -> dict[str, str]:
     return tokens
 
 
-def _tick_seconds(raw: str) -> float:
+def _positive_seconds(name: str, raw: str) -> float:
     try:
         seconds = float(raw)
     except ValueError:
-        raise SettingsError("TICK_SECONDS must be a number of seconds") from None
+        raise SettingsError(f"{name} must be a number of seconds") from None
     if not math.isfinite(seconds) or seconds <= 0:
-        raise SettingsError("TICK_SECONDS must be greater than 0")
+        raise SettingsError(f"{name} must be greater than 0")
     return seconds
+
+
+def _environment(raw: str) -> Environment:
+    value = raw.lower()
+    if value == "development":
+        return "development"
+    if value == "production":
+        return "production"
+    raise SettingsError("ENVIRONMENT must be development or production")
+
+
+def _log_level(raw: str) -> LogLevel:
+    levels: tuple[LogLevel, ...] = get_args(LogLevel)
+    for level in levels:
+        if raw.upper() == level:
+            return level
+    raise SettingsError(f"LOG_LEVEL must be one of {', '.join(levels)}")
+
+
+def _web_concurrency(raw: str) -> int:
+    try:
+        workers = int(raw)
+    except ValueError:
+        raise SettingsError("WEB_CONCURRENCY must be a whole number") from None
+    if workers < 1:
+        raise SettingsError("WEB_CONCURRENCY must be 1 or more")
+    return workers
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Settings from `env` (the process environment by default). Unset or blank means default."""
     env = os.environ if env is None else env
     defaults = Settings()
-    origin = env.get("FRONTEND_ORIGIN", "").strip()
-    tokens = env.get("AGGREGATOR_TOKENS", "").strip()
-    tick = env.get("TICK_SECONDS", "").strip()
+
+    def var(name: str) -> str:
+        return env.get(name, "").strip()
+
+    origin, tokens, tick = var("FRONTEND_ORIGIN"), var("AGGREGATOR_TOKENS"), var("TICK_SECONDS")
+    environment, log_level, state_file = var("ENVIRONMENT"), var("LOG_LEVEL"), var("STATE_FILE")
+    stream_max, workers = var("STREAM_MAX_SECONDS"), var("WEB_CONCURRENCY")
     return Settings(
         frontend_origin=_origin(origin) if origin else defaults.frontend_origin,
         aggregator_tokens=_aggregator_tokens(tokens) if tokens else {},
-        tick_seconds=_tick_seconds(tick) if tick else defaults.tick_seconds,
+        tick_seconds=(_positive_seconds("TICK_SECONDS", tick) if tick else defaults.tick_seconds),
+        environment=_environment(environment) if environment else defaults.environment,
+        log_level=_log_level(log_level) if log_level else defaults.log_level,
+        state_file=Path(state_file) if state_file else None,
+        stream_max_seconds=(
+            _positive_seconds("STREAM_MAX_SECONDS", stream_max)
+            if stream_max
+            else defaults.stream_max_seconds
+        ),
+        web_concurrency=_web_concurrency(workers) if workers else defaults.web_concurrency,
     )
 
 

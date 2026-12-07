@@ -6,10 +6,16 @@ import anyio
 import pytest
 from fastapi import FastAPI, Request
 
-from app.domain.commands import ApproveCommand, RevealCommand, TriggerCommand
+from app.domain.commands import (
+    ApproveCommand,
+    ResetCommand,
+    RevealCommand,
+    SetAgentAutoCommand,
+    TriggerCommand,
+)
 from app.domain.content import investigation_ms
 from app.domain.types import DemoData
-from app.store import DemoStore, UnknownReference, get_store, run_ticker
+from app.store import DemoStore, UnknownReference, Versioned, get_store, run_ticker
 
 T0 = 1_760_000_000_000
 
@@ -88,6 +94,69 @@ def test_an_error_inside_an_update_leaves_the_data_alone() -> None:
     assert store.snapshot() is before
 
 
+def test_the_initial_state_is_revision_1() -> None:
+    store = DemoStore(now=FakeClock())
+
+    assert store.current() == Versioned(store.snapshot(), 1)
+    assert store.current().data is store.snapshot()
+
+
+def test_each_change_bumps_the_revision_by_one_and_no_change_keeps_it() -> None:
+    clock = FakeClock()
+    store = DemoStore(now=clock)
+
+    assert store.execute(TriggerCommand(scenario_id=5)) == Versioned(store.snapshot(), 2)
+    assert store.tick() is False
+    assert store.execute(SetAgentAutoCommand(on=True)).revision == 2  # already on: no change
+    assert store.execute(SetAgentAutoCommand(on=False)).revision == 3
+    clock.t = T0 + investigation_ms(5)
+    assert store.tick() is True
+    assert store.current().revision == 4
+
+
+def test_a_failed_change_keeps_the_revision() -> None:
+    store = DemoStore(now=FakeClock())
+
+    with pytest.raises(UnknownReference):
+        store.execute(ApproveCommand(case_id="CR-missing"))
+
+    assert store.current().revision == 1
+
+
+def test_reset_is_a_change_like_any_other() -> None:
+    store = DemoStore(now=FakeClock())
+    store.run(TriggerCommand(scenario_id=1))
+
+    assert store.execute(ResetCommand()).revision == 3
+
+
+def test_a_store_can_start_from_saved_data_and_revision() -> None:
+    saved = DemoStore(now=FakeClock())
+    saved.run(TriggerCommand(scenario_id=1))
+
+    store = DemoStore(now=FakeClock(), data=saved.snapshot(), revision=7)
+
+    assert store.current() == Versioned(saved.snapshot(), 7)
+    assert store.execute(TriggerCommand(scenario_id=1)).revision == 8
+
+
+def test_a_revision_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="revision"):
+        DemoStore(now=FakeClock(), revision=0)
+
+
+def test_every_change_is_handed_to_the_change_hook_in_order() -> None:
+    seen: list[Versioned] = []
+    store = DemoStore(now=FakeClock(), on_change=seen.append)
+
+    store.run(TriggerCommand(scenario_id=1))
+    store.update(lambda d, now: (d, None))
+    store.run(ResetCommand())
+
+    assert [s.revision for s in seen] == [2, 3]
+    assert seen[-1] == store.current()
+
+
 def test_concurrent_commands_all_land() -> None:
     store = DemoStore(now=FakeClock())
     before = store.snapshot().counters.case
@@ -101,6 +170,7 @@ def test_concurrent_commands_all_land() -> None:
         t.join()
 
     assert store.snapshot().counters.case == before + 20
+    assert store.current().revision == 21
 
 
 @pytest.mark.anyio
@@ -108,9 +178,9 @@ async def test_a_subscriber_gets_the_current_snapshot_then_each_change() -> None
     store = DemoStore(now=FakeClock())
 
     with store.subscribe() as sub:
-        assert await sub.next() is store.snapshot()
+        assert await sub.next() == Versioned(store.snapshot(), 1)
         changed = await anyio.to_thread.run_sync(store.run, TriggerCommand(scenario_id=1))
-        assert await sub.next() is changed
+        assert await sub.next() == Versioned(changed, 2)
 
 
 @pytest.mark.anyio
@@ -122,7 +192,7 @@ async def test_a_slow_subscriber_only_gets_the_latest_snapshot() -> None:
             store.run(TriggerCommand(scenario_id=1))
         await asyncio.sleep(0)
 
-        assert await sub.next() is store.snapshot()
+        assert await sub.next() == store.current() == Versioned(store.snapshot(), 4)
         with pytest.raises(TimeoutError):
             await asyncio.wait_for(sub.next(), 0.05)
 

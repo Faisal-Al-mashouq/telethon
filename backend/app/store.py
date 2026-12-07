@@ -5,7 +5,9 @@ event loop. A `threading.Lock` serialises every change. Each change is pushed to
 `loop.call_soon_threadsafe`, still under the lock, so every stream sees changes in order.
 
 The engine returns the very same object when nothing changed, so identity tells the store whether
-to broadcast.
+to broadcast. Every broadcast is a new `revision`: 1 for the state the store starts from, then one
+more per change. A revision is always read together with its data, under the lock, so a response
+or stream event never pairs a snapshot with another state's number.
 """
 
 import asyncio
@@ -14,7 +16,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 import anyio
 from fastapi import Depends, Request
@@ -32,24 +34,31 @@ def wall_clock_ms() -> int:
     return time.time_ns() // 1_000_000
 
 
+class Versioned(NamedTuple):
+    """A state and its revision, read together."""
+
+    data: DemoData
+    revision: int
+
+
 class UnknownReference(LookupError):
     """A command names a case, aggregator case or order the demo doesn't have."""
 
 
 class Subscription:
-    """One stream's view of the store. It holds at most one snapshot: a slow reader skips straight
+    """One stream's view of the store. It holds at most one state: a slow reader skips straight
     to the latest one instead of queueing every change. `None` means the store closed."""
 
     def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
-        self._queue: asyncio.Queue[DemoData | None] = asyncio.Queue(maxsize=1)
+        self._queue: asyncio.Queue[Versioned | None] = asyncio.Queue(maxsize=1)
 
-    def _put_latest(self, item: DemoData | None) -> None:
+    def _put_latest(self, item: Versioned | None) -> None:
         if self._queue.full():
             self._queue.get_nowait()
         self._queue.put_nowait(item)
 
-    def push(self, item: DemoData | None) -> bool:
+    def push(self, item: Versioned | None) -> bool:
         """Hands `item` to the subscriber's loop from any thread. False if that loop is gone."""
         try:
             self._loop.call_soon_threadsafe(self._put_latest, item)
@@ -57,15 +66,25 @@ class Subscription:
             return False
         return True
 
-    async def next(self) -> DemoData | None:
+    async def next(self) -> Versioned | None:
         return await self._queue.get()
 
 
 class DemoStore:
-    def __init__(self, now: Clock = wall_clock_ms, data: DemoData | None = None) -> None:
+    def __init__(
+        self,
+        now: Clock = wall_clock_ms,
+        data: DemoData | None = None,
+        revision: int = 1,
+        on_change: Callable[[Versioned], None] | None = None,
+    ) -> None:
+        if revision < 1:
+            raise ValueError("revision must be 1 or more")
         self._now = now
         self._lock = threading.Lock()
         self._data = data if data is not None else engine.create_initial_data(now())
+        self._revision = revision
+        self._on_change = on_change
         self._subscribers: set[Subscription] = set()
         self._closed = False
 
@@ -79,6 +98,11 @@ class DemoStore:
         with self._lock:
             return self._data
 
+    def current(self) -> Versioned:
+        """The current state and its revision."""
+        with self._lock:
+            return Versioned(self._data, self._revision)
+
     def read[R](self, fn: Callable[[DemoData, int], R]) -> R:
         """`fn(data, now)` against a consistent state, changing nothing."""
         with self._lock:
@@ -87,25 +111,36 @@ class DemoStore:
     def update[R](self, fn: Callable[[DemoData, int], tuple[DemoData, R]]) -> R:
         """Runs `fn(data, now)`, keeps the data it returns and broadcasts it if it is a new object.
         If `fn` raises, nothing changes."""
+        return self._update(fn)[0]
+
+    def _update[R](self, fn: Callable[[DemoData, int], tuple[DemoData, R]]) -> tuple[R, Versioned]:
         with self._lock:
             before = self._data
             after, result = fn(before, self._now())
             if after is not before:
                 self._data = after
-                self._publish(after)
-            return result
+                self._revision += 1
+                state = Versioned(after, self._revision)
+                self._publish(state)
+                if self._on_change is not None:
+                    self._on_change(state)
+            return result, Versioned(self._data, self._revision)
 
-    def run(self, cmd: Command) -> DemoData:
-        """Applies a person's command as the demo's reviewer, at the server's time."""
+    def execute(self, cmd: Command) -> Versioned:
+        """Applies a person's command as the demo's reviewer, at the server's time. Returns the
+        state it leaves, with its revision (unchanged when the command changed nothing)."""
 
-        def step(d: DemoData, now: int) -> tuple[DemoData, DemoData]:
+        def step(d: DemoData, now: int) -> tuple[DemoData, None]:
             missing = unknown_reference(d, cmd)
             if missing:
                 raise UnknownReference(missing)
-            after = run_command(d, cmd, now)
-            return after, after
+            return run_command(d, cmd, now), None
 
-        return self.update(step)
+        return self._update(step)[1]
+
+    def run(self, cmd: Command) -> DemoData:
+        """`execute`, without the revision."""
+        return self.execute(cmd).data
 
     def tick(self) -> bool:
         """Advances the demo to now. True if anything changed."""
@@ -121,7 +156,7 @@ class DemoStore:
         """Follow the store from the running event loop. The first item is the current state."""
         sub = Subscription(asyncio.get_running_loop())
         with self._lock:
-            sub.push(None if self._closed else self._data)
+            sub.push(None if self._closed else Versioned(self._data, self._revision))
             if not self._closed:
                 self._subscribers.add(sub)
         try:
@@ -138,8 +173,8 @@ class DemoStore:
                 sub.push(None)
             self._subscribers.clear()
 
-    def _publish(self, data: DemoData) -> None:
-        gone = [sub for sub in self._subscribers if not sub.push(data)]
+    def _publish(self, state: Versioned) -> None:
+        gone = [sub for sub in self._subscribers if not sub.push(state)]
         self._subscribers.difference_update(gone)
 
 

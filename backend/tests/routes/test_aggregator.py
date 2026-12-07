@@ -1,3 +1,5 @@
+import hmac
+import logging
 from collections.abc import Iterator
 from typing import Any
 
@@ -6,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.domain.content import content
 from app.domain.types import DemoData
+from app.logs import fields_of
 from app.main import create_app
 from app.privacy import mask_name, mask_phone
 from app.settings import Settings
@@ -387,3 +390,60 @@ def test_a_call_is_broadcast_to_the_streams(client: TestClient, store: DemoStore
 
     assert store.snapshot() is not before
     assert len(store.snapshot().mcp_log) == len(before.mcp_log) + 1
+
+
+# ---------------------------------------------------------------- the server log
+
+
+def aggregator_logs(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
+    return [
+        fields_of(r)
+        for r in caplog.records
+        if r.name == "app.routes.aggregator" and r.getMessage() == "aggregator call"
+    ]
+
+
+def test_every_call_is_logged_with_its_outcome(
+    client: TestClient, rawabi_case: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    auth = bearer(RAWABI)
+    url = f"/api/aggregator/cases/{rawabi_case}"
+
+    with caplog.at_level(logging.INFO, logger="app.routes.aggregator"):
+        client.get("/api/aggregator/cases", headers=auth)
+        client.get(url, headers=auth)
+        client.get(f"{url}/evidence", headers=auth)
+        client.post(f"{url}/status", headers=auth, json={"status": "acknowledged"})
+        client.post(f"{url}/fix", headers=auth, json={"note": "Done."})
+        client.post(f"{url}/fix", headers=auth, json={"note": "Again."})
+        client.get(url, headers=bearer(NOVA))
+        client.get(url, headers=bearer("wrong"))
+
+    assert aggregator_logs(caplog) == [
+        {"aggregator": "rawabi", "tool": "list_open_cases", "case_id": None, "outcome": "ok"},
+        {"aggregator": "rawabi", "tool": "get_case", "case_id": rawabi_case, "outcome": "ok"},
+        {"aggregator": "rawabi", "tool": "get_evidence", "case_id": rawabi_case, "outcome": "ok"},
+        {"aggregator": "rawabi", "tool": "update_status", "case_id": rawabi_case, "outcome": "ok"},
+        {"aggregator": "rawabi", "tool": "post_fix", "case_id": rawabi_case, "outcome": "ok"},
+        {"aggregator": "rawabi", "tool": "post_fix", "case_id": rawabi_case, "outcome": "conflict"},
+        {"aggregator": "nova", "tool": "get_case", "case_id": rawabi_case, "outcome": "not_found"},
+        {"aggregator": None, "tool": None, "case_id": None, "outcome": "unauthorized"},
+    ]
+    assert RAWABI not in caplog.text and "wrong" not in caplog.text
+
+
+def test_a_token_is_compared_with_every_configured_token(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compared: list[bytes] = []
+    real = hmac.compare_digest
+
+    def counting(a: bytes, b: bytes) -> bool:
+        compared.append(b)
+        return real(a, b)
+
+    monkeypatch.setattr("app.routes.aggregator.hmac.compare_digest", counting)
+
+    assert client.get("/api/aggregator/cases", headers=bearer(NOVA)).status_code == 200
+    # nova's token is configured first, yet rawabi's is still compared: the time doesn't say which.
+    assert sorted(compared) == sorted([NOVA.encode(), RAWABI.encode()])

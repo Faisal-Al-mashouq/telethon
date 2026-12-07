@@ -114,9 +114,9 @@ This is the main correctness check: the Python engine is right exactly when it r
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/health` | Liveness. |
-| GET | `/api/state` | The full `DemoData` snapshot. |
-| POST | `/api/commands` | Body: one `Command` (discriminated on `type`). Applies it and returns the new snapshot. 404 for an unknown case, 422 for invalid input. |
-| GET | `/api/stream` | SSE. Sends a `snapshot` event on connect and after every change, plus a keep-alive comment. |
+| GET | `/api/state` | The full `DemoData` snapshot, with its revision in `X-State-Revision`. |
+| POST | `/api/commands` | Body: one `Command` (discriminated on `type`). Applies it and returns the new snapshot, with its revision in `X-State-Revision`. 404 for an unknown case, 422 for invalid input. |
+| GET | `/api/stream` | SSE. Sends a `snapshot` event on connect and after every change, each with its revision as `id`, plus a keep-alive comment. The first event carries `retry: 2000`. The stream ends after `STREAM_MAX_SECONDS` and the browser reconnects. |
 | GET | `/api/aggregator/cases` | MCP `list_open_cases`, using the bearer token's aggregator. |
 | GET | `/api/aggregator/cases/{id}` | `get_case`, with masked customer data. |
 | GET | `/api/aggregator/cases/{id}/evidence` | `get_evidence`. |
@@ -126,16 +126,41 @@ This is the main correctness check: the Python engine is right exactly when it r
 
 Every MCP call is written to `mcpLog`, the same as the simulated agent, so the MCP page shows real calls.
 
+**State revision.** The store counts its states: 1 for the state the server started from, one more
+for every change (any command or tick that changes the data, `reset` included). A command that
+changes nothing keeps the revision. The number is read under the store's lock together with the data
+it describes, so a header or event `id` always matches its body. CORS exposes `X-State-Revision` to
+the browser. Without `STATE_FILE`, a restart starts again at 1; with it, the count carries on.
+
+**Request limits and errors.** Bodies over 64 KiB get a 413. Every response carries
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`, and
+`/api` responses carry `Cache-Control: no-store` (the stream keeps its own `no-cache`). An unhandled
+error is logged with its traceback and answered with a 500 `{"detail": "Internal server error"}`.
+
 ## 7. Configuration
 
-All configuration is read once, in `app/settings.py`, and listed in `.env.example`:
+All configuration is read once, in `app/settings.py`, and listed in `.env.example`. Blank counts as unset.
 
 | Variable | Side | Purpose |
 |---|---|---|
+| `ENVIRONMENT` | Backend | `development` (default) or `production`. See §10 for what production enforces. |
 | `FRONTEND_ORIGIN` | Backend | CORS origin. Default `http://localhost:3100`. |
-| `AGGREGATOR_TOKENS` | Backend | `nova:<token>,rawabi:<token>`. Placeholder values only. |
+| `AGGREGATOR_TOKENS` | Backend | `nova:<token>,rawabi:<token>`. Placeholder values only in `.env.example`. |
 | `TICK_SECONDS` | Backend | Ticker interval. Default 1. |
+| `LOG_LEVEL` | Backend | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
+| `STATE_FILE` | Backend | Path of a JSON file that keeps the demo's state across restarts. Unset (default): memory only. |
+| `STREAM_MAX_SECONDS` | Backend | A live stream ends after this long and the browser reconnects. Default 300. |
+| `WEB_CONCURRENCY` | Backend | Read only to warn: anything above 1 logs a warning, since the state lives in one process. |
 | `NEXT_PUBLIC_CASERELAY_API_URL` | Front end | When set, the store runs remote. When unset, it runs today's local engine, so the tests and the offline demo are unchanged. |
+
+Run it locally from `backend/`:
+
+```bash
+uv run --env-file ../.env uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 1
+```
+
+`--timeout-graceful-shutdown` matters: an open browser tab holds a stream, and without it a reload or
+Ctrl+C waits for that tab. With it, both finish in about a second and a half.
 
 ## 8. Build order (test first, one vertical slice at a time)
 
@@ -168,3 +193,66 @@ All configuration is read once, in `app/settings.py`, and listed in `.env.exampl
 - [ ] With `NEXT_PUBLIC_CASERELAY_API_URL` set, the Scenario 5 walk passes against the backend.
 - [ ] An isolated reviewer has rerun everything and its findings are fixed.
 - [ ] CLAUDE.md's stack table and commands are updated, and `.env.example` lists the new variables.
+
+## 10. Running in production
+
+**Image.** `backend/Dockerfile` builds a two-stage image: uv (pinned) installs the locked runtime
+dependencies, then the app runs from a pinned `python:3.13-slim` base as a non-root user. Only
+`pyproject.toml`, `uv.lock` and `app/` go in (see `.dockerignore`). It sets `ENVIRONMENT=production`,
+exposes port 8000 and checks `/api/health` with Python (no curl in the image).
+
+```bash
+cd backend
+docker build -t caserelay-backend .
+docker run --rm -p 8000:8000 --env-file ../.env \
+  -e ENVIRONMENT=production -e STATE_FILE=/app/var/state.json \
+  -v caserelay-state:/app/var caserelay-backend
+```
+
+**One worker, one process.** The demo's state, its revision and every open stream live in the
+process's memory. Two workers would be two different demos. The image runs `--workers 1`, and the app
+logs a warning if `WEB_CONCURRENCY` is above 1. To run more than one instance, the state would first
+have to move to a shared store, with change notifications for the streams.
+
+**Persistence.** With `STATE_FILE` set, the state is saved after every change by one background
+writer that only writes the latest state, so a burst of changes costs one write. Each write goes to a
+temporary file in the same folder, is synced, then renamed over the old one, so a crash leaves the
+old state or the new one, never part of one. Shutdown writes whatever is still pending. On startup a
+missing file starts fresh. A file that can't be read as a saved state is moved aside to
+`<file>.corrupt-<timestamp>` with a warning, and the demo starts fresh. In Docker, mount a volume on
+`/app/var` (the only folder the app user can write).
+
+**Shutdown.** The image runs uvicorn with `--timeout-graceful-shutdown 5`. Open streams are cut after
+that, and the browser reconnects to the next instance. Streams also end on their own after
+`STREAM_MAX_SECONDS`, so they spread across restarts.
+
+**Production rules** (`ENVIRONMENT=production`; the app refuses to start otherwise):
+
+- Every aggregator token must be at least 24 characters and must not contain `change-me`.
+- `FRONTEND_ORIGIN` must be `https://...`. Plain `http` is allowed only for an exact loopback host
+  (`localhost`, `127.0.0.1` or `[::1]`, any port), so the production build can be tried locally.
+  `http://localhost.example.com` is refused.
+- `/docs`, `/redoc` and `/openapi.json` are not served.
+
+**Behind a proxy.** The image passes `--proxy-headers`, but uvicorn only trusts `X-Forwarded-*` from
+the addresses in `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). Set it to the proxy's address. The proxy
+must not buffer `/api/stream` (the app sends `X-Accel-Buffering: no` for nginx) and should allow idle
+reads longer than the 15-second keep-alive. Terminate TLS at the proxy.
+
+**Logs.** One `key=value` line per record on stderr, uvicorn's included. Each command logs its type,
+ids and new revision. Each aggregator call logs the aggregator, tool, case id and outcome. Refused
+requests log at info, failures as errors with a single-line traceback. Names, phones, notes and chat
+text are never logged, and a test replays the whole story to check that.
+
+**Not production-ready yet:**
+
+- **Staff authentication.** `/api/state`, `/api/commands` and `/api/stream` have no authentication:
+  anyone who can reach the API can read every customer's name and phone and act as the reviewer. CORS
+  only stops other websites' scripts, not direct calls. This needs an IdP/SSO decision (for example
+  OIDC through the operator's identity provider, with the session checked on every route and the
+  stream) before real data goes anywhere near it. Until then, keep the API on a private network or
+  behind an authenticating proxy.
+- **Single instance.** See above. There is no failover.
+- **Rate limiting.** There is none on any route, including the aggregator tokens. Add it at the proxy.
+- **Token rotation.** Aggregator tokens are static and read at startup. Changing one needs a restart.
+- **A command finishing during a forced shutdown** (after the graceful timeout) may not be saved.

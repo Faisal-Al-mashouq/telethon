@@ -1,46 +1,113 @@
-"""The CaseRelay API. Run it from backend/ with `uv run fastapi dev`."""
+"""The CaseRelay API. Run it from backend/ with
 
+    uv run uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 1
+
+One process only (`--workers 1`): the demo's state lives in this process's memory.
+"""
+
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import anyio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp
 
+from app.logs import configure_logging
+from app.middleware import CatchAll, RequestLog, SecurityHeaders, internal_error
+from app.persistence import StateFile, StateWriter
 from app.routes import aggregator, customer, demo
 from app.settings import Settings, get_settings
 from app.store import DemoStore, run_ticker
 
+logger = logging.getLogger(__name__)
+
+MAX_BODY_BYTES = 64 * 1024
+
+
+class CaseRelayAPI(FastAPI):
+    """FastAPI with security headers and error logging around the whole stack, so they also cover
+    the responses FastAPI sends before user middleware runs (a 413 for a body over the limit)."""
+
+    def build_middleware_stack(self) -> ASGIApp:
+        return RequestLog(SecurityHeaders(super().build_middleware_stack()))
+
+
+def open_store(settings: Settings) -> tuple[DemoStore, StateWriter | None]:
+    """A fresh store, or with STATE_FILE set, the saved one plus the writer that keeps it saved."""
+    if settings.state_file is None:
+        return DemoStore(), None
+    file = StateFile(settings.state_file)
+    writer = StateWriter(file)
+    saved = file.load()
+    if saved is None:
+        return DemoStore(on_change=writer.submit), writer
+    return DemoStore(data=saved.data, revision=saved.revision, on_change=writer.submit), writer
+
 
 def create_app(settings: Settings | None = None, store: DemoStore | None = None) -> FastAPI:
+    """The API. A given `store` is used as is, without STATE_FILE (tests drive their own)."""
     settings = settings or get_settings()
-    store = store or DemoStore()
+    writer: StateWriter | None = None
+    if store is None:
+        store, writer = open_store(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         """Advances the demo every `tick_seconds` while the server runs, and ends any open streams
         on shutdown. Uvicorn only gets here once connections have closed, so an open browser tab
         holds up a reload or Ctrl+C unless uvicorn runs with --timeout-graceful-shutdown."""
-        async with anyio.create_task_group() as tg:
-            tg.start_soon(run_ticker, store, settings.tick_seconds)
-            try:
-                yield
-            finally:
-                store.close()
-                tg.cancel_scope.cancel()
+        if writer is not None:
+            writer.start()
+            writer.submit(store.current())
+        try:
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(run_ticker, store, settings.tick_seconds)
+                try:
+                    yield
+                finally:
+                    store.close()
+                    tg.cancel_scope.cancel()
+        finally:
+            if writer is not None:
+                await anyio.to_thread.run_sync(writer.close)
 
-    app = FastAPI(title="CaseRelay", lifespan=lifespan)
+    if settings.web_concurrency > 1:
+        logger.warning(
+            "WEB_CONCURRENCY=%d but the demo keeps its state in one process; run with --workers 1",
+            settings.web_concurrency,
+        )
+    hide_docs = settings.environment == "production"
+    app = CaseRelayAPI(
+        title="CaseRelay",
+        lifespan=lifespan,
+        max_body_size=MAX_BODY_BYTES,
+        exception_handlers={Exception: internal_error},
+        docs_url=None if hide_docs else "/docs",
+        redoc_url=None if hide_docs else "/redoc",
+        openapi_url=None if hide_docs else "/openapi.json",
+    )
     app.state.settings = settings
     app.state.store = store
+    app.add_middleware(CatchAll)  # added first so CORS wraps it, and a 500 can still be read
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
+        expose_headers=[demo.REVISION_HEADER],
     )
     for module in (demo, aggregator, customer):
         app.include_router(module.router)
     return app
 
 
-app = create_app()
+def served_app() -> FastAPI:
+    """The app uvicorn serves: logging set up from LOG_LEVEL first, so startup is logged too."""
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    return create_app(settings)
+
+
+app = served_app()

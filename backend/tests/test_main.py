@@ -1,11 +1,18 @@
+import json
+import logging
 import threading
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import create_app
-from app.settings import Settings
+from app.domain.types import DemoData
+from app.logs import KeyValueFormatter
+from app.main import create_app, served_app
+from app.settings import Settings, get_settings
 from app.store import DemoStore
+from tests.routes.conftest import NOVA, RAWABI, FakeClock, bearer
+from tests.story import load_story
 
 ORIGIN = "http://localhost:3100"
 
@@ -57,6 +64,12 @@ def test_other_origins_methods_and_headers_are_refused(
     assert response.headers.get("access-control-allow-origin") != "http://evil.example"
 
 
+def test_the_front_end_may_read_the_state_revision_header(client: TestClient) -> None:
+    response = client.get("/api/state", headers={"Origin": ORIGIN})
+
+    assert response.headers["access-control-expose-headers"] == "X-State-Revision"
+
+
 def test_another_origin_gets_no_cors_header(client: TestClient) -> None:
     response = client.get("/api/health", headers={"Origin": "http://evil.example"})
 
@@ -93,3 +106,220 @@ async def test_shutting_down_ends_every_stream() -> None:
 
     with store.subscribe() as sub:
         assert await sub.next() is None
+
+
+def saved_revision(path: Path) -> int:
+    return json.loads(path.read_text(encoding="utf-8"))["revision"]
+
+
+def test_with_a_state_file_the_demo_survives_a_restart(tmp_path: Path) -> None:
+    settings = Settings(tick_seconds=60, state_file=tmp_path / "state.json")
+    first = create_app(settings=settings)
+
+    with TestClient(first) as client:
+        client.post("/api/commands", json={"type": "trigger", "scenarioId": 5})
+        before = client.get("/api/state")
+
+    with TestClient(create_app(settings=settings)) as client:
+        after = client.get("/api/state")
+        assert after.headers["X-State-Revision"] == before.headers["X-State-Revision"] == "2"
+        assert after.json() == before.json()
+        moved = client.post("/api/commands", json={"type": "trigger", "scenarioId": 1})
+        assert moved.headers["X-State-Revision"] == "3"
+
+
+def test_shutting_down_writes_the_latest_state(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    app = create_app(settings=Settings(tick_seconds=60, state_file=path))
+
+    with TestClient(app) as client:
+        for _ in range(5):
+            client.post("/api/commands", json={"type": "trigger", "scenarioId": 1})
+        revision = client.get("/api/state").headers["X-State-Revision"]
+
+    assert saved_revision(path) == int(revision) == 6
+
+
+def test_a_reset_is_saved_too(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    settings = Settings(tick_seconds=60, state_file=path)
+
+    with TestClient(create_app(settings=settings)) as client:
+        client.post("/api/commands", json={"type": "spawn", "count": 5, "scenarioId": 1})
+        reset = client.post("/api/commands", json={"type": "reset"}).json()
+
+    with TestClient(create_app(settings=settings)) as client:
+        assert client.get("/api/state").json() == reset
+
+
+def test_a_corrupt_state_file_starts_the_demo_fresh(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text("{oops", encoding="utf-8")
+
+    with TestClient(create_app(settings=Settings(tick_seconds=60, state_file=path))) as client:
+        assert client.get("/api/state").headers["X-State-Revision"] == "1"
+
+    assert len(list(tmp_path.glob("state.json.corrupt-*"))) == 1
+    assert saved_revision(path) == 1
+
+
+def test_without_a_state_file_nothing_is_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    with TestClient(create_app(settings=Settings(tick_seconds=60))) as client:
+        client.post("/api/commands", json={"type": "trigger", "scenarioId": 1})
+
+    assert list(tmp_path.iterdir()) == []
+
+
+# ---------------------------------------------------------------- request safety
+
+PROD_TOKENS = {"n" * 32: "nova", "r" * 32: "rawabi"}
+
+
+def test_every_response_carries_the_security_headers(client: TestClient) -> None:
+    for response in (client.get("/api/state"), client.get("/api/nowhere"), client.get("/docs")):
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["referrer-policy"] == "no-referrer"
+        assert response.headers["x-frame-options"] == "DENY"
+    assert client.get("/api/state").headers["cache-control"] == "no-store"
+
+
+def test_a_body_over_64_kib_is_refused(client: TestClient) -> None:
+    text = "x" * (64 * 1024)
+    body = {"type": "chatAppend", "messages": [{"from": "customer", "text": text}]}
+
+    response = client.post("/api/commands", json=body)
+
+    assert response.status_code == 413
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_a_body_under_the_limit_is_read(client: TestClient) -> None:
+    body = b'{"type": "chatReset"}' + b" " * 60_000
+    json_type = {"Content-Type": "application/json"}
+
+    response = client.post("/api/commands", content=body, headers=json_type)
+
+    assert response.status_code == 200
+
+
+def test_an_unexpected_error_is_a_500_that_hides_its_cause(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def boom() -> None:
+        raise RuntimeError("password=hunter2 at /srv/app/store.py")
+
+    app = create_app(settings=Settings(frontend_origin=ORIGIN), store=DemoStore())
+    app.add_api_route("/api/boom", boom)
+    quiet = TestClient(app, raise_server_exceptions=False)
+
+    with caplog.at_level(logging.ERROR):
+        response = quiet.get("/api/boom", headers={"Origin": ORIGIN})
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+    assert "hunter2" not in response.text
+    assert any(r.exc_info for r in caplog.records if r.levelno == logging.ERROR)
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_the_api_docs_are_served_in_development(client: TestClient, path: str) -> None:
+    assert client.get(path).status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_production_hides_the_api_docs(path: str) -> None:
+    settings = Settings(
+        environment="production",
+        frontend_origin="https://caserelay.example.com",
+        aggregator_tokens=PROD_TOKENS,
+    )
+    client = TestClient(create_app(settings=settings, store=DemoStore()))
+
+    assert client.get(path).status_code == 404
+    assert client.get("/api/health").status_code == 200
+
+
+def test_more_than_one_worker_is_warned_about(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        create_app(settings=Settings(web_concurrency=4), store=DemoStore())
+
+    assert "WEB_CONCURRENCY=4" in caplog.text
+    assert "--workers 1" in caplog.text
+
+
+def test_one_worker_is_not_warned_about(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        create_app(settings=Settings(), store=DemoStore())
+
+    assert caplog.records == []
+
+
+def test_the_served_app_configures_logging_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = logging.getLogger()
+    saved = (root.level, list(root.handlers))
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+    get_settings.cache_clear()
+    try:
+        served_app()
+
+        assert root.level == logging.DEBUG
+        assert any(isinstance(h.formatter, KeyValueFormatter) for h in root.handlers)
+    finally:
+        root.setLevel(saved[0])
+        root.handlers[:] = saved[1]
+        get_settings.cache_clear()
+
+
+# ---------------------------------------------------------------- no personal data in the logs
+
+
+def test_a_full_story_run_logs_no_personal_data(caplog: pytest.LogCaptureFixture) -> None:
+    story = load_story()
+    clock = FakeClock(story["t0"])
+    store = DemoStore(now=clock, data=DemoData.model_validate(story["initial"]))
+    settings = Settings(aggregator_tokens={NOVA: "nova", RAWABI: "rawabi"})
+    client = TestClient(create_app(settings=settings, store=store))
+    sensitive: set[str] = set()
+
+    def remember(data: DemoData) -> None:
+        for person in data.customers.values():
+            sensitive.update({person.name.en, person.name.ar, person.phone, person.phone[-9:]})
+        sensitive.update(m.text for m in data.chat.messages if m.from_ == "customer" and m.text)
+
+    with caplog.at_level(logging.DEBUG):
+        for step in story["steps"]:
+            clock.t = story["t0"] + step["at"]
+            if step.get("tick"):
+                store.tick()
+            else:
+                response = client.post("/api/commands", json=step["command"])
+                if step["command"].get("text"):
+                    sensitive.add(step["command"]["text"])
+                assert response.status_code == 200, response.text
+            remember(store.snapshot())
+            if step.get("command", {}).get("type") == "approve":
+                exercise_the_aggregator_api(client)
+        client.post("/api/commands", json={"type": "reject", "caseId": "CR-24811", "reason": ""})
+        client.get("/api/aggregator/cases", headers=bearer("not-a-token"))
+
+    assert len(sensitive) > 20
+    lines = [KeyValueFormatter().format(r) for r in caplog.records]
+    assert any("msg=command" in line for line in lines)
+    assert any('msg="aggregator call"' in line for line in lines)
+    leaked = sorted(s for s in sensitive if s and any(s in line for line in lines))
+    assert leaked == []
+
+
+def exercise_the_aggregator_api(client: TestClient) -> None:
+    for token in (NOVA, RAWABI):
+        for case in client.get("/api/aggregator/cases", headers=bearer(token)).json():
+            url = f"/api/aggregator/cases/{case['id']}"
+            client.get(url, headers=bearer(token))
+            client.get(f"{url}/evidence", headers=bearer(token))

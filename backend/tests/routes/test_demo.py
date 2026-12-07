@@ -1,4 +1,6 @@
 import json
+import logging
+import threading
 import time
 from collections.abc import Iterator
 from typing import Any
@@ -7,6 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.domain.types import dump
+from app.logs import fields_of
+from app.main import create_app
+from app.settings import Settings
 from app.store import DemoStore
 from tests.routes.conftest import FakeClock
 
@@ -54,6 +59,34 @@ def test_state_is_the_snapshot_exactly_as_the_front_end_reads_it(
 
     assert body == dump(store.snapshot())
     assert "verdictEditedBy" not in json.dumps(body)  # absent optionals are left out, not null
+
+
+def test_state_carries_the_revision_of_the_snapshot_it_returns(
+    client: TestClient, store: DemoStore
+) -> None:
+    first = client.get("/api/state")
+    client.post("/api/commands", json={"type": "trigger", "scenarioId": 1})
+    second = client.get("/api/state")
+
+    assert first.headers["X-State-Revision"] == "1"
+    assert second.headers["X-State-Revision"] == "2"
+    assert second.json() == dump(store.current().data)
+
+
+def test_a_command_carries_the_revision_it_leaves(client: TestClient) -> None:
+    changed = client.post("/api/commands", json={"type": "setAgentAuto", "on": False})
+    unchanged = client.post("/api/commands", json={"type": "setAgentAuto", "on": False})
+
+    assert changed.headers["X-State-Revision"] == "2"
+    assert unchanged.headers["X-State-Revision"] == "2"
+    assert unchanged.json() == changed.json()
+
+
+def test_a_refused_command_carries_no_revision(client: TestClient) -> None:
+    response = client.post("/api/commands", json={"type": "approve", "caseId": "CR-missing"})
+
+    assert response.status_code == 404
+    assert "X-State-Revision" not in response.headers
 
 
 def test_a_command_returns_the_new_snapshot(client: TestClient, store: DemoStore) -> None:
@@ -183,6 +216,20 @@ def test_the_stream_sends_the_snapshot_then_every_change(
         assert snapshot_of(read_event(lines)) == dump(store.snapshot())
 
 
+def test_each_stream_event_carries_its_revision_and_the_first_sets_the_retry(
+    client: TestClient,
+) -> None:
+    with client.stream("GET", "/api/stream") as response:
+        lines = response.iter_lines()
+        first = read_event(lines)
+        client.post("/api/commands", json={"type": "trigger", "scenarioId": 1})
+        second = read_event(lines)
+
+    assert (first["id"], first["retry"]) == ("1", "2000")
+    assert second["id"] == "2"
+    assert "retry" not in second
+
+
 def test_the_stream_sends_a_keep_alive_comment_when_idle(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -214,3 +261,55 @@ def test_a_client_leaving_the_stream_unsubscribes(client: TestClient, store: Dem
     while store.subscriber_count and time.monotonic() < deadline:
         time.sleep(0.01)
     assert store.subscriber_count == 0
+
+
+def command_logs(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
+    return [
+        fields_of(r)
+        for r in caplog.records
+        if r.name == "app.routes.demo" and r.getMessage() == "command"
+    ]
+
+
+def test_each_command_is_logged_with_its_ids_only(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="app.routes.demo"):
+        client.post("/api/commands", json={"type": "trigger", "scenarioId": 5})
+        client.post(
+            "/api/commands",
+            json={"type": "reject", "caseId": "CR-24811", "reason": "Customer Hana said so"},
+        )
+        client.post(
+            "/api/commands",
+            json={"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "sahab-ops", "note": "n"},
+        )
+        client.post("/api/commands", json={"type": "approve", "caseId": "CR-missing"})
+
+    assert command_logs(caplog) == [
+        {"type": "trigger", "scenario_id": 5, "revision": 2},
+        {"type": "reject", "case_id": "CR-24811", "revision": 3},
+        {"type": "postFix", "aggregator_case_id": "AC-1036", "revision": 4},
+    ]
+    assert "Hana" not in caplog.text
+
+
+def test_a_stream_closes_itself_after_its_time_limit(store: DemoStore) -> None:
+    settings = Settings(stream_max_seconds=0.2)
+    client = TestClient(create_app(settings=settings, store=store))
+    seen: list[dict[str, str]] = []
+
+    def read_to_the_end() -> None:
+        with client.stream("GET", "/api/stream") as response:
+            lines = response.iter_lines()
+            seen.append(read_event(lines))
+            seen.extend({"line": line} for line in lines if line)
+
+    reader = threading.Thread(target=read_to_the_end, daemon=True)
+    started = time.monotonic()
+    reader.start()
+    reader.join(timeout=5)
+
+    assert not reader.is_alive(), "the stream was still open after 5 seconds"
+    assert time.monotonic() - started >= 0.2
+    assert [event["retry"] for event in seen] == ["2000"]

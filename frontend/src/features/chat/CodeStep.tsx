@@ -68,7 +68,7 @@ export function CodeStep({ onVerified }: { onVerified: () => void }) {
                 <div
                   key={i}
                   className={cn(
-                    "tabular relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-md border border-line-input bg-surface text-lg font-semibold transition-[border-color,box-shadow] duration-150",
+                    "tabular relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-md border border-line-input bg-surface text-lg font-semibold",
                     i === 3 && "ms-2",
                     slot.isActive && "border-accent shadow-ring-accent",
                     wrong && !slot.char && "border-danger-line",

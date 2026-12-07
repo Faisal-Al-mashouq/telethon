@@ -37,7 +37,6 @@ import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 import { useDemo } from "@/store/demo";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
@@ -93,7 +92,6 @@ export function ActionRail({
   const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
   // A decision made here rises in; a case that was already decided when opened sits still.
-  const decidedHere = useChangedWhileWatching(stage, kase.id);
   const group = caseGroup(data, kase);
   const { verdict } = kase;
   const aggregator = verdict.aggregatorId
@@ -327,7 +325,6 @@ export function ActionRail({
             icon={<CircleCheck />}
             title={t("actions.approvedTitle")}
             focusRef={outcomeRef}
-            animate={decidedHere}
           >
             <p className="flex flex-wrap items-center gap-1.5">
               {t("actions.sentTo")}
@@ -359,7 +356,6 @@ export function ActionRail({
             icon={<Wrench />}
             title={t("actions.fixedTitle")}
             focusRef={outcomeRef}
-            animate={decidedHere}
           >
             <p>{t("actions.notified", { customers })}</p>
             <OutcomeLinks kase={kase} />
@@ -371,7 +367,6 @@ export function ActionRail({
             icon={<CircleX />}
             title={t("actions.rejectedTitle")}
             focusRef={outcomeRef}
-            animate={decidedHere}
           >
             {kase.actions.findLast((a) => a.kind === "rejected")?.note && (
               <p>
@@ -718,14 +713,12 @@ function Outcome({
   icon,
   title,
   focusRef,
-  animate = false,
   children,
 }: {
   tone: "success" | "danger";
   icon: ReactNode;
   title: string;
   focusRef?: Ref<HTMLHeadingElement>;
-  animate?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -736,7 +729,6 @@ function Outcome({
         tone === "success"
           ? "border-success-line bg-success-soft"
           : "border-danger-line bg-danger-soft",
-        animate && "animate-enter-quick [--enter-rise:4px]",
       )}
     >
       <h3

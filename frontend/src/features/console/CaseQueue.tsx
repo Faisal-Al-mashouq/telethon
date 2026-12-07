@@ -211,7 +211,7 @@ function QueueRow({
       data-case={entry.leadCaseId}
       onClick={() => onSelect(entry.leadCaseId)}
       className={cn(
-        "relative cursor-pointer rounded-md border px-3 py-2.5 transition-colors duration-150",
+        "relative cursor-pointer rounded-md border px-3 py-2.5",
         selected
           ? "border-accent-line bg-accent-soft group-focus-visible/list:outline-2 group-focus-visible/list:outline-offset-1 group-focus-visible/list:outline-accent"
           : "border-transparent hover:bg-sunk",

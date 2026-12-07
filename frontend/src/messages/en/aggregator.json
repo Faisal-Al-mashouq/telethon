@@ -85,7 +85,8 @@
       "reminder": "Reminder",
       "acknowledged": "Acknowledged",
       "status": "Status update",
-      "fix": "Fix posted"
+      "fix": "Fix posted",
+      "returned": "Returned to Soob"
     }
   },
   "fix": {
@@ -98,6 +99,16 @@
     "postedTitle": "Fix posted",
     "postedBody": "The timer stopped at {time}. Soob is updating {customers}.",
     "toast": "Fix posted. Timer stopped at {time}."
+  },
+  "return": {
+    "summary": "Not your fault?",
+    "label": "Why isn't this yours?",
+    "hint": "A Soob reviewer gets your reason and takes the case back. Your timer stops.",
+    "placeholder": "e.g. These profiles were released at 09:35; our logs show the downloads succeeding.",
+    "required": "Give a reason before you return it.",
+    "submit": "Return to Soob",
+    "doneTitle": "Returned to Soob",
+    "doneBody": "A Soob reviewer has your reason and will take it from here."
   },
   "mcp": {
     "title": "MCP connection",

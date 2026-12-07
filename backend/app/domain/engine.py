@@ -825,7 +825,7 @@ def post_fix(
     confidence: float | None = None,
 ) -> DemoData:
     current = data.aggregator_cases.get(aggregator_case_id)
-    if not current or current.status == "fixed":
+    if not current or aggregator_case_closed(current):
         return data
     d = _clone(data)
     ac = d.aggregator_cases[aggregator_case_id]
@@ -860,6 +860,51 @@ def post_fix(
     return d
 
 
+def aggregator_case_closed(ac: AggregatorCase) -> bool:
+    """Nothing more happens on it: the aggregator fixed it, or returned it to Soob."""
+    return ac.status in ("fixed", "returned")
+
+
+def return_case(
+    data: DemoData, aggregator_case_id: str, *, by: str, reason: str, now: int
+) -> DemoData:
+    """The aggregator says the fault isn't theirs and gives a reason. Every case on it goes back
+    to Soob's reviewer, who can send it again or change the owner. The aggregator's clock stops,
+    and the customers hear nothing new: they were told the cause was found, and that may still be
+    true."""
+    current = data.aggregator_cases.get(aggregator_case_id)
+    reason = reason.strip()
+    if not current or not reason or aggregator_case_closed(current):
+        return data
+    d = _clone(data)
+    ac = d.aggregator_cases[aggregator_case_id]
+    ac.status = "returned"
+    ac.stopped_at = now
+    ac.thread.append(
+        ThreadMessage(
+            id=_next_seq(d),
+            at=now,
+            from_="aggregator",
+            author=by,
+            kind="returned",
+            body=_same_text(reason),
+        )
+    )
+    incident = d.incidents[ac.incident_id] if ac.incident_id else None
+    for case_id in list(incident.case_ids) if incident else [ac.source_case_id]:
+        c = d.cases[case_id]
+        if c.aggregator_case_id != ac.id or c.stage != "with_owner":
+            continue
+        c.stage = "review"
+        c.aggregator_case_id = None
+        c.sla_due_at = now + content().constants.review_sla_minutes * MIN
+        c.actions.append(HumanAction(kind="returned", by=by, at=now, note=reason))
+    if incident:
+        incident.aggregator_case_id = None
+        incident.timeline.append(TimelineEvent(kind="returned", at=now, by=by, actor="human"))
+    return d
+
+
 def mark_fixed(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     """Closes a case Soob's side can vouch for: a Soob engineer after their fix ships, or the
     reviewer once a customer confirms their own fix worked."""
@@ -888,7 +933,9 @@ def update_status(
     """The owner moves its case forward: acknowledged once it has the case, fixing once it has
     confirmed the fault. A case never moves back, and a fixed case stays fixed."""
     current = data.aggregator_cases.get(aggregator_case_id)
-    if not current or _STATUS_ORDER.index(status) <= _STATUS_ORDER.index(current.status):
+    if not current or aggregator_case_closed(current):
+        return data
+    if _STATUS_ORDER.index(status) <= _STATUS_ORDER.index(current.status):
         return data
     d = _clone(data)
     ac = d.aggregator_cases[aggregator_case_id]
@@ -951,7 +998,7 @@ def _agent_works(d: DemoData, ac: AggregatorCase) -> bool:
     aggregator = content().aggregators.get(ac.aggregator_id)
     return (
         d.agent_auto
-        and ac.status != "fixed"
+        and not aggregator_case_closed(ac)
         and aggregator is not None
         and aggregator.agent_connected
         and _agent_id(ac) in content().people
@@ -959,14 +1006,14 @@ def _agent_works(d: DemoData, ac: AggregatorCase) -> bool:
 
 
 def _agent_due(d: DemoData, ac: AggregatorCase, now: int) -> bool:
-    if not _agent_works(d, ac) or ac.status == "fixed":
+    if ac.status == "fixed" or ac.status == "returned" or not _agent_works(d, ac):
         return False
     step_seconds = content().constants.agent_step_seconds[ac.status]
     return now >= _last_activity(ac) + step_seconds * SEC
 
 
 def _reminders_due(ac: AggregatorCase, now: int) -> int:
-    if ac.status == "fixed":
+    if aggregator_case_closed(ac):
         return 0
     # Same float division as engine.ts, so 50/75/90% land on exactly the same millisecond.
     elapsed = (now - ac.sent_at) / (ac.sla_due_at - ac.sent_at)

@@ -21,6 +21,7 @@ import { EvidencePanel } from "./EvidencePanel";
 import { InvestigatingSteps } from "./InvestigatingSteps";
 import { L1Checks } from "./L1Checks";
 import { OperatorComparison } from "./OperatorComparison";
+import { ReturnedNote } from "./ReturnedNote";
 import { useL1Run } from "./useL1Run";
 import { VerdictCard } from "./VerdictCard";
 
@@ -179,6 +180,7 @@ function Findings({
   const { peers } = scenarios[kase.scenarioId].evidence;
   return (
     <>
+      <ReturnedNote kase={kase} />
       <VerdictCard
         kase={kase}
         className={arrived ? "animate-enter" : undefined}

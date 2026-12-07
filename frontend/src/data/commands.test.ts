@@ -99,6 +99,21 @@ describe("runCommand", () => {
     ],
     [
       {
+        type: "returnCase",
+        aggregatorCaseId: "AC-1036",
+        by: "sahab-ops",
+        reason: "Not ours",
+      },
+      (d) =>
+        engine.returnCase(
+          d,
+          "AC-1036",
+          { by: "sahab-ops", reason: "Not ours" },
+          now,
+        ),
+    ],
+    [
+      {
         type: "chatAppend",
         messages: [{ from: "customer", text: "hello" }],
       },
@@ -157,6 +172,7 @@ describe("runCommand", () => {
         "reassign",
         "reject",
         "reset",
+        "returnCase",
         "reveal",
         "setAgentAuto",
         "spawn",

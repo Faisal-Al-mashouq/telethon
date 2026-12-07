@@ -8,6 +8,7 @@ import {
   postFix,
   reassign,
   reject,
+  returnCase,
   reveal,
   spawnCustomers,
   tick,
@@ -453,6 +454,136 @@ describe("aggregator bridge", () => {
     expect(
       d.notifications.filter((n) => n.caseId === "CR-24811").map((n) => n.kind),
     ).toEqual(["ack", "fixed"]);
+  });
+});
+
+describe("returnCase", () => {
+  const REASON =
+    "Profiles for these orders were released at 09:35 on our side.";
+
+  /** The story's incident, approved and with Nova, whose agent is switched off. */
+  function withNova() {
+    const { d: review, chatCaseId, now } = storyAtReview();
+    const d = approve(
+      { ...review, agentAuto: false },
+      chatCaseId,
+      "layla",
+      now,
+    );
+    const acId = d.cases[chatCaseId].aggregatorCaseId!;
+    return { d, chatCaseId, acId, now };
+  }
+
+  it("sends every case on it back to Soob's review with the aggregator's reason", () => {
+    const { d, chatCaseId, acId, now } = withNova();
+    const at = now + 10 * MIN;
+    const after = returnCase(d, acId, { by: "nova-ops", reason: REASON }, at);
+
+    const ac = after.aggregatorCases[acId];
+    expect(ac.status).toBe("returned");
+    expect(ac.stoppedAt).toBe(at);
+    expect(ac.thread.at(-1)).toMatchObject({
+      kind: "returned",
+      from: "aggregator",
+      author: "nova-ops",
+      body: { en: REASON },
+    });
+
+    const incident = after.incidents[after.cases[chatCaseId].incidentId!];
+    expect(incident.aggregatorCaseId).toBeUndefined();
+    expect(incident.timeline.at(-1)).toMatchObject({
+      kind: "returned",
+      by: "nova-ops",
+      actor: "human",
+      at,
+    });
+    expect(incident.caseIds).toHaveLength(21);
+    for (const id of incident.caseIds) {
+      const c = after.cases[id];
+      expect(stageAt(c, at)).toBe("review");
+      expect(c.aggregatorCaseId).toBeUndefined();
+      expect(c.slaDueAt).toBe(at + 180 * MIN);
+      expect(c.actions.at(-1)).toEqual({
+        kind: "returned",
+        by: "nova-ops",
+        at,
+        note: REASON,
+      });
+    }
+    // The customers were told the cause was found; a return tells them nothing new.
+    expect(after.notifications).toEqual(d.notifications);
+  });
+
+  it("needs a reason", () => {
+    const { d, acId, now } = withNova();
+    expect(returnCase(d, acId, { by: "nova-ops", reason: "  " }, now)).toBe(d);
+  });
+
+  it("changes nothing on a case that is fixed, already returned or unknown", () => {
+    const { d, acId, now } = withNova();
+    const returned = returnCase(
+      d,
+      acId,
+      { by: "nova-ops", reason: REASON },
+      now,
+    );
+    expect(
+      returnCase(returned, acId, { by: "nova-ops", reason: REASON }, now),
+    ).toBe(returned);
+    const fixed = postFix(d, acId, { by: "nova-ops", note: "done" }, now);
+    expect(
+      returnCase(fixed, acId, { by: "nova-ops", reason: REASON }, now),
+    ).toBe(fixed);
+    expect(returnCase(d, "AC-0", { by: "nova-ops", reason: REASON }, now)).toBe(
+      d,
+    );
+  });
+
+  it("stops reminders, the agent and a late fix on a returned case", () => {
+    const { d, acId, now } = withNova();
+    const returned = returnCase(
+      { ...d, agentAuto: true },
+      acId,
+      { by: "nova-ops", reason: REASON },
+      now,
+    );
+    const later = tick(returned, now + 5 * 60 * MIN);
+    expect(later.aggregatorCases[acId]).toEqual(returned.aggregatorCases[acId]);
+    expect(postFix(returned, acId, { by: "nova-ops", note: "done" }, now)).toBe(
+      returned,
+    );
+  });
+
+  it("holds later reports of the same fault for review", () => {
+    const { d, chatCaseId, acId, now } = withNova();
+    const at = now + 10 * MIN;
+    let after = returnCase(d, acId, { by: "nova-ops", reason: REASON }, at);
+    after = spawnCustomers(after, 1, 5, at + MIN);
+    const incident = after.incidents[after.cases[chatCaseId].incidentId!];
+    expect(incident.caseIds).toHaveLength(22);
+    const late = after.cases[incident.caseIds.at(-1)!];
+    expect(stageAt(late, at + MIN)).toBe("review");
+    expect(late.actions).toEqual([]);
+  });
+
+  it("goes to the owner again as a new case when the reviewer approves it a second time", () => {
+    const { d, chatCaseId, acId, now } = withNova();
+    const at = now + 10 * MIN;
+    const returned = returnCase(
+      d,
+      acId,
+      { by: "nova-ops", reason: REASON },
+      at,
+    );
+    const again = approve(returned, chatCaseId, "layla", at + MIN);
+    const second = again.cases[chatCaseId].aggregatorCaseId!;
+    expect(second).not.toBe(acId);
+    expect(again.aggregatorCases[second]).toMatchObject({
+      status: "new",
+      customerCount: 21,
+      sentAt: at + MIN,
+    });
+    expect(again.aggregatorCases[acId].status).toBe("returned");
   });
 });
 

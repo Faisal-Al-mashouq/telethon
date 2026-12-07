@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.domain import engine
-from app.domain.commands import Note
+from app.domain.commands import NonBlankText, Note
 from app.domain.content import content
 from app.domain.types import (
     AggregatorCase,
@@ -139,6 +139,10 @@ class StatusUpdate(CamelModel):
 
 class FixRequest(CamelModel):
     note: Note
+
+
+class ReturnRequest(CamelModel):
+    reason: NonBlankText
 
 
 # ---------------------------------------------------------------- reads
@@ -276,7 +280,11 @@ _OUTCOMES = {
 }
 
 
-def _log_call(owner: str | None, tool: McpTool | None, case_id: str | None, outcome: str) -> None:
+# `return_case` is an API call but not an MCP tool yet, so it has no line in the MCP activity log.
+Call = McpTool | Literal["return_case"]
+
+
+def _log_call(owner: str | None, tool: Call | None, case_id: str | None, outcome: str) -> None:
     logger.info(
         "aggregator call",
         extra=fields(aggregator=owner, tool=tool, case_id=case_id, outcome=outcome),
@@ -284,7 +292,7 @@ def _log_call(owner: str | None, tool: McpTool | None, case_id: str | None, outc
 
 
 @contextmanager
-def _logged(owner: str, tool: McpTool, case_id: str | None = None) -> Generator[None]:
+def _logged(owner: str, tool: Call, case_id: str | None = None) -> Generator[None]:
     """Logs the call's outcome: ok, not_found, conflict, or error."""
     try:
         yield
@@ -306,8 +314,9 @@ def list_open_cases(store: StoreDep, owner: AggregatorDep) -> list[CaseSummary]:
 
     def step(d: DemoData, now: int) -> tuple[DemoData, list[CaseSummary]]:
         mine = [ac for ac in d.aggregator_cases.values() if ac.aggregator_id == owner]
-        open_ = sorted((ac for ac in mine if ac.status != "fixed"), key=lambda ac: ac.sla_due_at)
-        fixed = sorted((ac for ac in mine if ac.status == "fixed"), key=lambda ac: -ac.sent_at)
+        closed = engine.aggregator_case_closed
+        open_ = sorted((ac for ac in mine if not closed(ac)), key=lambda ac: ac.sla_due_at)
+        fixed = sorted((ac for ac in mine if closed(ac)), key=lambda ac: -ac.sent_at)
         listed = [*open_, *fixed]
         new = sum(1 for ac in mine if ac.status == "new")
         first = listed[0].id if listed else None
@@ -386,7 +395,27 @@ def post_fix(case_id: str, body: FixRequest, store: StoreDep, owner: AggregatorD
         return store.update(step)
 
 
+@router.post("/cases/{case_id}/return", response_model_exclude_none=True)
+def return_case(
+    case_id: str, body: ReturnRequest, store: StoreDep, owner: AggregatorDep
+) -> CaseDetail:
+    """The fault isn't this aggregator's: the case goes back to Soob's reviewer with the reason,
+    and its SLA clock stops. No customer is told."""
+
+    def step(d: DemoData, now: int) -> tuple[DemoData, CaseDetail]:
+        ac = _own_case(d, owner, case_id)
+        returned = engine.return_case(d, ac.id, by=_caller(owner), reason=body.reason, now=now)
+        if returned is d:
+            raise _conflict(ac)
+        return returned, _detail(returned, returned.aggregator_cases[ac.id])
+
+    with _logged(owner, "return_case", case_id):
+        return store.update(step)
+
+
 def _conflict(ac: AggregatorCase) -> HTTPException:
+    if ac.status == "returned":
+        return HTTPException(status.HTTP_409_CONFLICT, detail=f"Case {ac.id} was returned to Soob")
     if ac.status == "fixed":
         return HTTPException(status.HTTP_409_CONFLICT, detail=f"Case {ac.id} is already fixed")
     return HTTPException(

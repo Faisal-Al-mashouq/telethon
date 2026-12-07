@@ -1,7 +1,7 @@
 // Read-side rules for the aggregator portal. Pure; the portal only ever sees its own cases,
 // and an evidence pack carries the diagnosis and machine evidence, never customer details.
 
-import { aggregatorCaseList } from "@/data/selectors";
+import { aggregatorCaseClosed, aggregatorCaseList } from "@/data/selectors";
 import { scenarios } from "@/data/scenarios";
 import type { DemoData } from "@/data/state";
 import type {
@@ -14,12 +14,12 @@ import type {
   Verdict,
 } from "@/data/types";
 
-/** Open cases (least time left first), then fixed ones (newest first). */
+/** Open cases (least time left first), then the closed ones, fixed or returned (newest first). */
 export function portalCases(d: DemoData, aggregatorId: string) {
   const all = aggregatorCaseList(d, aggregatorId);
   return {
-    open: all.filter((a) => a.status !== "fixed"),
-    fixed: all.filter((a) => a.status === "fixed"),
+    open: all.filter((a) => !aggregatorCaseClosed(a)),
+    fixed: all.filter(aggregatorCaseClosed),
   };
 }
 

@@ -43,6 +43,7 @@
       "sent": "Sent to {owner}",
       "acknowledged": "Owner picked it up",
       "fixed": "Fix posted",
+      "returned": "Returned by {owner}",
       "notified": {
         "one": "{count} customer updated",
         "other": "{count} customers updated"
@@ -57,7 +58,8 @@
       "acknowledged": "The owner picks up the case",
       "fixed": "Waiting for {owner} to fix it",
       "notified": "Each customer is told in their language",
-      "rejected": "Reviewer rejected the verdict"
+      "rejected": "Reviewer rejected the verdict",
+      "returned": "The owner says the fault isn't theirs. Back with a Soob reviewer."
     },
     "reason": "Reason: {reason}",
     "actor": {

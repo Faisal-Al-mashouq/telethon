@@ -19,6 +19,7 @@ import { pageFrame } from "./AggregatorCasesScreen";
 import { CaseThread } from "./CaseThread";
 import { EvidencePack } from "./EvidencePack";
 import { PostFixForm } from "./PostFixForm";
+import { ReturnCaseForm } from "./ReturnCaseForm";
 import { SlaProgress } from "./SlaProgress";
 import { evidencePack, portalCase } from "./select";
 
@@ -131,7 +132,8 @@ export function AggregatorCaseScreen({ id }: { id: string }) {
             </h2>
             <CaseThread thread={ac.thread} />
           </section>
-          <PostFixForm ac={ac} />
+          {ac.status !== "returned" && <PostFixForm ac={ac} />}
+          <ReturnCaseForm ac={ac} />
         </div>
       </div>
     </div>

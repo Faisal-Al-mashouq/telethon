@@ -52,7 +52,7 @@ EXPECTED = expected_states(STORY)
 
 
 def test_the_story_has_every_step() -> None:
-    assert len(STORY["steps"]) == 47
+    assert len(STORY["steps"]) == 51
 
 
 @pytest.mark.parametrize("i", range(len(EXPECTED)))

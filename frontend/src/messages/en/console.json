@@ -71,6 +71,10 @@
     "thinking": "Choosing the next check",
     "live": "Live model: {model}"
   },
+  "returnedNote": {
+    "title": "Returned by {name}",
+    "next": "Send it again with what they need, or change the owner."
+  },
   "peers": {
     "heading": "Across aggregators",
     "hint": "Same step, same Soob flow, same window. Only Soob sees every aggregator at once.",
@@ -153,6 +157,7 @@
     "reassigned": "Reassigned",
     "revealed": "Revealed customer details",
     "fix_posted": "Posted the fix",
+    "returned": "Returned the case to Soob",
     "covered": "Covered by an earlier approval"
   },
   "toast": {

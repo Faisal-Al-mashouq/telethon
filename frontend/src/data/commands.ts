@@ -43,6 +43,12 @@ export type Command =
       by: string;
       note: string | Localized;
     }
+  | {
+      type: "returnCase";
+      aggregatorCaseId: string;
+      by: string;
+      reason: string;
+    }
   | { type: "setAgentAuto"; on: boolean }
   | { type: "chatAppend"; messages: Omit<ChatMessage, "id" | "at">[] }
   | { type: "chatStep"; step: ChatSession["step"] }
@@ -62,6 +68,7 @@ export const commandTypes = [
   "reveal",
   "markFixed",
   "postFix",
+  "returnCase",
   "setAgentAuto",
   "chatAppend",
   "chatStep",
@@ -114,6 +121,13 @@ export function runCommand(
         data,
         cmd.aggregatorCaseId,
         { by: cmd.by, note: cmd.note },
+        now,
+      );
+    case "returnCase":
+      return engine.returnCase(
+        data,
+        cmd.aggregatorCaseId,
+        { by: cmd.by, reason: cmd.reason },
         now,
       );
     case "setAgentAuto":

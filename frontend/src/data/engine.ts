@@ -16,7 +16,7 @@ import {
 } from "./fixtures";
 import { customerAck, customerFixed } from "./customerMessages";
 import { investigationSeconds, scenarios } from "./scenarios";
-import { caseGroup, stageAt } from "./selectors";
+import { aggregatorCaseClosed, caseGroup, stageAt } from "./selectors";
 import type { DemoData } from "./state";
 import type {
   AggregatorCase,
@@ -734,7 +734,7 @@ export function postFix(
   now: number,
 ): DemoData {
   const current = data.aggregatorCases[aggregatorCaseId];
-  if (!current || current.status === "fixed") return data;
+  if (!current || aggregatorCaseClosed(current)) return data;
   const d = clone(data);
   const ac = d.aggregatorCases[aggregatorCaseId];
   const isAgent = people[fix.by]?.kind === "agent";
@@ -770,6 +770,53 @@ export function postFix(
     now,
     isAgent ? fix.confidence : undefined,
   );
+  return d;
+}
+
+/**
+ * The aggregator says the fault isn't theirs and gives a reason. Every case on it goes back to
+ * Soob's reviewer, who can send it again or change the owner. The aggregator's clock stops, and
+ * the customers hear nothing new: they were told the cause was found, and that may still be true.
+ */
+export function returnCase(
+  data: DemoData,
+  aggregatorCaseId: string,
+  ret: { by: string; reason: string },
+  now: number,
+): DemoData {
+  const current = data.aggregatorCases[aggregatorCaseId];
+  const reason = ret.reason.trim();
+  if (!current || !reason || aggregatorCaseClosed(current)) return data;
+  const d = clone(data);
+  const ac = d.aggregatorCases[aggregatorCaseId];
+  ac.status = "returned";
+  ac.stoppedAt = now;
+  ac.thread.push({
+    id: nextSeq(d),
+    at: now,
+    from: "aggregator",
+    author: ret.by,
+    kind: "returned",
+    body: sameText(reason),
+  });
+  const incident = ac.incidentId ? d.incidents[ac.incidentId] : undefined;
+  for (const id of incident?.caseIds ?? [ac.sourceCaseId]) {
+    const c = d.cases[id];
+    if (c.aggregatorCaseId !== ac.id || c.stage !== "with_owner") continue;
+    c.stage = "review";
+    delete c.aggregatorCaseId;
+    c.slaDueAt = now + REVIEW_SLA_MINUTES * MIN;
+    c.actions.push({ kind: "returned", by: ret.by, at: now, note: reason });
+  }
+  if (incident) {
+    delete incident.aggregatorCaseId;
+    incident.timeline.push({
+      kind: "returned",
+      at: now,
+      by: ret.by,
+      actor: "human",
+    });
+  }
   return d;
 }
 
@@ -813,19 +860,20 @@ function agentId(ac: AggregatorCase) {
 function agentWorks(d: DemoData, ac: AggregatorCase) {
   return (
     d.agentAuto &&
-    ac.status !== "fixed" &&
+    !aggregatorCaseClosed(ac) &&
     aggregators[ac.aggregatorId]?.agentConnected === true &&
     people[agentId(ac)] !== undefined
   );
 }
 
 function agentDue(d: DemoData, ac: AggregatorCase, now: number) {
-  if (!agentWorks(d, ac) || ac.status === "fixed") return false;
+  if (ac.status === "fixed" || ac.status === "returned") return false;
+  if (!agentWorks(d, ac)) return false;
   return now >= lastActivity(ac) + AGENT_STEP_SECONDS[ac.status] * SEC;
 }
 
 function remindersDue(ac: AggregatorCase, now: number) {
-  if (ac.status === "fixed") return 0;
+  if (aggregatorCaseClosed(ac)) return 0;
   const elapsed = (now - ac.sentAt) / (ac.slaDueAt - ac.sentAt);
   return REMINDER_THRESHOLDS.filter((t) => elapsed >= t).length;
 }

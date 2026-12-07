@@ -143,6 +143,23 @@ export const story: StoryStep[] = [
 
   // Sahab's seeded AC-1036 (8 h SLA, sent 420 min before T0) reaches 90% at +12 min.
   tickAt(12 * MIN),
+  // Sahab says the port-in fault isn't theirs. The case goes back to review, its reminders stop,
+  // and the reviewer sends it again as a new case (AC-1040).
+  at(13 * MIN, {
+    type: "returnCase",
+    aggregatorCaseId: "AC-1036",
+    by: "sahab-ops",
+    reason:
+      "The previous operator rejected the port with PR-17. Our lookup sent the right ID.",
+  }),
+  at(13 * MIN + 1 * SEC, {
+    type: "returnCase",
+    aggregatorCaseId: "AC-1036",
+    by: "sahab-ops",
+    reason: "Again.",
+  }), // already returned: no change
+  tickAt(14 * MIN),
+  at(15 * MIN, { type: "approve", caseId: "CR-24790" }),
 
   // Nova's case reaches 50% of its 4 h SLA with the agent still off.
   tickAt(NOVA_SENT + 2 * HOUR),

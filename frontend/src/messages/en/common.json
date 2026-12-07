@@ -45,7 +45,8 @@
     "new": "New",
     "acknowledged": "Acknowledged",
     "fixing": "Fixing",
-    "fixed": "Fixed"
+    "fixed": "Fixed",
+    "returned": "Returned to Soob"
   },
   "sla": {
     "left": "{time} left",

@@ -31,6 +31,7 @@ const statusTone: Record<AggregatorCaseStatus, Tone> = {
   acknowledged: "agg",
   fixing: "agg",
   fixed: "success",
+  returned: "warning",
 };
 
 /** Who is fixing it and how long they have left. Before approval: nothing has left Soob. */

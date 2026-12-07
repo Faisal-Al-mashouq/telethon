@@ -551,3 +551,85 @@ def test_a_token_is_compared_with_every_configured_token(
     assert client.get("/api/aggregator/cases", headers=bearer(NOVA)).status_code == 200
     # nova's token is configured first, yet rawabi's is still compared: the time doesn't say which.
     assert sorted(compared) == sorted([NOVA.encode(), RAWABI.encode()])
+
+
+# ---------------------------------------------------------------- return_case
+
+
+def test_an_aggregator_returns_a_case_that_isnt_theirs_with_a_reason(
+    client: TestClient, store: DemoStore, nova_case: str
+) -> None:
+    before = store.snapshot()
+    reason = "These profiles were released at 09:35 on our side."
+    response = client.post(
+        f"/api/aggregator/cases/{nova_case}/return", headers=bearer(NOVA), json={"reason": reason}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "returned"
+    after = store.snapshot()
+    ac = after.aggregator_cases[nova_case]
+    assert ac.status == "returned"
+    assert ac.thread[-1].kind == "returned"
+    assert ac.thread[-1].body.en == reason
+    covered = [c for c in before.cases.values() if c.aggregator_case_id == nova_case]
+    assert len(covered) == 2
+    for c in covered:
+        back = after.cases[c.id]
+        assert back.stage == "review"
+        assert back.aggregator_case_id is None
+        assert back.actions[-1].kind == "returned"
+        assert back.actions[-1].note == reason
+    # Nobody is told anything new.
+    assert after.notifications == before.notifications
+
+
+@pytest.mark.parametrize("body", [{}, {"reason": ""}, {"reason": "   "}, {"reason": "x" * 2001}])
+def test_a_return_needs_a_reason(client: TestClient, nova_case: str, body: dict[str, Any]) -> None:
+    response = client.post(
+        f"/api/aggregator/cases/{nova_case}/return", headers=bearer(NOVA), json=body
+    )
+    assert response.status_code == 422
+
+
+def test_a_returned_case_cant_be_returned_fixed_or_moved_again(
+    client: TestClient, store: DemoStore, nova_case: str
+) -> None:
+    url = f"/api/aggregator/cases/{nova_case}"
+    client.post(f"{url}/return", headers=bearer(NOVA), json={"reason": "Not ours."})
+    before = store.snapshot()
+
+    again = client.post(f"{url}/return", headers=bearer(NOVA), json={"reason": "Still not ours."})
+    fix = client.post(f"{url}/fix", headers=bearer(NOVA), json={"note": "Fixed."})
+    moved = client.post(f"{url}/status", headers=bearer(NOVA), json={"status": "fixing"})
+
+    for response in (again, fix, moved):
+        assert response.status_code == 409
+        assert response.json() == {"detail": f"Case {nova_case} was returned to Soob"}
+    assert store.snapshot() is before
+
+
+def test_an_aggregator_cant_return_another_aggregators_case(
+    client: TestClient, store: DemoStore, nova_case: str
+) -> None:
+    before = store.snapshot()
+    response = client.post(
+        f"/api/aggregator/cases/{nova_case}/return",
+        headers=bearer(RAWABI),
+        json={"reason": "Not ours."},
+    )
+    assert response.status_code == 404
+    assert store.snapshot() is before
+
+
+def test_a_returned_case_lists_with_the_closed_ones(client: TestClient, nova_case: str) -> None:
+    client.post(
+        f"/api/aggregator/cases/{nova_case}/return", headers=bearer(NOVA), json={"reason": "No."}
+    )
+    listed = client.get("/api/aggregator/cases", headers=bearer(NOVA)).json()
+    statuses = [c["status"] for c in listed] if isinstance(listed, list) else None
+    assert statuses is not None
+    assert statuses[-1] in ("fixed", "returned")
+    assert statuses.index("returned") >= len(
+        [s for s in statuses if s not in ("fixed", "returned")]
+    )

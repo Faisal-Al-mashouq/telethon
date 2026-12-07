@@ -141,6 +141,13 @@ class PostFixCommand(CamelModel):
     note: Note
 
 
+class ReturnCaseCommand(CamelModel):
+    type: Literal["returnCase"] = "returnCase"
+    aggregator_case_id: str
+    by: Annotated[str, AfterValidator(_aggregator_ops)]
+    reason: NonBlankText
+
+
 class SetAgentAutoCommand(CamelModel):
     type: Literal["setAgentAuto"] = "setAgentAuto"
     on: bool
@@ -179,6 +186,7 @@ Command = Annotated[
     | RevealCommand
     | MarkFixedCommand
     | PostFixCommand
+    | ReturnCaseCommand
     | SetAgentAutoCommand
     | ChatAppendCommand
     | ChatStepCommand
@@ -230,6 +238,10 @@ def run_command(data: DemoData, cmd: Command, now: int) -> DemoData:
             return engine.mark_fixed(data, cmd.case_id, me, now)
         case PostFixCommand():
             return engine.post_fix(data, cmd.aggregator_case_id, by=cmd.by, note=cmd.note, now=now)
+        case ReturnCaseCommand():
+            return engine.return_case(
+                data, cmd.aggregator_case_id, by=cmd.by, reason=cmd.reason, now=now
+            )
         case SetAgentAutoCommand():
             if data.agent_auto == cmd.on:
                 return data
@@ -261,7 +273,9 @@ def unknown_reference(data: DemoData, cmd: Command) -> str | None:
             | MarkFixedCommand()
         ) if cmd.case_id not in data.cases:
             return f"Unknown case {cmd.case_id}"
-        case PostFixCommand() if cmd.aggregator_case_id not in data.aggregator_cases:
+        case PostFixCommand() | ReturnCaseCommand() if (
+            cmd.aggregator_case_id not in data.aggregator_cases
+        ):
             return f"Unknown aggregator case {cmd.aggregator_case_id}"
         case EscalateCommand() if cmd.order_id not in data.orders:
             return f"Unknown order {cmd.order_id}"
@@ -318,7 +332,9 @@ def why_unchanged(data: DemoData, cmd: Command, now: int) -> str | None:
             if stage != "with_owner":
                 return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not with its owner"
             return f"Case {c.id} is with an aggregator, which posts its own fix"
-        case PostFixCommand():
+        case PostFixCommand() | ReturnCaseCommand():
+            if data.aggregator_cases[cmd.aggregator_case_id].status == "returned":
+                return f"Aggregator case {cmd.aggregator_case_id} was returned to Soob"
             return f"Aggregator case {cmd.aggregator_case_id} is already fixed"
         case ReassignCommand():
             return f"Case {cmd.case_id} could not be reassigned"

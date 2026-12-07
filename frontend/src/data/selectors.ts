@@ -224,6 +224,11 @@ export function customerStatus(c: Case, now: number): TrackerStatus {
   return "diagnosing";
 }
 
+/** Nothing more happens on it: the aggregator fixed it, or returned it to Soob. */
+export function aggregatorCaseClosed(ac: AggregatorCase): boolean {
+  return ac.status === "fixed" || ac.status === "returned";
+}
+
 export function aggregatorCaseList(
   d: DemoData,
   aggregatorId: string,
@@ -231,11 +236,9 @@ export function aggregatorCaseList(
   return Object.values(d.aggregatorCases)
     .filter((a) => a.aggregatorId === aggregatorId)
     .sort((a, b) => {
-      if ((a.status === "fixed") !== (b.status === "fixed"))
-        return a.status === "fixed" ? 1 : -1;
-      return a.status === "fixed"
-        ? b.sentAt - a.sentAt
-        : a.slaDueAt - b.slaDueAt;
+      const [aClosed, bClosed] = [a, b].map(aggregatorCaseClosed);
+      if (aClosed !== bClosed) return aClosed ? 1 : -1;
+      return aClosed ? b.sentAt - a.sentAt : a.slaDueAt - b.slaDueAt;
     });
 }
 
@@ -255,7 +258,9 @@ export function scorecard(d: DemoData, now: number) {
     const live = Object.values(d.aggregatorCases).filter(
       (a) => a.aggregatorId === id,
     );
-    const fixed = live.filter((a) => a.stoppedAt !== undefined);
+    const fixed = live.filter(
+      (a) => a.status === "fixed" && a.stoppedAt !== undefined,
+    );
     const fixMinutes = fixed.reduce(
       (t, a) => t + (a.stoppedAt! - a.sentAt) / 60_000,
       0,
@@ -266,7 +271,7 @@ export function scorecard(d: DemoData, now: number) {
     const closedCases = history.closedCases + fixed.length;
     return {
       aggregatorId: id,
-      openCases: live.filter((a) => a.status !== "fixed").length,
+      openCases: live.filter((a) => !aggregatorCaseClosed(a)).length,
       avgFixMinutes: (history.totalFixMinutes + fixMinutes) / closedCases,
       slaBreaches: history.slaBreaches + breaches,
       repeatIssues: history.repeatIssues,

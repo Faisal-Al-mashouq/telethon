@@ -136,7 +136,9 @@ export type HumanActionKind =
   | "rejected"
   | "reassigned"
   | "revealed"
-  | "fix_posted";
+  | "fix_posted"
+  /** The aggregator said the fault isn't theirs; `by` is who, `note` is their reason. */
+  | "returned";
 
 export interface HumanAction {
   kind: HumanActionKind;
@@ -175,7 +177,8 @@ export type TimelineKind =
   | "sent"
   | "acknowledged"
   | "fixed"
-  | "notified";
+  | "notified"
+  | "returned";
 
 export interface TimelineEvent {
   kind: TimelineKind;
@@ -197,13 +200,19 @@ export interface Incident {
   aggregatorCaseId?: string;
 }
 
-export type AggregatorCaseStatus = "new" | "acknowledged" | "fixing" | "fixed";
+export type AggregatorCaseStatus =
+  | "new"
+  | "acknowledged"
+  | "fixing"
+  | "fixed"
+  /** The aggregator said the fault isn't theirs and gave a reason. Soob's reviewer has it again. */
+  | "returned";
 
 export interface ThreadMessage {
   id: string;
   at: number;
   from: "soob" | "aggregator" | "agent" | "system";
-  kind?: "sent" | "reminder" | "acknowledged" | "status" | "fix";
+  kind?: "sent" | "reminder" | "acknowledged" | "status" | "fix" | "returned";
   author: string;
   body: Localized;
   /** The agent's own confidence, 0..1, on a judgment it reports (confirming the fault, the fix). */

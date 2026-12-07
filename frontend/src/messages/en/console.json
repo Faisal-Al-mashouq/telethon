@@ -80,7 +80,9 @@
     },
     "metricSummary": "{label}. Peak {peak}. Spike began {time} ago.",
     "peak": "Peak {peak}",
-    "ms": "{value} ms"
+    "ms": "{value} ms",
+    "colSpan": "Span",
+    "colDuration": "Duration"
   },
   "actions": {
     "heading": "Decision",
@@ -118,7 +120,10 @@
     "preview": "What customers will read",
     "previewNote": "Sent in each customer's own language once you approve.",
     "markFixed": "Mark fixed and tell customers",
-    "coveredBy": "Covered by the approval of {incident}"
+    "coveredBy": "Covered by the approval of {incident}",
+    "previewNow": "Now",
+    "previewFixed": "When it's fixed",
+    "descriptionRequired": "Describe the fault, so the owner knows what to fix."
   },
   "kind": {
     "approved": "Approved",

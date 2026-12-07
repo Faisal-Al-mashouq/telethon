@@ -46,14 +46,19 @@ export function EvidencePack({ pack }: { pack: EvidencePackData }) {
             <h3 className="text-sm font-semibold text-fg-muted">
               {t("pack.diagnosis")}
             </h3>
+            {pack.editedBy && (
+              <span className="text-xs text-fg-muted">
+                {t("pack.original")}
+              </span>
+            )}
             <AiTag confidence={verdict.confidence} />
             <ConfidenceMeter value={verdict.confidence} />
           </div>
           <div className="space-y-1.5">
-            <p className="text-lg font-semibold text-balance">
+            <p className="text-lg font-semibold text-balance wrap-anywhere">
               {l(verdict.title)}
             </p>
-            <p className="max-w-3xl text-base text-fg-muted">
+            <p className="max-w-3xl text-base wrap-anywhere text-fg-muted">
               {l(verdict.description)}
             </p>
           </div>

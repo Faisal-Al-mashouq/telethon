@@ -92,6 +92,26 @@ describe("CustomerSummary", () => {
     );
   });
 
+  it("masks the customer's own name in their words", () => {
+    const { data } = useDemo.getState();
+    const c = data.cases["CR-24811"];
+    const name = data.customers[c.customerId].name.en;
+    useDemo.setState({
+      data: {
+        ...data,
+        cases: {
+          ...data.cases,
+          "CR-24811": {
+            ...c,
+            statement: { text: `Hello, this is ${name}.`, locale: "en" },
+          },
+        },
+      },
+    });
+    renderCase("CR-24811");
+    expect(screen.getByRole("blockquote")).not.toHaveTextContent(name);
+  });
+
   it("says so when no statement was captured", () => {
     const { data } = useDemo.getState();
     const c = data.cases["CR-24811"];

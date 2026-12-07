@@ -29,10 +29,11 @@ export function AppProviders({
       <PresenterBar />
       <Toaster
         dir={dir}
-        // Top centre: at the bottom corners toasts covered the decision rail and incident
-        // timeline exactly when the demo wants eyes there.
-        position="top-center"
-        offset={{ top: "calc(var(--staff-header-h) + 8px)" }}
+        // Bottom centre, above the presenter bar. The bottom corners covered the decision rail
+        // and the timeline; the top covered the case header and the incident grouping beat.
+        // The decision itself is confirmed in the rail, so the toast is only an echo.
+        position="bottom-center"
+        offset={{ bottom: "calc(var(--presenter-h) + 16px)" }}
         duration={3000}
         toastOptions={{ className: "font-sans" }}
       />

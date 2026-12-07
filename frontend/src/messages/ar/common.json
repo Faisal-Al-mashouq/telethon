@@ -47,7 +47,7 @@
   "sla": {
     "left": "متبقٍّ {time}",
     "overdue": "متأخرة {time}",
-    "stopped": "توقّف عند {time}",
+    "stopped": "توقّف بعد {time}",
     "breached": "تجاوزت المهلة",
     "critical": "أقل من 30 د",
     "warning": "أقل من ساعتين",

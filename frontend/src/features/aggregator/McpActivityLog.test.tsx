@@ -115,4 +115,12 @@ describe("McpActivityLog", () => {
     expect(screen.getByText("Live")).toBeInTheDocument();
     expect(container.querySelector(".animate-ping")).toBeNull();
   });
+
+  it("shows a cut-off summary in full on hover", () => {
+    renderIn("en", <McpActivityLog activity={activity} />);
+    expect(screen.getByText("Agent read case AC-1040")).toHaveAttribute(
+      "title",
+      "Agent read case AC-1040",
+    );
+  });
 });

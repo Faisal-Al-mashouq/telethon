@@ -63,7 +63,8 @@
     "traceId": "Trace",
     "trace": "Failing request",
     "logs": "Log lines from your side",
-    "metric": "Impact"
+    "metric": "Impact",
+    "original": "L1's original confidence"
   },
   "thread": {
     "heading": "Case thread",

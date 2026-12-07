@@ -108,6 +108,19 @@ describe("AffectedCustomers", () => {
     ).toMatchObject({ kind: "revealed", by: "layla" });
   });
 
+  it("has one landmark for the list, and names each reveal for what it shows", () => {
+    renderIn("en", <Live id="INC-0409" />);
+    expect(
+      screen.getAllByRole("region", { name: "Affected customers" }),
+    ).toHaveLength(1);
+    const rows = screen.getAllByRole("row");
+    expect(
+      within(rows[1]).getAllByRole("button", {
+        name: "Reveal name and phone (logged)",
+      }),
+    ).toHaveLength(1);
+  });
+
   it("names languages in Arabic", () => {
     const { d, incident } = novaInReview(4);
     renderIn("ar", <AffectedCustomers data={d} incident={incident} now={T0} />);

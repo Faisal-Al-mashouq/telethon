@@ -52,7 +52,7 @@ export function VerdictCard({ kase }: { kase: Case }) {
         )}
       </div>
 
-      <p className="mt-3 text-lg font-semibold text-balance text-fg">
+      <p className="mt-3 text-lg font-semibold text-balance wrap-anywhere text-fg">
         {l(verdict.title)}
       </p>
 
@@ -94,7 +94,7 @@ export function VerdictCard({ kase }: { kase: Case }) {
         </Callout>
       )}
 
-      <p className="mt-4 max-w-[68ch] text-base text-pretty text-fg-muted">
+      <p className="mt-4 max-w-[68ch] text-base text-pretty wrap-anywhere text-fg-muted">
         {l(verdict.description)}
       </p>
     </section>

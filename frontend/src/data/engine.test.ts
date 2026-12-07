@@ -310,6 +310,43 @@ describe("aggregator bridge", () => {
     ]);
   });
 
+  it("keeps naming the approver when the first reporter joins late and leads the incident", () => {
+    const seeded = createInitialData(T0);
+    let d = triggerScenario(seeded, 5, T0);
+    const reporter = Object.values(d.cases).find((c) => !seeded.cases[c.id])!;
+    d = spawnCustomers(d, 20, 5, T0 + SEC);
+    const incident = Object.values(d.incidents).find(
+      (i) => i.scenarioId === 5,
+    )!;
+    expect(incident.caseIds).not.toContain(reporter.id);
+    d = approve(d, incident.caseIds[0], "layla", T0 + 2 * SEC);
+    d = tick(d, T0 + 30 * SEC);
+    expect(d.incidents[incident.id].caseIds[0]).toBe(reporter.id);
+    const before = new Set(Object.keys(d.cases));
+    d = spawnCustomers(d, 1, 5, T0 + 31 * SEC);
+    const late = Object.values(d.cases).find((c) => !before.has(c.id))!;
+    expect(late.stage).toBe("with_owner");
+    expect(late.actions).toEqual([
+      expect.objectContaining({ kind: "covered", by: "layla" }),
+    ]);
+  });
+
+  it("carries who edited the verdict to cases that join afterwards", () => {
+    const { d: start, chatCaseId, now } = storyAtReview();
+    let d = editVerdict(
+      start,
+      chatCaseId,
+      { description: "Nova SM-DP+ queue stuck" },
+      "majed",
+      now,
+    );
+    const before = new Set(Object.keys(d.cases));
+    d = spawnCustomers(d, 1, 5, now + SEC);
+    const late = Object.values(d.cases).find((c) => !before.has(c.id))!;
+    expect(late.incidentId).toBe(d.cases[chatCaseId].incidentId);
+    expect(late.verdictEditedBy).toBe("majed");
+  });
+
   it("records L0's order-match confidence on every incident's first report", () => {
     const seeded = createInitialData(T0);
     const { d } = approvedStory();

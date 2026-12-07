@@ -315,6 +315,7 @@ function group(d: DemoData, c: Case, now: number) {
   for (const m of members) {
     m.incidentId = incident.id;
     m.verdict = clone(members[0].verdict);
+    m.verdictEditedBy = members[0].verdictEditedBy;
   }
   d.incidents[incident.id] = incident;
 }
@@ -323,6 +324,7 @@ function joinIncident(d: DemoData, incident: Incident, c: Case, now: number) {
   const lead = d.cases[incident.caseIds[0]];
   c.incidentId = incident.id;
   c.verdict = clone(lead.verdict);
+  c.verdictEditedBy = lead.verdictEditedBy;
   // Keep the first customer to report at the front, even if L1 finished them last.
   incident.caseIds.push(c.id);
   incident.caseIds.sort((a, b) => d.cases[a].openedAt - d.cases[b].openedAt);
@@ -334,17 +336,17 @@ function joinIncident(d: DemoData, incident: Incident, c: Case, now: number) {
     grouped.at = now;
   }
   // Joining an incident that a human already approved: that approval covers this case, and the
-  // case records whose approval it was so the activity never reads "no human actions".
-  if (lead.stage === "with_owner") {
-    const approval = lead.actions.findLast((a) => a.kind === "approved");
+  // case records whose approval it was. The incident's timeline holds the approval, because the
+  // lead can be a late first reporter that was itself only covered. No approval, nothing is sent.
+  const approval = incident.timeline.findLast((e) => e.kind === "approved");
+  if (approval && lead.stage === "with_owner") {
     c.stage = "with_owner";
-    if (approval)
-      c.actions.push({
-        kind: "covered",
-        by: approval.by,
-        at: now,
-        note: incident.id,
-      });
+    c.actions.push({
+      kind: "covered",
+      by: approval.by,
+      at: now,
+      note: incident.id,
+    });
     c.aggregatorCaseId = lead.aggregatorCaseId;
     notify(d, c, "ack", now);
     if (lead.aggregatorCaseId)

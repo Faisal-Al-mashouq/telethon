@@ -22,4 +22,10 @@ describe("TraceWaterfall", () => {
     renderIn("ar", <TraceWaterfall spans={scenarios[1].evidence.trace} />);
     expect(screen.getByRole("list")).toHaveAttribute("dir", "ltr");
   });
+
+  it("labels the column headers in the reader's language", () => {
+    renderIn("ar", <TraceWaterfall spans={scenarios[5].evidence.trace} />);
+    expect(screen.getByText("المرحلة")).toBeInTheDocument();
+    expect(screen.getByText("المدة")).toBeInTheDocument();
+  });
 });

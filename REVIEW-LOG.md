@@ -104,3 +104,82 @@ and MCP lists show 50 rows then "Show more".
 - "Approving a 0% verdict should need extra friction": the low-confidence banner already warns,
   an unknown owner blocks approval outright, and a named person still approves. Another
   confirmation would slow the common case without adding a decision.
+
+## Round 2
+
+Two fresh reviewers worked from the same brief and a new capture set (37 screens, EN and AR):
+one design and accessibility review, one break-it review of the six guarantees and the data
+paths.
+
+### Must-pass checks (design reviewer, before fixes)
+
+| # | Check | Result | Notes |
+|---|---|---|---|
+| 1 | No RTL breaks | PASS with caveats | Arabic text inside English pages fell back to Arial instead of IBM Plex Sans Arabic (fixed) |
+| 2 | WCAG AA contrast | PASS with caveats | Text-field border at the 3:1 edge (darkened) |
+| 3 | Keyboard-operable console | FAIL | After Approve, Reject or Mark fixed the pressed button unmounted and focus fell to `body` (fixed) |
+| 4 | No order IDs to customers | PASS | |
+| 5 | Every AI output shows confidence | PASS | |
+| 6 | Nothing leaves without approval | PASS | UI gate holds |
+
+### Must-pass checks (break reviewer, before fixes)
+
+| # | Check | Result | Notes |
+|---|---|---|---|
+| 1 | No RTL breaks | PASS | Limited to the overflow cases it tried |
+| 2 | WCAG AA contrast | Not checked | Covered by the design reviewer |
+| 3 | Keyboard-operable console | PASS | From the code |
+| 4 | No order IDs to customers | PASS | |
+| 5 | Every AI output shows confidence | PASS with caveat | The portal didn't mark an edited verdict's confidence as L1's original (fixed) |
+| 6 | Nothing leaves without approval | FAIL | See the P0s below |
+
+### Fixed (P0)
+
+| Finding | Fix |
+|---|---|
+| When the first reporter joined late and became the incident's lead case, the cases grouped with it had no approver to credit. | The approver is read from the incident's timeline (the last `approved` event), not from the lead case. Test in `engine.test.ts`. |
+| After a human routed a case away from L1's owner, the "fixed" message still came from the scenario and named the original owner. | `customerFixed` uses the scenario copy only when the routing matches L1's finding. Otherwise it sends a neutral "the problem is fixed" in the customer's language. The rail previews both messages, "Now" and "When it's fixed". Tests in `customerMessages.test.ts` and `ActionRail.test.tsx`. |
+
+### Fixed (P1)
+
+| Finding | Fix |
+|---|---|
+| Focus lost after a decision | Focus moves to the outcome heading in the rail ("Approved and sent", "Verdict rejected", "Fixed…") when the stage changes and focus was in the rail or on `body` |
+| Arabic in English pages rendered in Arial | `:lang(ar)` sets the Arabic font stack on the element itself, and the Latin Plex drops its Arial fallback metrics, which carried Arabic glyphs. Checked in the browser via computed fonts. |
+| Chat had no `main` landmark, and status widgets were read twice by the live log | The conversation and composer sit in `<main>`; widgets under a bubble are `aria-live="off"` |
+| `verdictEditedBy` wasn't copied to cases that joined later, so the scorecard counted them as unedited L1 calls | Copied on group and join. Test in `engine.test.ts`. |
+| A long unbroken verdict or evidence description pushed the page wide | `wrap-anywhere` on titles and descriptions |
+| Masking missed numbers split by dots or brackets, Arabic-Indic and Persian digits, and the customer's own name in their words | All three masked. Name masking matches whole words only, so "Ali" isn't masked for "Al Hana". Tests in `mask.test.ts` and `CustomerSummary.test.tsx`. |
+
+### Fixed (P2)
+
+- The armed Approve has its own ring and an inverted key hint.
+- Text fields show a focus border instead of a faint shadow.
+- Saving an unchanged edit closes it without logging an edit; an empty description shows an error.
+- The portal labels an edited verdict's confidence as "L1's original confidence".
+- Long update bubbles wrap in chat.
+- The affected-customers scroller no longer repeats the section's landmark. Each row's reveal says "Reveal name and phone (logged)".
+- The text-field border was darkened to `oklch(0.62 …)`.
+- The SLA timer reads "Stopped after 18m" instead of "Stopped at 18m", which looked like a clock time. Four tests were updated: an intended copy change.
+- The case ID in the queue is 12px, not 11px.
+- The trace column headers are translated ("Span"/"Duration").
+- The external-link icon is no longer mirrored in Arabic.
+- MCP log summaries show in full on hover.
+- Toasts moved to the bottom centre, above the presenter bar. The top covered the case header and the grouping beat.
+
+### Not changed
+
+- **"A rejected incident tells customers nothing."** By design. Rejecting means a person keeps
+  investigating, so "Finding the cause" stays true, and nothing goes out without approved copy.
+- **Evidence after a reroute still shows the scenario's trace.** This is a known gap. The real L1
+  re-runs the investigation; the mock doesn't.
+- **Two tabs can both run the mock agents and race.** This is a known gap; the demo uses one tab.
+- **Any L2 can approve after a case is reassigned.** This is intended. Reassigning moves the
+  work, not the authority.
+- **The incident can grow while Approve is armed.** The second press must come within 4 s, and
+  the preview shows the current customer count.
+- **Turning the agent's auto mode on and off isn't logged.** It's a presenter control, not a
+  case action. Known gap.
+- **Other items moved to Phase 4 polish or known gaps:** error states drop the shell chrome;
+  incidents table width at 1280 px; MCP endpoint truncation (it already has a title and a copy
+  button); avatar initials in Latin in Arabic; presenter pill visible in chat.

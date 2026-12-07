@@ -51,7 +51,7 @@ describe("OwnerStatus", () => {
       "en",
       <OwnerStatus data={d} incident={incident} now={T0 + 60 * MIN} />,
     );
-    expect(screen.getByText("Stopped at 18m")).toBeInTheDocument();
+    expect(screen.getByText("Stopped after 18m")).toBeInTheDocument();
     expect(screen.getByText("Fixed")).toBeInTheDocument();
   });
 

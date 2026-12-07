@@ -51,6 +51,13 @@ describe("ChatScreen", () => {
     expect(log()).toHaveTextContent("Tell me what's wrong in your own words");
   });
 
+  it("puts the conversation and the composer in the main landmark", () => {
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+    const main = screen.getByRole("main");
+    expect(main).toContainElement(log());
+    expect(main).toContainElement(screen.getByRole("textbox"));
+  });
+
   it("walks from the problem to a case the customer can follow", async () => {
     renderIn("en", <ChatScreen replyDelayMs={0} />);
     await describeProblem(

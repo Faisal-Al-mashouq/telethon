@@ -96,7 +96,12 @@ export function CustomerSummary({
             dir={dirOf(kase.statement.locale)}
             className="mt-1.5 border-s-2 border-line-strong ps-3 text-md text-pretty break-words text-fg"
           >
-            {by ? kase.statement.text : maskFreeText(kase.statement.text)}
+            {by
+              ? kase.statement.text
+              : maskFreeText(kase.statement.text, [
+                  customer.name.en,
+                  customer.name.ar,
+                ])}
           </blockquote>
         ) : (
           <p className="mt-1.5 text-sm text-fg-subtle">

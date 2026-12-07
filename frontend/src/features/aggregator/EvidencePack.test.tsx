@@ -74,4 +74,20 @@ describe("EvidencePack", () => {
       screen.getByRole("region", { name: "حزمة الأدلة" }),
     ).toHaveTextContent("ليلى القحطاني");
   });
+
+  it("labels the confidence as L1's original once a person edited the verdict", () => {
+    renderIn("en", <EvidencePack pack={packFor(3)} />);
+    const pack = screen.getByRole("region", { name: "Evidence pack" });
+    expect(
+      within(pack).getByText("L1's original confidence"),
+    ).toBeInTheDocument();
+  });
+
+  it("wraps a long unbroken description instead of scrolling the page", () => {
+    const pack = packFor(5);
+    const url = "https://example.com/" + "a".repeat(200);
+    pack.verdict = { ...pack.verdict, description: { en: url, ar: url } };
+    renderIn("en", <EvidencePack pack={pack} />);
+    expect(screen.getByText(url)).toHaveClass("wrap-anywhere");
+  });
 });

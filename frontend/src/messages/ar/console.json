@@ -84,7 +84,9 @@
     },
     "metricSummary": "{label}. الذروة {peak}. بدأ الارتفاع قبل {time}.",
     "peak": "الذروة {peak}",
-    "ms": "{value} م.ث"
+    "ms": "{value} م.ث",
+    "colSpan": "المرحلة",
+    "colDuration": "المدة"
   },
   "actions": {
     "heading": "القرار",
@@ -122,7 +124,10 @@
     "preview": "ما سيقرؤه العملاء",
     "previewNote": "يُرسل بلغة كل عميل بعد اعتمادك.",
     "markFixed": "تأكيد الإصلاح وإبلاغ العملاء",
-    "coveredBy": "مشمولة باعتماد ⁦{incident}⁩"
+    "coveredBy": "مشمولة باعتماد ⁦{incident}⁩",
+    "previewNow": "الآن",
+    "previewFixed": "عند الإصلاح",
+    "descriptionRequired": "صف العطل ليعرف المسؤول ما يجب إصلاحه."
   },
   "kind": {
     "approved": "اعتمد",

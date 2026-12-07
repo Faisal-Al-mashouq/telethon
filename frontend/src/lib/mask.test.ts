@@ -46,6 +46,24 @@ describe("maskFreeText", () => {
     expect(maskFreeText("رقمي ٠٥٥٢١٤٧٧٣١")).not.toMatch(/٠٥٥٢١٤٧/);
   });
 
+  it("masks numbers split by dots or brackets, and Persian digits", () => {
+    const out = maskFreeText(
+      "call 055.214.7731 or (055) 214 7731, or ۰۵۵۲۱۴۷۷۳۱",
+    );
+    expect(out).not.toMatch(/214|۰۵۵۲۱۴/);
+    expect(out).toMatch(/•+31/);
+  });
+
+  it("masks the customer's own name where they say it", () => {
+    const out = maskFreeText("Hi, my name is Hana Yousef. اسمي هناء يوسف", [
+      "Hana Yousef",
+      "هناء يوسف",
+    ]);
+    expect(out).not.toMatch(/Hana|Yousef|هناء|يوسف/);
+    expect(out).toMatch(/H••• Y•••/);
+    expect(maskFreeText("Ali paid", ["Al Hana"])).toBe("Ali paid");
+  });
+
   it("leaves prices, plan sizes and short references alone", () => {
     const text = "I paid 115 riyals for the 10 GB plan, order ORD-77812.";
     expect(maskFreeText(text)).toBe(text);

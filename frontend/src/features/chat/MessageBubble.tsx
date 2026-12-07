@@ -41,7 +41,12 @@ function Row({
     >
       <span className="sr-only">{label}: </span>
       {children}
-      {below && <div className="w-full">{below}</div>}
+      {/* Widgets sit inside the live log but aren't news: their controls shouldn't be read out. */}
+      {below && (
+        <div aria-live="off" className="w-full">
+          {below}
+        </div>
+      )}
     </div>
   );
 }
@@ -134,7 +139,7 @@ export function UpdateBubble({ update }: { update: CustomerNotification }) {
       <div
         className={cn(
           bubble.l0,
-          "border-accent-line bg-accent-soft",
+          "max-w-full min-w-0 border-accent-line bg-accent-soft",
           update.kind === "fixed" && "border-success-line bg-success-soft",
         )}
       >

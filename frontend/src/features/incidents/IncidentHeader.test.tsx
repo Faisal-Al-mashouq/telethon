@@ -47,7 +47,7 @@ describe("IncidentHeader", () => {
     );
     expect(screen.getByText("22 customers")).toBeInTheDocument();
     expect(screen.getByText("Owner fix due")).toBeInTheDocument();
-    expect(screen.getByText("Stopped at 18m")).toBeInTheDocument();
+    expect(screen.getByText("Stopped after 18m")).toBeInTheDocument();
     expect(screen.queryByText("Review due")).not.toBeInTheDocument();
   });
 });

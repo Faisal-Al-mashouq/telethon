@@ -119,7 +119,10 @@ export function McpActivityLog({ activity }: { activity: McpActivity[] }) {
                   >
                     {a.tool}
                   </code>
-                  <span className="min-w-0 truncate text-fg-muted">
+                  <span
+                    title={l(a.summary)}
+                    className="min-w-0 truncate text-fg-muted"
+                  >
                     {l(a.summary)}
                   </span>
                   {a.aggregatorCaseId ? (

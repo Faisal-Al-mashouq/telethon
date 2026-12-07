@@ -58,4 +58,12 @@ describe("VerdictCard", () => {
     );
     expect(screen.getByText("L1's original confidence")).toBeInTheDocument();
   });
+
+  it("wraps a long unbroken explanation instead of scrolling the page", () => {
+    const c = structuredClone(d.cases["CR-24818"]);
+    const url = "https://example.com/" + "a".repeat(200);
+    c.verdict.description = { en: url, ar: url };
+    renderIn("en", <VerdictCard kase={c} />);
+    expect(screen.getByText(url)).toHaveClass("wrap-anywhere");
+  });
 });

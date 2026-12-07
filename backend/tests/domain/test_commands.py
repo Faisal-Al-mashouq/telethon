@@ -13,6 +13,7 @@ from app.domain.commands import (
     RevealCommand,
     SetAgentAutoCommand,
     run_command,
+    unknown_reference,
 )
 from app.domain.types import DemoData, Localized, dump
 from tests.story import RECORD_KEYS, Json, expected_states, first_difference, load_story
@@ -214,3 +215,55 @@ def test_keeps_the_reject_reason_as_written() -> None:
 
     assert isinstance(cmd, RejectCommand)
     assert cmd.reason == " Dup "
+
+
+@pytest.mark.parametrize(
+    ("raw", "detail"),
+    [
+        ({"type": "approve", "caseId": "CR-missing"}, "Unknown case CR-missing"),
+        ({"type": "edit", "caseId": "CR-missing", "patch": {}}, "Unknown case CR-missing"),
+        ({"type": "reject", "caseId": "CR-missing", "reason": "x"}, "Unknown case CR-missing"),
+        (
+            {"type": "reassign", "caseId": "CR-missing", "assignee": "majed"},
+            "Unknown case CR-missing",
+        ),
+        ({"type": "reveal", "caseId": "CR-missing"}, "Unknown case CR-missing"),
+        ({"type": "markFixed", "caseId": "CR-missing"}, "Unknown case CR-missing"),
+        (
+            {"type": "postFix", "aggregatorCaseId": "AC-missing", "by": "nova-ops", "note": "x"},
+            "Unknown aggregator case AC-missing",
+        ),
+        (
+            {
+                "type": "escalate",
+                "orderId": "ORD-missing",
+                "text": "x",
+                "locale": "en",
+                "channel": "chat",
+            },
+            "Unknown order ORD-missing",
+        ),
+    ],
+)
+def test_names_an_id_the_demo_does_not_have(raw: Json, detail: str) -> None:
+    assert unknown_reference(base(), CommandAdapter.validate_python(raw)) == detail
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        {"type": "approve", "caseId": "CR-24811"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "sahab-ops", "note": "x"},
+        {
+            "type": "escalate",
+            "orderId": "ORD-77812",
+            "text": "x",
+            "locale": "en",
+            "channel": "chat",
+        },
+        {"type": "trigger", "scenarioId": 1},
+        {"type": "reset"},
+    ],
+)
+def test_finds_nothing_unknown_in_a_command_whose_ids_exist(raw: Json) -> None:
+    assert unknown_reference(base(), CommandAdapter.validate_python(raw)) is None

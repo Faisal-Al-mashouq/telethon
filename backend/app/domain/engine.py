@@ -103,6 +103,21 @@ def case_group(d: DemoData, c: Case) -> list[Case]:
     return [d.cases[i] for i in incident.case_ids if i in d.cases]
 
 
+TrackerStatus = Literal["received", "diagnosing", "with_provider", "fixed"]
+
+
+def customer_status(c: Case, now: int) -> TrackerStatus:
+    """Where the customer's case stands, in the four plain steps their tracker shows."""
+    stage = stage_at(c, now)
+    if stage == "fixed":
+        return "fixed"
+    if stage == "with_owner":
+        return "with_provider"
+    if stage == "investigating" and now - c.opened_at < 3 * SEC:
+        return "received"
+    return "diagnosing"
+
+
 # ---------------------------------------------------------------- customer messages
 
 
@@ -607,6 +622,28 @@ def _log_mcp(
     )
 
 
+def record_mcp_call(
+    data: DemoData,
+    tool: McpTool,
+    aggregator_case_id: str | None,
+    summary: Localized,
+    now: int,
+) -> DemoData:
+    """Logs a call an aggregator's own agent made on CaseRelay's MCP tools."""
+    d = _clone(data)
+    d.mcp_log.append(
+        McpActivity(
+            id=f"mcp{_next_seq(d)}",
+            at=now,
+            direction="in",
+            tool=tool,
+            aggregator_case_id=aggregator_case_id,
+            summary=summary.model_copy(),
+        )
+    )
+    return d
+
+
 def approve(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     group = _reviewable(data, case_id, now)
     if not group:
@@ -821,6 +858,68 @@ def mark_fixed(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     return d
 
 
+_STATUS_ORDER = ("new", "acknowledged", "fixing", "fixed")
+
+
+def update_status(
+    data: DemoData,
+    aggregator_case_id: str,
+    status: Literal["acknowledged", "fixing"],
+    *,
+    by: str,
+    now: int,
+    confidence: float | None = None,
+) -> DemoData:
+    """The owner moves its case forward: acknowledged once it has the case, fixing once it has
+    confirmed the fault. A case never moves back, and a fixed case stays fixed."""
+    current = data.aggregator_cases.get(aggregator_case_id)
+    if not current or _STATUS_ORDER.index(status) <= _STATUS_ORDER.index(current.status):
+        return data
+    d = _clone(data)
+    ac = d.aggregator_cases[aggregator_case_id]
+    person = content().people.get(by)
+    is_agent = person is not None and person.kind == "agent"
+    was_new = ac.status == "new"
+    ac.status = status
+    if status == "acknowledged":
+        message = ThreadMessage(
+            id=_next_seq(d),
+            at=now,
+            from_="agent" if is_agent else "aggregator",
+            author=by,
+            kind="acknowledged",
+            confidence=confidence,
+            body=Localized(
+                en="Pulled the case and evidence pack. Checking it against our systems now.",
+                ar="سحبتُ الحالة وحزمة الأدلة، وأتحقق منها في أنظمتنا الآن.",
+            ),
+        )
+    else:
+        message = ThreadMessage(
+            id=_next_seq(d),
+            at=now,
+            from_="agent" if is_agent else "aggregator",
+            author=by,
+            kind="status",
+            confidence=confidence,
+            body=Localized(
+                en=(
+                    "Confirmed: the fault is on our side, as the evidence shows. "
+                    "Working on the fix."
+                ),
+                ar="تأكدنا: الخلل من جهتنا كما تُظهر الأدلة. نعمل على الإصلاح.",
+            ),
+        )
+    ac.thread.append(message)
+    if was_new and ac.incident_id:
+        d.incidents[ac.incident_id].timeline.append(
+            TimelineEvent(
+                kind="acknowledged", at=now, by=by, actor="agent" if is_agent else "human"
+            )
+        )
+    return d
+
+
 # ---------------------------------------------------------------- time passing
 
 
@@ -887,25 +986,7 @@ def _agent_step(d: DemoData, ac: AggregatorCase, now: int) -> DemoData:
             Localized(en="Pulled the evidence pack", ar="سحب حزمة الأدلة"),
             now,
         )
-        ac.status = "acknowledged"
-        ac.thread.append(
-            ThreadMessage(
-                id=_next_seq(d),
-                at=now,
-                from_="agent",
-                author=by,
-                kind="acknowledged",
-                body=Localized(
-                    en="Pulled the case and evidence pack. Checking it against our systems now.",
-                    ar="سحبتُ الحالة وحزمة الأدلة، وأتحقق منها في أنظمتنا الآن.",
-                ),
-            )
-        )
-        if ac.incident_id:
-            d.incidents[ac.incident_id].timeline.append(
-                TimelineEvent(kind="acknowledged", at=now, by=by, actor="agent")
-            )
-        return d
+        return update_status(d, ac.id, "acknowledged", by=by, now=now)
     if ac.status == "acknowledged":
         _log_mcp(
             d,
@@ -915,25 +996,9 @@ def _agent_step(d: DemoData, ac: AggregatorCase, now: int) -> DemoData:
             Localized(en="Status set to fixing", ar="تحديث الحالة إلى قيد الإصلاح"),
             now,
         )
-        ac.status = "fixing"
-        ac.thread.append(
-            ThreadMessage(
-                id=_next_seq(d),
-                at=now,
-                from_="agent",
-                author=by,
-                kind="status",
-                confidence=AGENT_CONFIDENCE_CONFIRM,
-                body=Localized(
-                    en=(
-                        "Confirmed: the fault is on our side, as the evidence shows. "
-                        "Working on the fix."
-                    ),
-                    ar="تأكدنا: الخلل من جهتنا كما تُظهر الأدلة. نعمل على الإصلاح.",
-                ),
-            )
+        return update_status(
+            d, ac.id, "fixing", by=by, now=now, confidence=AGENT_CONFIDENCE_CONFIRM
         )
-        return d
     return post_fix(
         d,
         ac.id,

@@ -208,3 +208,26 @@ def run_command(data: DemoData, cmd: Command, now: int) -> DemoData:
             return engine.create_initial_data(now)
         case _:
             assert_never(cmd)
+
+
+def unknown_reference(data: DemoData, cmd: Command) -> str | None:
+    """Names the case, aggregator case or order a command points at that the demo doesn't have.
+
+    The engine ignores such a command and returns the data unchanged; the API answers 404 instead.
+    """
+    match cmd:
+        case (
+            ApproveCommand()
+            | EditCommand()
+            | RejectCommand()
+            | ReassignCommand()
+            | RevealCommand()
+            | MarkFixedCommand()
+        ) if cmd.case_id not in data.cases:
+            return f"Unknown case {cmd.case_id}"
+        case PostFixCommand() if cmd.aggregator_case_id not in data.aggregator_cases:
+            return f"Unknown aggregator case {cmd.aggregator_case_id}"
+        case EscalateCommand() if cmd.order_id not in data.orders:
+            return f"Unknown order {cmd.order_id}"
+        case _:
+            return None

@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 
 from app.domain import engine
-from app.domain.types import DemoData, dump
+from app.domain.content import investigation_ms
+from app.domain.types import DemoData, Localized, dump
 from tests.story import RECORD_KEYS, expected_states, first_difference, load_story
 
 STORY = load_story()
@@ -123,3 +124,101 @@ def test_a_case_joining_an_incident_is_notified_only_once_it_is_approved() -> No
     assert [a.kind for a in late.actions] == ["covered"]
     notified = [n.case_id for n in d.notifications]
     assert sorted(notified) == sorted(d.incidents[incident_id].case_ids)
+
+
+# ------------------------------------------------------------------ calls from a real MCP agent
+
+
+def with_rawabi_incident() -> DemoData:
+    """Seed incident INC-0409 (three scenario 4 cases) approved at T0, so AC-1038 is new."""
+    return engine.approve(engine.create_initial_data(T0), "CR-24818", "layla", T0)
+
+
+def test_update_status_acknowledges_a_new_case() -> None:
+    d = with_rawabi_case()
+    after = engine.update_status(d, "AC-1038", "acknowledged", by="rawabi-ops", now=T0 + MIN)
+
+    ac = after.aggregator_cases["AC-1038"]
+    assert ac.status == "acknowledged"
+    message = ac.thread[-1]
+    assert (message.kind, message.from_, message.author, message.at) == (
+        "acknowledged",
+        "aggregator",
+        "rawabi-ops",
+        T0 + MIN,
+    )
+    assert d.aggregator_cases["AC-1038"].status == "new"
+
+
+def with_nova_case() -> tuple[DemoData, str]:
+    """One scenario 5 case approved at T0: a new case for nova, whose agent is connected."""
+    d = engine.spawn_customers(engine.create_initial_data(T0), 1, 5, T0)
+    d = engine.approve(d, next(reversed(d.cases)), "layla", T0)
+    return d, next(reversed(d.aggregator_cases))
+
+
+def test_update_status_writes_an_agent_status_message_when_an_agent_calls() -> None:
+    d, ac_id = with_nova_case()
+
+    after = engine.update_status(d, ac_id, "fixing", by="nova-agent", now=T0 + MIN, confidence=0.9)
+
+    ac = after.aggregator_cases[ac_id]
+    assert ac.status == "fixing"
+    message = ac.thread[-1]
+    assert (message.kind, message.from_, message.confidence) == ("status", "agent", 0.9)
+
+
+def test_update_status_records_the_acknowledgement_on_the_incident() -> None:
+    d = with_rawabi_incident()
+
+    after = engine.update_status(d, "AC-1038", "fixing", by="rawabi-ops", now=T0 + MIN)
+
+    events = [(e.kind, e.by, e.actor) for e in after.incidents["INC-0409"].timeline]
+    assert events[-1] == ("acknowledged", "rawabi-ops", "human")
+    assert after.aggregator_cases["AC-1038"].status == "fixing"
+
+
+def test_update_status_only_moves_a_case_forward() -> None:
+    d = with_rawabi_case()
+    fixing = engine.update_status(d, "AC-1038", "fixing", by="rawabi-ops", now=T0 + MIN)
+    fixed = engine.post_fix(fixing, "AC-1038", by="rawabi-ops", note="done", now=T0 + 2 * MIN)
+
+    assert engine.update_status(fixing, "AC-1038", "acknowledged", by="x", now=T0) is fixing
+    assert engine.update_status(fixing, "AC-1038", "fixing", by="x", now=T0) is fixing
+    assert engine.update_status(fixed, "AC-1038", "fixing", by="x", now=T0) is fixed
+    assert engine.update_status(d, "AC-404", "fixing", by="x", now=T0) is d
+
+
+def test_record_mcp_call_logs_an_incoming_call() -> None:
+    d = with_rawabi_case()
+    summary = Localized(en="Read case AC-1038", ar="قراءة الحالة AC-1038")
+
+    after = engine.record_mcp_call(d, "get_case", "AC-1038", summary, T0 + MIN)
+
+    assert d.mcp_log == []
+    [entry] = after.mcp_log
+    assert (entry.tool, entry.direction, entry.aggregator_case_id, entry.at) == (
+        "get_case",
+        "in",
+        "AC-1038",
+        T0 + MIN,
+    )
+    assert entry.summary == summary
+    assert entry.id == f"mcp{after.counters.seq}"
+
+
+def test_customer_status_follows_the_case_in_four_plain_steps() -> None:
+    d = engine.trigger_scenario(engine.create_initial_data(T0), 5, T0)
+    case = next(reversed(d.cases.values()))
+    done = T0 + investigation_ms(5)
+
+    assert engine.customer_status(case, T0 + 2 * SEC) == "received"
+    assert engine.customer_status(case, T0 + 3 * SEC) == "diagnosing"
+    assert engine.customer_status(case, done) == "diagnosing"
+    d = engine.approve(engine.tick(d, done), case.id, "layla", done)
+    case = d.cases[case.id]
+    assert engine.customer_status(case, done) == "with_provider"
+    ac_id = case.aggregator_case_id
+    assert ac_id is not None
+    d = engine.post_fix(d, ac_id, by="nova-ops", note="done", now=done + MIN)
+    assert engine.customer_status(d.cases[case.id], done + MIN) == "fixed"

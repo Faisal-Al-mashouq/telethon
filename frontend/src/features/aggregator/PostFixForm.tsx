@@ -5,6 +5,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { HumanStamp } from "@/components/domain/HumanStamp";
 import { Button } from "@/components/ui/Button";
+import { MAX_TEXT } from "@/data/commands";
 import type { AggregatorCase } from "@/data/types";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { formatDuration } from "@/lib/format";
@@ -92,6 +93,7 @@ export function PostFixForm({ ac }: { ac: AggregatorCase }) {
         <textarea
           ref={textareaRef}
           id={`${id}-note`}
+          maxLength={MAX_TEXT}
           rows={4}
           value={note}
           required

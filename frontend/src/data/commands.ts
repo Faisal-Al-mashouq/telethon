@@ -14,6 +14,9 @@ import type {
   ScenarioId,
 } from "./types";
 
+/** The longest free text the backend takes in a command (MAX_TEXT in backend/app/domain/commands.py). */
+export const MAX_TEXT = 2000;
+
 export type Command =
   | { type: "trigger"; scenarioId: ScenarioId }
   | { type: "spawn"; count: number; scenarioId: ScenarioId }

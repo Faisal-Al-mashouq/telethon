@@ -8,15 +8,23 @@ import { messages } from "./messages";
 import { translate } from "./translate";
 
 export type ApiErrorKind =
-  "network" | "forbidden" | "notFound" | "conflict" | "invalid" | "server";
+  | "network"
+  | "timeout"
+  | "forbidden"
+  | "notFound"
+  | "conflict"
+  | "full"
+  | "invalid"
+  | "server";
 
 export function apiErrorKind(err: unknown): ApiErrorKind {
   if (!(err instanceof DemoApiError)) return "server";
   const { status } = err;
-  if (status === 0) return "network";
+  // A timed-out request may have been applied, so it mustn't invite a blind retry.
+  if (status === 0) return err.timedOut ? "timeout" : "network";
   if (status === 401 || status === 403) return "forbidden";
   if (status === 404) return "notFound";
-  if (status === 409) return "conflict";
+  if (status === 409) return err.code === "demo_full" ? "full" : "conflict";
   if (status === 400 || status === 422) return "invalid";
   return "server";
 }

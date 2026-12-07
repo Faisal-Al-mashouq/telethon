@@ -99,8 +99,26 @@ let closeStream: (() => void) | undefined;
 let revision: number | undefined;
 /** True from a dropped stream until its next snapshot. */
 let streamDown = false;
+/** Pending while a dropped stream may still come back on its own before anyone is told. */
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+/** True while the reconnecting notice is on screen. */
+let noticeShown = false;
 
 const RECONNECTING_TOAST = "caserelay-reconnecting";
+/**
+ * How long the stream may be down before the store says so. The server ends every stream after a
+ * few minutes and the browser reconnects within seconds; that routine rollover shouldn't show.
+ */
+const RECONNECT_GRACE_MS = 5_000;
+
+/** The stream is back (or no longer followed): cancel a pending notice and take down a shown one. */
+function streamRecovered() {
+  streamDown = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = undefined;
+  if (noticeShown) toast.dismiss(RECONNECTING_TOAST);
+  noticeShown = false;
+}
 
 /** Point the store at a backend (or back at the local engine with undefined). For tests and tooling. */
 export function configureDemoBackend(api: DemoApi | undefined) {
@@ -108,8 +126,7 @@ export function configureDemoBackend(api: DemoApi | undefined) {
   closeStream = undefined;
   backend = api;
   revision = undefined;
-  if (streamDown) toast.dismiss(RECONNECTING_TOAST);
-  streamDown = false;
+  streamRecovered();
 }
 
 /**
@@ -128,9 +145,8 @@ function onStreamSnapshot(data: DemoData, rev: number | undefined) {
   if (streamDown) {
     // The first snapshot after a reconnect is the server's current state. Trust it even if its
     // revision is lower: the server may have restarted and counted again from the start.
-    streamDown = false;
     revision = undefined;
-    toast.dismiss(RECONNECTING_TOAST);
+    streamRecovered();
   }
   adopt(data, rev);
   if (!useDemo.getState().ready) useDemo.setState({ ready: true });
@@ -141,15 +157,20 @@ function onStreamError(err: unknown, connectionLost: boolean) {
     console.error("CaseRelay stream: unreadable snapshot", err);
     return;
   }
-  // The stream retries on its own; say so once per outage, not once per attempt.
+  // The stream retries on its own; say so once per outage, not once per attempt, and only if it
+  // hasn't come back within the grace period.
   if (streamDown) return;
   streamDown = true;
-  console.error("CaseRelay stream: connection lost", err);
-  const locale = documentLocale();
-  toast(translate(messages[locale].common, locale, "remote.reconnecting"), {
-    id: RECONNECTING_TOAST,
-    duration: Infinity,
-  });
+  noticeTimer = setTimeout(() => {
+    noticeTimer = undefined;
+    noticeShown = true;
+    console.error("CaseRelay stream: connection lost", err);
+    const locale = documentLocale();
+    toast(translate(messages[locale].common, locale, "remote.reconnecting"), {
+      id: RECONNECTING_TOAST,
+      duration: Infinity,
+    });
+  }, RECONNECT_GRACE_MS);
 }
 
 function reportRemoteError(err: unknown) {

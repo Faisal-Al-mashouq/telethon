@@ -23,11 +23,17 @@ export interface DemoApi {
   ): () => void;
 }
 
-/** A failed request. `status` is the HTTP status, or 0 when the server couldn't be reached in time. */
+/**
+ * A failed request. `status` is the HTTP status, or 0 when no answer came back. `timedOut` is true
+ * when the request was given up on while waiting: the server may still have applied it.
+ */
 export class DemoApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly timedOut = false,
+    /** The server's machine-readable reason, when it gives one (`demo_full`). */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "DemoApiError";
@@ -85,6 +91,12 @@ export function createDemoApi(
           signal: abort.signal,
         });
       } catch (err) {
+        if (abort.signal.aborted)
+          throw new DemoApiError(
+            `Backend didn't answer within ${timeoutMs} ms: ${String(err)}`,
+            0,
+            true,
+          );
         throw new DemoApiError(`Backend unreachable: ${String(err)}`, 0);
       } finally {
         clearTimeout(timer);
@@ -140,8 +152,12 @@ export function createDemoApi(
 
 async function errorFrom(res: Response): Promise<DemoApiError> {
   let detail: unknown;
+  let code: unknown;
   try {
-    detail = ((await res.json()) as { detail?: unknown }).detail;
+    ({ detail, code } = (await res.json()) as {
+      detail?: unknown;
+      code?: unknown;
+    });
   } catch {
     detail = undefined;
   }
@@ -151,5 +167,10 @@ async function errorFrom(res: Response): Promise<DemoApiError> {
       : detail !== undefined
         ? JSON.stringify(detail)
         : `Request failed with status ${res.status}`;
-  return new DemoApiError(message, res.status);
+  return new DemoApiError(
+    message,
+    res.status,
+    false,
+    typeof code === "string" ? code : undefined,
+  );
 }

@@ -20,6 +20,20 @@ describe("apiErrorKind", () => {
     expect(apiErrorKind(failed(status))).toBe(kind);
   });
 
+  it("tells a request that timed out apart from one that never got through", () => {
+    expect(apiErrorKind(new DemoApiError("slow", 0, true))).toBe("timeout");
+    expect(apiErrorKind(new DemoApiError("down", 0, false))).toBe("network");
+  });
+
+  it("tells a full demo apart from an ordinary conflict, since only a reset helps", () => {
+    expect(
+      apiErrorKind(new DemoApiError("full", 409, false, "demo_full")),
+    ).toBe("full");
+    expect(apiErrorKind(new DemoApiError("taken", 409, false, "other"))).toBe(
+      "conflict",
+    );
+  });
+
   it("treats anything that isn't a backend reply as a server problem", () => {
     expect(apiErrorKind(new Error("boom"))).toBe("server");
     expect(apiErrorKind("boom")).toBe("server");
@@ -36,6 +50,26 @@ describe("apiErrorMessage", () => {
     );
     expect(apiErrorMessage(failed(409), "en")).toBe(
       "Someone already changed this. Check the latest and try again.",
+    );
+  });
+
+  it("warns that a timed-out change may still go through, so a retry could repeat it", () => {
+    const timedOut = new DemoApiError("raw detail", 0, true);
+    expect(apiErrorMessage(timedOut, "en")).toBe(
+      "The server is slow to respond. Your change may still go through, so check before trying again.",
+    );
+    expect(apiErrorMessage(timedOut, "ar")).toBe(
+      "الخادم بطيء في الاستجابة. قد يُنفَّذ تغييرك رغم ذلك، فتحقّق قبل المحاولة مرة أخرى.",
+    );
+  });
+
+  it("asks for a reset when the demo is full, in both languages", () => {
+    const full = new DemoApiError("raw detail", 409, false, "demo_full");
+    expect(apiErrorMessage(full, "en")).toBe(
+      "The demo is full. Reset it to keep going.",
+    );
+    expect(apiErrorMessage(full, "ar")).toBe(
+      "العرض التجريبي ممتلئ. أعد ضبطه للمتابعة.",
     );
   });
 

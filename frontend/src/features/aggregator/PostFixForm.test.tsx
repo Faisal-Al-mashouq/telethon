@@ -37,6 +37,13 @@ function Harness({ id }: { id: string }) {
 }
 
 describe("PostFixForm", () => {
+  it("stops the note at the server's 2000-character limit", () => {
+    renderIn("en", <Harness id={sendNovaCase()} />);
+    expect(
+      screen.getByRole("textbox", { name: "What did you fix?" }),
+    ).toHaveAttribute("maxlength", "2000");
+  });
+
   it("asks for a note before posting", async () => {
     const acId = sendNovaCase();
     renderIn("en", <Harness id={acId} />);

@@ -377,6 +377,8 @@ describe("demo store, remote mode: feedback", () => {
 
 describe("demo store, remote mode: connection", () => {
   const RECONNECTING = "Reconnecting to the server…";
+  /** How long the stream may be down before the store says so. */
+  const GRACE_MS = 5_000;
 
   async function overTheWire() {
     FakeEventSource.reset();
@@ -389,19 +391,39 @@ describe("demo store, remote mode: connection", () => {
     return es;
   }
 
-  it("shows one calm reconnecting notice while the stream is down, and clears it on the next snapshot", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("rides out the server's routine stream rollover without a notice or an error", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+
+    // The server ends each stream after a few minutes and the browser reconnects about 2s later.
+    act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    act(() => es.emit("snapshot", JSON.stringify(version(2)), "2"));
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS * 2));
+
+    expect(toast).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(useDemo.getState().data).toEqual(version(2));
+  });
+
+  it("shows one calm reconnecting notice once the stream stays down, and clears it on the next snapshot", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const es = await overTheWire();
 
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS - 1));
+    expect(toast).not.toHaveBeenCalled();
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(1));
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS * 2));
 
     expect(toast).toHaveBeenCalledTimes(1);
     const [message, options] = vi.mocked(toast).mock.calls[0];
     expect(message).toBe(RECONNECTING);
     expect(options).toMatchObject({ duration: Infinity });
     expect(toast.error).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
 
     act(() => es.emit("snapshot", JSON.stringify(version(2)), "2"));
     expect(toast.dismiss).toHaveBeenCalledWith(options?.id);
@@ -413,8 +435,10 @@ describe("demo store, remote mode: connection", () => {
     const es = await overTheWire();
 
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS));
     act(() => es.emit("snapshot", JSON.stringify(SERVER), "2"));
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS));
 
     expect(toast).toHaveBeenCalledTimes(2);
   });
@@ -423,6 +447,7 @@ describe("demo store, remote mode: connection", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const es = await overTheWire();
     act(() => es.emit("snapshot", "{not json", "2"));
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS));
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -430,11 +455,24 @@ describe("demo store, remote mode: connection", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const es = await overTheWire();
     act(() => es.fail());
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS));
     expect(toast).toHaveBeenCalledTimes(1);
     const [, options] = vi.mocked(toast).mock.calls[0];
 
     configureDemoBackend(undefined);
 
     expect(toast.dismiss).toHaveBeenCalledWith(options?.id);
+  });
+
+  it("raises no late notice for a backend that was switched off while it was down", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+    act(() => es.fail());
+
+    configureDemoBackend(undefined);
+    await act(() => vi.advanceTimersByTimeAsync(GRACE_MS * 2));
+
+    expect(toast).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
   });
 });

@@ -360,6 +360,21 @@ describe("ActionRail", () => {
     expect(c.actions.some((a) => a.kind === "edited")).toBe(false);
   });
 
+  it("stops the description and the reject reason at the server's 2000-character limit", async () => {
+    renderIn("en", <Live id="CR-24814" />);
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    expect(screen.getByLabelText(/description/i)).toHaveAttribute(
+      "maxlength",
+      "2000",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Cancel/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Reject/ }));
+    expect(screen.getByLabelText("Why is the verdict wrong?")).toHaveAttribute(
+      "maxlength",
+      "2000",
+    );
+  });
+
   it("asks for a description instead of sending an empty one", async () => {
     renderIn("en", <Live id="CR-24814" />);
     await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
@@ -474,6 +489,43 @@ describe("ActionRail, against the backend", () => {
     expect(toast).not.toHaveBeenCalled();
     await server.confirm();
     expect(toast).toHaveBeenCalledWith("Verdict rejected");
+  });
+
+  it("holds the approve button while the server decides, so a double click sends one approval", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderIn("en", <Live id="CR-24818" />);
+    const approve = screen.getByRole("button", { name: /Approve and send/ });
+    await userEvent.click(approve);
+    expect(approve).toBeDisabled();
+    await userEvent.click(approve);
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    expect(server.sent).toHaveLength(1);
+
+    // A refusal hands the button back so the reviewer can act again.
+    await server.refuse(500);
+    expect(approve).toBeEnabled();
+  });
+
+  it("holds the mark-fixed button while the server decides", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    await server.confirm();
+    const fixed = screen.getByRole("button", {
+      name: "Mark fixed and tell customers",
+    });
+    await userEvent.click(fixed);
+    expect(fixed).toBeDisabled();
+    await userEvent.click(fixed);
+    expect(server.sent.filter((c) => c.type === "markFixed")).toHaveLength(1);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await server.refuse(500);
+    expect(fixed).toBeEnabled();
   });
 
   it("says a case is fixed only once the server agrees", async () => {

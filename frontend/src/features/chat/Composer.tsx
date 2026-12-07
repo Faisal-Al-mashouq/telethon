@@ -2,6 +2,7 @@
 
 import { SendHorizontal } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { MAX_TEXT } from "@/data/commands";
 import { useT } from "@/i18n/I18nProvider";
 
 export interface Suggestion {
@@ -68,6 +69,7 @@ export function Composer({
           ref={input}
           id={id}
           type="text"
+          maxLength={MAX_TEXT}
           dir="auto"
           autoComplete="off"
           enterKeyHint="send"

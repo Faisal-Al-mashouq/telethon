@@ -26,6 +26,14 @@ describe("Composer", () => {
     expect(box).toHaveValue("");
   });
 
+  it("stops at the server's 2000-character limit", () => {
+    renderIn("en", <Composer onSend={vi.fn()} placeholder="Describe…" />);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute(
+      "maxlength",
+      "2000",
+    );
+  });
+
   it("won't send an empty message", async () => {
     const onSend = vi.fn();
     renderIn(

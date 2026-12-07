@@ -62,10 +62,10 @@ describe("createDemoApi().send", () => {
       .send({ type: "reset" })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(DemoApiError);
-    expect(err).toMatchObject({ status: 0 });
+    expect(err).toMatchObject({ status: 0, timedOut: false });
   });
 
-  it("gives up with status 0 when the server doesn't answer in time", async () => {
+  it("gives up with status 0, marked as timed out, when the server doesn't answer in time", async () => {
     vi.useFakeTimers();
     try {
       // A server that never answers; only the abort signal ends the request.
@@ -82,7 +82,8 @@ describe("createDemoApi().send", () => {
       await vi.advanceTimersByTimeAsync(5_000);
       const err = await settled;
       expect(err).toBeInstanceOf(DemoApiError);
-      expect(err).toMatchObject({ status: 0 });
+      // The request may still have reached the server, unlike one that never got through.
+      expect(err).toMatchObject({ status: 0, timedOut: true });
     } finally {
       vi.useRealTimers();
     }
@@ -102,6 +103,17 @@ describe("createDemoApi().send", () => {
     await expect(api.send({ type: "reveal", caseId: "CR-1" })).rejects.toThrow(
       "Unknown case: CR-1",
     );
+  });
+
+  it("keeps the server's error code so the page can say what to do", async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse(409, { detail: "The demo is full", code: "demo_full" }),
+    );
+    const api = createDemoApi("http://api.test", { fetch });
+    const err = await api
+      .send({ type: "spawn", count: 50, scenarioId: 5 })
+      .catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 409, code: "demo_full" });
   });
 
   it("rejects with a readable message for a validation error", async () => {

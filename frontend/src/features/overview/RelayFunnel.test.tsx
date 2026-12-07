@@ -35,11 +35,14 @@ describe("RelayFunnel", () => {
   it("draws each bar against L0's conversations, without animating in", () => {
     renderIn("en", <RelayFunnel stages={stages()} />);
     const bars = [...document.querySelectorAll<HTMLElement>("[data-bar]")];
-    expect(bars.map((b) => b.style.width)).toEqual([
-      "100%",
-      `${(9 / 28) * 100}%`,
-      `${(9 / 28) * 100}%`,
-      `${(1 / 28) * 100}%`,
+    // Compare numbers, not strings: browsers (and jsdom 31+) serialize a percentage to
+    // six significant digits, so "32.142857142857146%" reads back as "32.1429%".
+    for (const bar of bars) expect(bar.style.width).toMatch(/%$/);
+    expect(bars.map((b) => parseFloat(b.style.width))).toEqual([
+      100,
+      expect.closeTo((9 / 28) * 100, 3),
+      expect.closeTo((9 / 28) * 100, 3),
+      expect.closeTo((1 / 28) * 100, 3),
     ]);
     for (const bar of bars) {
       expect(bar.className).not.toMatch(/animate|transition/);

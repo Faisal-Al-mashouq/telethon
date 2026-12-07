@@ -99,3 +99,29 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
   as a later idea for a "deep review" toggle; the triage table would need a wider screen.
 - **Peak labels isolate only the value.** Forcing `dir="ltr"` on the whole caption moved the
   Arabic word to the wrong side; now only "7/h" is wrapped in Unicode isolates.
+
+## Review round 1 calls
+
+- **Where AI confidence shows.** Every AI *judgment* shows its confidence next to the AI tag:
+  L1's owner verdict (queue rows, incident list, verdict card), L1's grouping, L0's order match
+  (chat order cards, the incident's first report) and an aggregator agent's confirmation and fix
+  (the agent reports its own confidence over MCP). Procedural AI messages that claim nothing
+  (the agent's "pulled the case, checking now", L0 asking for the phone number or OTP) carry
+  the AI tag only. Customers never see L1's verdict, only status updates, so the chat header's
+  AI tag is a disclosure rather than a judgment.
+- **Keyboard approval takes two presses.** In the console, `A` arms Approve (outlined button,
+  live "Press A again to approve and send") and a second `A` within 4 s approves. Escape or the
+  timeout cancels. A mouse click is still one click, which keeps the "approves in one click" demo
+  beat. A single stray key should never send a case to an aggregator.
+- **Letter shortcuts can be turned off** (WCAG 2.1.4) with a switch in the queue footer, saved
+  with the demo. Arrow keys and J/K while the queue list has focus keep working.
+- **Toasts sit top-center under the header** for 3 s, so they never cover the decision rail's
+  Activity list or the presenter bar.
+- **`--color-line-input`** (3:1 on white) is the border for text fields. `line-strong` stays
+  for dividers and cards where 3:1 isn't required.
+- **Focus on dark surfaces.** Anything marked `data-surface="ink"` (staff header, presenter bar,
+  call view) uses the light ink foreground for its focus outline. The accent outline vanished
+  on ink.
+- **Unknown-owner cases still group.** Scenario 3 cases join one incident once L1 finishes, even
+  though no owner is named: the incident is the right place for a human to assign one owner for
+  everyone. Approval stays blocked until that's done.

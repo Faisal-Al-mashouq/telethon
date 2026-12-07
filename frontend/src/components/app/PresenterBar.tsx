@@ -130,6 +130,7 @@ export function PresenterBar() {
   return (
     <section
       aria-label={t("label")}
+      data-surface="ink"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-line bg-ink text-ink-fg"
     >
       <div className="flex h-14 items-center gap-1 overflow-x-auto px-3">

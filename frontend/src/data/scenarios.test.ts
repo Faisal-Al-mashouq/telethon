@@ -51,3 +51,28 @@ describe.each(scenarioIds)("scenario %i", (id) => {
     }
   });
 });
+
+describe("Arabic copy", () => {
+  // A Latin token ending in "+" reorders inside Arabic ("SM-DP+" shows as "+SM-DP")
+  // unless it is wrapped in Unicode isolates.
+  it("isolates Latin tokens that end in a neutral sign", () => {
+    const arabic: string[] = [];
+    JSON.stringify(
+      scenarioIds.map((id) => scenarios[id]),
+      (key, value) => {
+        if (key === "ar") arabic.push(` ${value} `);
+        return value;
+      },
+    );
+    const tokens = arabic.flatMap((text) => [
+      ...text.matchAll(/(.)([A-Za-z][\w-]*\+)(.)/gu),
+    ]);
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const [, before, token, after] of tokens)
+      expect({ token, before, after }).toEqual({
+        token,
+        before: "⁦",
+        after: "⁩",
+      });
+  });
+});

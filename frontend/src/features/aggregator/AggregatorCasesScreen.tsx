@@ -52,10 +52,7 @@ export function AggregatorCasesScreen() {
             </span>
           </Chip>
           {partner.agentConnected && (
-            <Link
-              href={`/${locale}/aggregator/mcp`}
-              className="rounded-sm outline-none focus-visible:shadow-ring-accent"
-            >
+            <Link href={`/${locale}/aggregator/mcp`} className="rounded-sm">
               <Chip size="md" tone={data.agentAuto ? "agg" : "neutral"} dot>
                 <span className="inline-flex items-center gap-1">
                   <Bot aria-hidden="true" className="size-3.5" />

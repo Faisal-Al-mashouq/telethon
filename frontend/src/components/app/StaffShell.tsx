@@ -46,7 +46,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
       >
         {t("app.skip")}
       </a>
-      <header className="sticky top-0 z-30 bg-ink text-ink-fg">
+      <header
+        data-surface="ink"
+        className="sticky top-0 z-30 bg-ink text-ink-fg"
+      >
         <div className="flex h-12 items-center gap-6 px-4">
           <Link
             href={`/${locale}/console`}

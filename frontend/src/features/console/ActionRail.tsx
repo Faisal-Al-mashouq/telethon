@@ -318,7 +318,7 @@ function Panel({
 }
 
 const fieldClass =
-  "w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none focus-visible:border-accent focus-visible:shadow-ring-accent";
+  "w-full rounded-md border border-line-input bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none focus-visible:border-accent focus-visible:shadow-ring-accent";
 
 function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   const t = useT("console");

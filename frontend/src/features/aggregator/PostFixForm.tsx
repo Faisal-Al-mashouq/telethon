@@ -15,7 +15,7 @@ import { fixMessage } from "./select";
 export const PORTAL_USER = "nova-ops";
 
 const field =
-  "w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none placeholder:text-fg-subtle focus-visible:border-accent focus-visible:shadow-ring-accent aria-invalid:border-danger";
+  "w-full rounded-md border border-line-input bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none placeholder:text-fg-subtle focus-visible:border-accent focus-visible:shadow-ring-accent aria-invalid:border-danger";
 
 /** Posting the fix stops the timer and starts the customer updates. Closed once the case is fixed. */
 export function PostFixForm({ ac }: { ac: AggregatorCase }) {

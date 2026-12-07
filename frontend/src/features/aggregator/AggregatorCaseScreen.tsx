@@ -140,7 +140,7 @@ function BackLink() {
   return (
     <Link
       href={`/${locale}/aggregator`}
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-fg-muted outline-none hover:text-fg focus-visible:shadow-ring-accent"
+      className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />
       {t("detail.back")}

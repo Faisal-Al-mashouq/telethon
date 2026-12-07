@@ -646,7 +646,7 @@ const s5: Scenario = {
       at: 3,
       label: {
         en: "Found the failing span on Nova's SM-DP+ server",
-        ar: "رصد المرحلة الفاشلة على خادم SM-DP+ لدى نوفا",
+        ar: "رصد المرحلة الفاشلة على خادم \u2066SM-DP+\u2069 لدى نوفا",
       },
     },
     {
@@ -671,11 +671,11 @@ const s5: Scenario = {
     confidence: 0.92,
     title: {
       en: "Nova's SM-DP+ server is rejecting eSIM profile downloads",
-      ar: "خادم SM-DP+ لدى نوفا يرفض تنزيل ملفات الشرائح الإلكترونية",
+      ar: "خادم \u2066SM-DP+\u2069 لدى نوفا يرفض تنزيل ملفات الشرائح الإلكترونية",
     },
     description: {
       en: "Soob issued the activation code correctly. When the phone contacts Nova Mobile's SM-DP+ server to download the profile, the server answers with error 8.2.6 (profile not released) for every eSIM ordered since 09:40. Soob's services are healthy. Nova needs to release the stuck profiles on their SM-DP+.",
-      ar: "أصدرت صوب رمز التفعيل بشكل صحيح. عندما يتصل الجوال بخادم SM-DP+ لدى نوفا موبايل لتنزيل الملف، يرد الخادم بالخطأ 8.2.6 (الملف غير مُصدَر) لكل شريحة إلكترونية طُلبت منذ 09:40. خدمات صوب سليمة، وعلى نوفا إصدار الملفات العالقة على خادم SM-DP+ لديها.",
+      ar: "أصدرت صوب رمز التفعيل بشكل صحيح. عندما يتصل الجوال بخادم \u2066SM-DP+\u2069 لدى نوفا موبايل لتنزيل الملف، يرد الخادم بالخطأ 8.2.6 (الملف غير مُصدَر) لكل شريحة إلكترونية طُلبت منذ 09:40. خدمات صوب سليمة، وعلى نوفا إصدار الملفات العالقة على خادم \u2066SM-DP+\u2069 لديها.",
     },
   },
   evidence: {

@@ -25,7 +25,7 @@ const RESET_ARM_MS = 3000;
 const surfaces = [
   { key: "go.chat", path: "chat" },
   { key: "go.console", path: "console" },
-  { key: "go.incident", path: "incidents" },
+  { key: "go.incident", path: "incidents", newest: true },
   { key: "go.portal", path: "aggregator" },
   { key: "go.scorecard", path: "scorecard" },
 ] as const;
@@ -38,6 +38,17 @@ function latestScenario(): ScenarioId {
     undefined,
   );
   return latest?.scenarioId ?? 5;
+}
+
+/** The incident created last: where the grouping moment of the live demo shows. */
+function useNewestIncidentId(): string | undefined {
+  return useDemo((s) => {
+    let newest: { id: string; createdAt: number } | undefined;
+    for (const inc of Object.values(s.data.incidents)) {
+      if (!newest || inc.createdAt > newest.createdAt) newest = inc;
+    }
+    return newest?.id;
+  });
 }
 
 function Divider() {
@@ -53,6 +64,7 @@ export function PresenterBar() {
   const open = useDemo((s) => s.presenterOpen);
   const timer = useDemo((s) => s.presenterTimer);
   const agentAuto = useDemo((s) => s.data.agentAuto);
+  const newestIncident = useNewestIncidentId();
   const [armed, setArmed] = useState(false);
   const disarm = useRef<number | undefined>(undefined);
 
@@ -251,7 +263,11 @@ export function PresenterBar() {
           {surfaces.map((s) => (
             <Link
               key={s.path}
-              href={`/${locale}/${s.path}`}
+              href={
+                "newest" in s && newestIncident
+                  ? `/${locale}/${s.path}/${newestIncident}`
+                  : `/${locale}/${s.path}`
+              }
               className={cn(ctl, "text-ink-fg-muted hover:text-ink-fg")}
             >
               {t(s.key)}

@@ -17,7 +17,7 @@ const item = (name: string) =>
 describe("ToolList", () => {
   it("shows each tool's name, purpose, access and the systems it touches", () => {
     renderIn("en", <ToolList agent={agents.l1} />);
-    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
     const absher = item("absher.match_id");
     expect(absher).toHaveTextContent("without seeing it in full");
     expect(absher).toHaveTextContent("Read");

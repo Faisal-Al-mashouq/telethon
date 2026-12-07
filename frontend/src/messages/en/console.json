@@ -66,7 +66,10 @@
     "progress": "{done} of {total} steps done",
     "done": "Done",
     "running": "Running",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "checks": "Checks run: {count}",
+    "thinking": "Choosing the next check",
+    "live": "Live model: {model}"
   },
   "evidence": {
     "heading": "Evidence",
@@ -158,5 +161,16 @@
   "select": {
     "title": "No case selected",
     "body": "Pick a case from the queue to review it."
+  },
+  "checks": {
+    "heading": "How L1 got here",
+    "cited": "Cited",
+    "differs": "This run's own verdict differs: {owner}, {confidence}% sure. You decide.",
+    "owner": {
+      "soob": "Soob",
+      "aggregator": "the aggregator",
+      "customer": "the customer",
+      "unknown": "no owner named"
+    }
   }
 }

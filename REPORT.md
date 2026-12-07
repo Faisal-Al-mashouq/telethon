@@ -25,7 +25,7 @@ language. Nothing leaves Soob until a person approves it. Product truth is in [P
 |---|---|
 | Front end (`frontend/`) | Done. Every screen in EN and AR, with full RTL. Runs on its own or against the backend. |
 | Backend (`backend/`) | Done for the demo. A FastAPI port of the front end's engine, hardened for a single-instance deploy. |
-| AI (L0, L1) | **Scripted.** No model provider has been chosen yet. L1's steps and verdicts come from seven scripted scenarios, and L0 follows fixed rules. |
+| AI (L0, L1) | **Model when keyed, rigged without.** With `L0_API_KEY` set, L0 answers the chat's open turns and L1 picks its own read-only tool calls (`backend/app/l1/`) over fake telemetry. Without a key, or when the model fails, L0 follows fixed rules and L1 runs each scenario's scripted tool calls and returns its seeded verdict. The case's verdict stays the seeded one either way. Without a backend, L1 shows the scripted steps in `scenarios.ts`. |
 | MCP | The tool contract is served over HTTP with a token per aggregator. The real MCP transport isn't built yet. |
 | Voice (HUMAIN) | Mocked in the browser. |
 | Deploy | `backend/Dockerfile` is ready. No host has been chosen. |

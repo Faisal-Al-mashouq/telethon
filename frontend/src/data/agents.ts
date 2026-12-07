@@ -261,6 +261,24 @@ export const agents: Record<AgentId, AgentDefinition> = {
         systems: ["Nova", "Rawabi", "Sahab"],
       }),
       tool({
+        id: "deploys.recent",
+        summary: {
+          en: "Lists Soob's recent deploys to a service.",
+          ar: "يعرض آخر عمليات النشر على خدمات صوب.",
+        },
+        access: "read",
+        systems: ["soob-deploys"],
+      }),
+      tool({
+        id: "runbooks.search",
+        summary: {
+          en: "Finds the fault runbook for an error or symptom.",
+          ar: "يجد دليل معالجة العطل لخطأ أو عرض معيّن.",
+        },
+        access: "read",
+        systems: ["Runbooks"],
+      }),
+      tool({
         id: "absher.match_id",
         summary: {
           en: "Checks the ID on the order against Absher, without seeing it in full.",

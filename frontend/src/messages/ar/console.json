@@ -70,7 +70,10 @@
     "progress": "اكتملت {done} من {total} خطوات",
     "done": "تمّت",
     "running": "جارية",
-    "waiting": "بالانتظار"
+    "waiting": "بالانتظار",
+    "checks": "الفحوص المنجزة: {count}",
+    "thinking": "يختار الفحص التالي",
+    "live": "نموذج مباشر: ⁦{model}⁩"
   },
   "evidence": {
     "heading": "الأدلة",
@@ -162,5 +165,16 @@
   "select": {
     "title": "لم تُختر حالة",
     "body": "اختر حالة من القائمة لمراجعتها."
+  },
+  "checks": {
+    "heading": "كيف وصل L1 إلى الحكم",
+    "cited": "مستشهد به",
+    "differs": "حكم هذا التحقيق مختلف: {owner}، بثقة {confidence}٪. القرار لك.",
+    "owner": {
+      "soob": "صوب",
+      "aggregator": "المجمّع",
+      "customer": "العميل",
+      "unknown": "دون تحديد مسؤول"
+    }
   }
 }

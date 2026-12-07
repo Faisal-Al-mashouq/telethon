@@ -11,13 +11,17 @@ import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 export function CustomerCount({
   count,
   scope,
+  grew: grewFromParent,
 }: {
   count: number;
   /** The incident or case being watched; moving to another one never flashes. */
   scope: string;
+  /** From a parent that watched the count before this chip mounted (a case joining an incident). */
+  grew?: boolean;
 }) {
   const tc = useT("common");
-  const grew = useChangedWhileWatching(count, scope);
+  const grewHere = useChangedWhileWatching(count, scope);
+  const grew = grewFromParent ?? grewHere;
   return (
     <Chip
       // A new key per count restarts the flash each time more cases join.

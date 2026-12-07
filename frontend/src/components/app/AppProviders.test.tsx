@@ -2,13 +2,18 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
+import { nav, resetNav } from "@/test/navigation";
 import { AppProviders } from "./AppProviders";
 
 vi.mock("next/navigation", async () =>
   (await import("@/test/navigation")).navigationMock(),
 );
 
-beforeEach(() => useDemo.setState({ ready: false, presenterOpen: false }));
+beforeEach(() => {
+  resetNav();
+  toast.dismiss();
+  useDemo.setState({ ready: false, presenterOpen: false });
+});
 
 describe("AppProviders", () => {
   it("loads the demo data in the browser and renders the screen in the page language", async () => {
@@ -42,5 +47,19 @@ describe("AppProviders", () => {
       "data-x-position",
       "center",
     );
+  });
+
+  it("keeps staff toasts off the customer chat", async () => {
+    nav.pathname = "/en/chat";
+    render(
+      <AppProviders locale="en">
+        <p>screen</p>
+      </AppProviders>,
+    );
+    act(() => {
+      toast("Approved and sent");
+    });
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryAllByText("Approved and sent")).toHaveLength(0);
   });
 });

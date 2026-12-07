@@ -96,5 +96,15 @@
   },
   "time": {
     "justNow": "just now"
+  },
+  "pageTitle": {
+    "console": "Review",
+    "incidents": "Incidents",
+    "incident": "Incident",
+    "aggregator": "Cases",
+    "aggregatorCase": "Case",
+    "mcp": "MCP agent",
+    "scorecard": "Scorecard",
+    "chat": "Support chat"
   }
 }

@@ -156,11 +156,16 @@ export function CallView({
         </h2>
         <span
           aria-hidden
-          className={cn(
-            "grid size-16 place-items-center rounded-full bg-ink-raised text-accent-line ring-4 ring-ink-raised transition-shadow duration-300",
-            speaker === "l0" && "ring-accent/40",
-          )}
+          className="relative grid size-16 place-items-center rounded-full bg-ink-raised text-accent-line ring-4 ring-ink-raised"
         >
+          {/* The speaking ring sits on its own layer and fades, so nothing repaints per frame. */}
+          <span
+            data-speaking-ring
+            className={cn(
+              "absolute inset-0 rounded-full ring-4 ring-accent/40 transition-opacity duration-300",
+              speaker === "l0" ? "opacity-100" : "opacity-0",
+            )}
+          />
           <Headset className="size-8" strokeWidth={1.5} />
         </span>
         <p className="text-md font-semibold">{t("header.name")}</p>

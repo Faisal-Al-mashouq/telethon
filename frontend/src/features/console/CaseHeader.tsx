@@ -12,6 +12,7 @@ import type { DemoData } from "@/data/state";
 import type { Case } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { formatRelative } from "@/lib/format";
+import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 
 /** The case's name, where it is on the relay, who holds it and the clock it is on. */
 export function CaseHeader({
@@ -29,6 +30,8 @@ export function CaseHeader({
   const { locale } = useLocale();
   const stage = stageAt(kase, now);
   const group = caseGroup(data, kase);
+  // Watched here, not in the chip: the chip only mounts once the case joins an incident.
+  const grew = useChangedWhileWatching(group.length, kase.id);
   const assignee = people[kase.assignee];
   const ac = kase.aggregatorCaseId
     ? data.aggregatorCases[kase.aggregatorCaseId]
@@ -50,7 +53,7 @@ export function CaseHeader({
               />
               <span dir="ltr">{kase.incidentId}</span>
             </Chip>
-            <CustomerCount count={group.length} scope={kase.id} />
+            <CustomerCount count={group.length} scope={kase.id} grew={grew} />
           </>
         )}
         <span aria-hidden="true">·</span>

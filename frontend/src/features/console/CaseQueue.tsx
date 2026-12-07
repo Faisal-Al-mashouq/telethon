@@ -25,8 +25,10 @@ export interface CaseQueueProps {
   now: number;
 }
 
-const NEXT = new Set(["ArrowDown", "j", "J"]);
-const PREV = new Set(["ArrowUp", "k", "K"]);
+// J and K are left to the console's screen-wide shortcut, so they obey the shortcuts switch and
+// move across both lists the same way wherever focus is.
+const NEXT = new Set(["ArrowDown"]);
+const PREV = new Set(["ArrowUp"]);
 
 /** Cases waiting on L1 or L2, least time left first, plus what was decided today. */
 export function CaseQueue({

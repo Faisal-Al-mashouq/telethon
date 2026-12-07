@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Layers, SquareArrowOutUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Layers } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OwnerChip } from "@/components/domain/OwnerChip";
@@ -103,10 +103,7 @@ export function IncidentHeader({
             className={buttonStyles({ variant: "secondary", size: "sm" })}
           >
             {t("header.openCase")}
-            <SquareArrowOutUpRight
-              aria-hidden="true"
-              className="rtl:-scale-x-100"
-            />
+            <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
           </Link>
         </div>
       </div>

@@ -24,6 +24,19 @@ describe("InvestigatingSteps", () => {
     expect(steps[4]).toHaveAttribute("data-state", "waiting");
   });
 
+  it("moves the running highlight without animating a paint property", () => {
+    const d = triggerScenario(createInitialData(T0), 5, T0);
+    const c = Object.values(d.cases).find((x) => x.openedAt === T0)!;
+    renderIn(
+      "en",
+      <InvestigatingSteps kase={c} now={c.investigationStartedAt + 4000} />,
+    );
+    // The tick already marks a step finishing; the row background just moves.
+    for (const step of screen.getAllByRole("listitem")) {
+      expect(step.className).not.toMatch(/transition-colors/);
+    }
+  });
+
   it("ticks a step over as it finishes, not the ones already done on arrival", () => {
     const d = triggerScenario(createInitialData(T0), 5, T0);
     const c = Object.values(d.cases).find((x) => x.openedAt === T0)!;

@@ -94,6 +94,15 @@ describe("CaseQueue", () => {
     expect(onSelect).toHaveBeenLastCalledWith("CR-24826");
   });
 
+  it("leaves J and K to the screen-wide shortcuts, so they follow the shortcuts switch", async () => {
+    const onSelect = setup();
+    const list = screen.getByRole("listbox", { name: "Cases to review" });
+    list.focus();
+    await userEvent.keyboard("j");
+    await userEvent.keyboard("k");
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("lets the reviewer turn letter shortcuts off", async () => {
     useDemo.getState().setShortcuts(true);
     setup();

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { AggregatorCasesScreen } from "@/features/aggregator/AggregatorCasesScreen";
+import { pageTitle } from "@/i18n/pageTitle";
 
-export const metadata = { title: "Cases" };
+export const generateMetadata = pageTitle("aggregator");
 
 export default function AggregatorCasesPage() {
   return (

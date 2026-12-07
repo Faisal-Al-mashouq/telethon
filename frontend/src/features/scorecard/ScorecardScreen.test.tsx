@@ -20,6 +20,15 @@ const novaRow = () =>
   screen.getAllByRole("row").find((r) => r.textContent?.includes("Nova"))!;
 
 describe("ScorecardScreen", () => {
+  it("sits in the shared page column", () => {
+    renderIn("en", <ScorecardScreen />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[data-page-container]"),
+    ).not.toBeNull();
+  });
+
   it("shows the aggregator table and the AI numbers from the demo", () => {
     renderIn("en", <ScorecardScreen />);
     expect(

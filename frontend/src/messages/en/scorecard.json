@@ -1,1 +1,48 @@
-{}
+{
+  "title": "Scorecard",
+  "subtitle": "Last 30 days, plus today's live cases. Updates as cases move.",
+  "notEnough": "Not enough data",
+  "aggregators": {
+    "heading": "Aggregators",
+    "caption": "Aggregator performance, one row per aggregator",
+    "legend": "Red marks the weakest value in each column.",
+    "worst": "weakest",
+    "columns": {
+      "name": "Aggregator",
+      "agent": "AI agent",
+      "openCases": "Open cases",
+      "avgFixMinutes": "Avg time to fix",
+      "slaHours": "SLA target",
+      "slaBreaches": "SLA breaches",
+      "repeatIssues": "Repeat issues",
+      "closedCases": "Closed"
+    },
+    "hours": "{count}h",
+    "agentConnected": "Connected over MCP",
+    "agentManual": "Not connected"
+  },
+  "ai": {
+    "heading": "AI performance",
+    "notEnoughBody": "Needs at least {count} samples before it means anything.",
+    "l0": {
+      "name": "L0 containment",
+      "meaning": "Customer conversations L0 solved without handing them to a person.",
+      "sample": {
+        "one": "of {count} conversation",
+        "other": "of {count} conversations"
+      }
+    },
+    "l1": {
+      "name": "L1 accuracy",
+      "meaning": "L1 verdicts that L2 approved as written, without editing or rejecting them.",
+      "sample": {
+        "one": "of {count} verdict",
+        "other": "of {count} verdicts"
+      }
+    }
+  },
+  "empty": {
+    "title": "No scores yet",
+    "body": "Scores appear once aggregators have worked their first cases."
+  }
+}

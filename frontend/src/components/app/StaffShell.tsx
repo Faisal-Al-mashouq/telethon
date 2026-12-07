@@ -1,6 +1,13 @@
 "use client";
 
-import { ChartColumn, Inbox, Layers, type LucideIcon } from "lucide-react";
+import {
+  Bot,
+  ChartColumn,
+  Inbox,
+  LayoutGrid,
+  Layers,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -20,9 +27,11 @@ const sections: {
   key: MessageKey<"common">;
   icon: LucideIcon;
 }[] = [
+  { href: "overview", key: "nav.overview", icon: LayoutGrid },
   { href: "console", key: "nav.console", icon: Inbox },
   { href: "incidents", key: "nav.incidents", icon: Layers },
   { href: "scorecard", key: "nav.scorecard", icon: ChartColumn },
+  { href: "agents", key: "nav.agents", icon: Bot },
 ];
 
 function initials(name: string) {
@@ -55,7 +64,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
       </a>
       <header className="flex w-16 shrink-0 flex-col items-center py-2">
         <Link
-          href={`/${locale}/console`}
+          href={`/${locale}/overview`}
           aria-label={t("app.name")}
           title={t("app.name")}
           className="grid size-9 place-items-center rounded-lg bg-surface text-accent-fg shadow-e1"

@@ -38,4 +38,24 @@ describe("StaffShell", () => {
       "false",
     );
   });
+
+  it("lists Overview first and Agents last in the rail", () => {
+    nav.pathname = "/en/overview";
+    renderIn("en", <StaffShell>x</StaffShell>);
+    const links = screen
+      .getAllByRole("link")
+      .filter((a) => a.closest("nav"))
+      .map((a) => [a.textContent?.replace(/\d+/g, ""), a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Overview", "/en/overview"],
+      ["Review", "/en/console"],
+      ["Incidents", "/en/incidents"],
+      ["Scorecard", "/en/scorecard"],
+      ["Agents", "/en/agents"],
+    ]);
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
 });

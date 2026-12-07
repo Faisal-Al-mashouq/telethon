@@ -10,7 +10,7 @@ import type { DemoData } from "@/data/state";
 import type { Case } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { dirOf } from "@/i18n/config";
-import { formatPhone, maskName, maskPhone } from "@/lib/mask";
+import { formatPhone, maskFreeText, maskName, maskPhone } from "@/lib/mask";
 import { useDemo } from "@/store/demo";
 
 /** Who reported it, masked until a reviewer reveals them (and the reveal is logged). */
@@ -60,6 +60,7 @@ export function CustomerSummary({
             value={name}
             revealedBy={by}
             onReveal={() => reveal(kase.id)}
+            revealLabel={t("customer.revealName")}
           />
         </Field>
         <Field label={t("customer.phone")}>
@@ -68,6 +69,7 @@ export function CustomerSummary({
             value={formatPhone(customer.phone)}
             revealedBy={by}
             onReveal={() => reveal(kase.id)}
+            revealLabel={t("customer.revealPhone")}
             ltr
             className="tabular"
           />
@@ -88,13 +90,19 @@ export function CustomerSummary({
           <ChannelIcon aria-hidden="true" className="size-3.5" />
           {t("customer.said")} · {tc(`channel.${kase.channel}`)}
         </figcaption>
-        <blockquote
-          lang={kase.statement.locale}
-          dir={dirOf(kase.statement.locale)}
-          className="mt-1.5 border-s-2 border-line-strong ps-3 text-md text-pretty text-fg"
-        >
-          {kase.statement.text}
-        </blockquote>
+        {kase.statement.text.trim() ? (
+          <blockquote
+            lang={kase.statement.locale}
+            dir={dirOf(kase.statement.locale)}
+            className="mt-1.5 border-s-2 border-line-strong ps-3 text-md text-pretty break-words text-fg"
+          >
+            {by ? kase.statement.text : maskFreeText(kase.statement.text)}
+          </blockquote>
+        ) : (
+          <p className="mt-1.5 text-sm text-fg-subtle">
+            {t("customer.noStatement")}
+          </p>
+        )}
         {others > 0 && (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
             <span>{t("customer.others", { count: others })}</span>

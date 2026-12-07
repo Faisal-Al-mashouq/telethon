@@ -37,7 +37,10 @@
       "en": "English",
       "ar": "Arabic"
     },
-    "viewIncident": "View incident"
+    "viewIncident": "View incident",
+    "revealName": "Reveal name (logged)",
+    "revealPhone": "Reveal phone (logged)",
+    "noStatement": "No statement captured."
   },
   "verdict": {
     "heading": "L1 verdict",
@@ -46,7 +49,8 @@
     "unknownTitle": "L1 couldn't tell who owns this",
     "unknownBody": "Read the evidence and set the owner with Edit. Nothing is sent until you decide.",
     "lowTitle": "Low confidence",
-    "lowBody": "L1 is unsure. Check the evidence before approving."
+    "lowBody": "L1 is unsure. Check the evidence before approving.",
+    "original": "L1's original confidence"
   },
   "investigating": {
     "heading": "L1 is investigating",
@@ -110,7 +114,11 @@
     "shortcuts": "Shortcuts",
     "investigatingNote": "You can decide once L1 finishes.",
     "rejectedBy": "Reason: {reason}",
-    "armed": "Press A again to approve and send"
+    "armed": "Press A again to approve and send",
+    "preview": "What customers will read",
+    "previewNote": "Sent in each customer's own language once you approve.",
+    "markFixed": "Mark fixed and tell customers",
+    "coveredBy": "Covered by the approval of {incident}"
   },
   "kind": {
     "approved": "Approved",
@@ -118,13 +126,15 @@
     "rejected": "Rejected",
     "reassigned": "Reassigned",
     "revealed": "Revealed customer details",
-    "fix_posted": "Posted the fix"
+    "fix_posted": "Posted the fix",
+    "covered": "Covered by an earlier approval"
   },
   "toast": {
     "approved": "Approved. Sent to {owner}.",
     "rejected": "Verdict rejected",
     "reassigned": "Reassigned to {name}",
-    "edited": "Verdict updated"
+    "edited": "Verdict updated",
+    "fixed": "Marked fixed. Customers told."
   },
   "select": {
     "title": "Pick a case to review",

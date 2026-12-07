@@ -13,9 +13,11 @@ import Link from "next/link";
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { toast } from "sonner";
 import { HumanStamp } from "@/components/domain/HumanStamp";
@@ -29,6 +31,7 @@ import {
   people,
   scenarioAggregator,
 } from "@/data/fixtures";
+import { customerAck } from "@/data/customerMessages";
 import { caseGroup, stageAt } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
@@ -54,6 +57,13 @@ export function isTypingTarget(target: EventTarget | null) {
   );
 }
 
+/** The letter a shortcut key stands for, by position: on an Arabic layout the A key types "ش". */
+export function shortcutKey(e: KeyboardEvent) {
+  return /^Key[A-Z]$/.test(e.code)
+    ? e.code.slice(3).toLowerCase()
+    : e.key.toLowerCase();
+}
+
 /** L2's decision. Nothing reaches an owner or a customer until a person approves here. */
 export function ActionRail({
   data,
@@ -71,6 +81,11 @@ export function ActionRail({
   // A keyboard approval takes two presses of A, so one stray key can't send a case out.
   const [armed, setArmed] = useState(false);
   const approve = useDemo((s) => s.approve);
+  const markFixed = useDemo((s) => s.markFixed);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const rejectRef = useRef<HTMLButtonElement>(null);
+  const reassignRef = useRef<HTMLButtonElement>(null);
+  const previewId = useId();
   const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
   const group = caseGroup(data, kase);
@@ -97,6 +112,18 @@ export function ActionRail({
     toast.success(t("toast.approved", { owner: ownerName }));
   };
 
+  // Closing a panel puts focus back on the button that opened it, so the reviewer keeps their place.
+  const close = () => {
+    const opener = {
+      idle: null,
+      edit: editRef,
+      reject: rejectRef,
+      reassign: reassignRef,
+    }[mode]?.current;
+    setMode("idle");
+    opener?.focus();
+  };
+
   useEffect(() => {
     if (!armed) return;
     const id = window.setTimeout(() => setArmed(false), ARM_MS);
@@ -109,11 +136,11 @@ export function ActionRail({
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
         setArmed(false);
-        setMode("idle");
+        close();
         return;
       }
       if (!shortcuts || isTypingTarget(e.target)) return;
-      const key = e.key.toLowerCase();
+      const key = shortcutKey(e);
       if (key === "a") {
         if (armed) {
           setArmed(false);
@@ -202,8 +229,28 @@ export function ActionRail({
                         customers,
                       })}
             </p>
+            {canApprove && (
+              <figure
+                aria-labelledby={previewId}
+                className="space-y-1 rounded-md border border-line bg-sunk px-3 py-2.5"
+              >
+                <figcaption
+                  id={previewId}
+                  className="text-xs font-medium text-fg-muted"
+                >
+                  {t("actions.preview")}
+                </figcaption>
+                <blockquote className="text-sm text-pretty text-fg">
+                  {l(customerAck(kase))}
+                </blockquote>
+                <p className="text-xs text-fg-subtle">
+                  {t("actions.previewNote")}
+                </p>
+              </figure>
+            )}
             <div className="grid grid-cols-3 gap-1.5">
               <ModeButton
+                ref={editRef}
                 active={mode === "edit"}
                 disabled={!deciding}
                 onClick={() => setMode(mode === "edit" ? "idle" : "edit")}
@@ -213,6 +260,7 @@ export function ActionRail({
                 {t("actions.edit")}
               </ModeButton>
               <ModeButton
+                ref={rejectRef}
                 active={mode === "reject"}
                 disabled={!deciding}
                 onClick={() => setMode(mode === "reject" ? "idle" : "reject")}
@@ -222,6 +270,7 @@ export function ActionRail({
                 {t("actions.reject")}
               </ModeButton>
               <ModeButton
+                ref={reassignRef}
                 active={mode === "reassign"}
                 onClick={() =>
                   setMode(mode === "reassign" ? "idle" : "reassign")
@@ -232,15 +281,9 @@ export function ActionRail({
                 {t("actions.reassign")}
               </ModeButton>
             </div>
-            {mode === "edit" && (
-              <EditForm kase={kase} onDone={() => setMode("idle")} />
-            )}
-            {mode === "reject" && (
-              <RejectForm kase={kase} onDone={() => setMode("idle")} />
-            )}
-            {mode === "reassign" && (
-              <ReassignForm kase={kase} onDone={() => setMode("idle")} />
-            )}
+            {mode === "edit" && <EditForm kase={kase} onDone={close} />}
+            {mode === "reject" && <RejectForm kase={kase} onDone={close} />}
+            {mode === "reassign" && <ReassignForm kase={kase} onDone={close} />}
           </div>
         )}
 
@@ -258,6 +301,19 @@ export function ActionRail({
               />
             </p>
             <p>{t("actions.notified", { customers })}</p>
+            {verdict.owner === "soob" && (
+              <Button
+                size="sm"
+                className="mt-1"
+                onClick={() => {
+                  markFixed(kase.id);
+                  toast.success(t("toast.fixed"));
+                }}
+              >
+                <Wrench aria-hidden="true" />
+                {t("actions.markFixed")}
+              </Button>
+            )}
             <OutcomeLinks kase={kase} />
           </Outcome>
         )}
@@ -295,6 +351,7 @@ export function ActionRail({
 }
 
 function ModeButton({
+  ref,
   active,
   disabled,
   onClick,
@@ -302,6 +359,7 @@ function ModeButton({
   shortcut,
   children,
 }: {
+  ref?: Ref<HTMLButtonElement>;
   active: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -312,6 +370,7 @@ function ModeButton({
   const shortcuts = useDemo((s) => s.shortcuts);
   return (
     <Button
+      ref={ref}
       size="sm"
       aria-expanded={active}
       aria-keyshortcuts={shortcuts ? shortcut.toLowerCase() : undefined}
@@ -640,19 +699,22 @@ function History({ kase }: { kase: Case }) {
   const t = useT("console");
   const l = useL();
   const actions = [...kase.actions].reverse();
+  const headingId = useId();
   return (
     <div className="border-t border-line p-4">
-      <h3 className="text-sm font-semibold text-fg-muted">
+      <h3 id={headingId} className="text-sm font-semibold text-fg-muted">
         {t("actions.history")}
       </h3>
       {actions.length === 0 ? (
         <p className="mt-2 text-sm text-fg-subtle">{t("actions.noHistory")}</p>
       ) : (
-        <ol className="mt-2 space-y-2.5">
+        <ol aria-labelledby={headingId} className="mt-2 space-y-2.5">
           {actions.map((a, i) => (
             <li key={`${a.kind}-${a.at}-${i}`} className="space-y-0.5">
               <p className="text-sm font-medium text-fg">
-                {t(`kind.${a.kind}`)}
+                {a.kind === "covered" && a.note
+                  ? t("actions.coveredBy", { incident: a.note })
+                  : t(`kind.${a.kind}`)}
                 {a.kind === "reassigned" && a.note && people[a.note] && (
                   <span className="font-normal text-fg-muted">
                     {" "}

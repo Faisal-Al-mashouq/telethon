@@ -1,10 +1,11 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { editVerdict } from "@/data/engine";
 import { scenarios } from "@/data/scenarios";
 import { renderIn } from "@/test/render";
 import { UpdatePreview } from "./UpdatePreview";
 import { languageCounts } from "./select";
-import { novaApproved, novaFixed, novaInReview } from "./__tests__/world";
+import { T0, novaApproved, novaFixed, novaInReview } from "./__tests__/world";
 
 describe("UpdatePreview", () => {
   it("previews both updates in English and Arabic before anything is sent", () => {
@@ -48,5 +49,24 @@ describe("UpdatePreview", () => {
     renderIn("ar", <UpdatePreview data={fixed.d} incident={fixed.incident} />);
     expect(screen.getAllByText("أُرسل إلى 22 عميلًا")).toHaveLength(2);
     expect(screen.queryByText("معاينة")).not.toBeInTheDocument();
+  });
+
+  it("previews the owner a person set, not the one L1 guessed", () => {
+    const { d: before, incident } = novaInReview(22);
+    const d = editVerdict(
+      before,
+      incident.caseIds[0],
+      { owner: "soob" },
+      "layla",
+      T0,
+    );
+    renderIn(
+      "en",
+      <UpdatePreview data={d} incident={d.incidents[incident.id]} />,
+    );
+    expect(
+      screen.queryByText(scenarios[5].customerAck.en),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/it's on our side/)).toBeInTheDocument();
   });
 });

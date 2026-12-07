@@ -152,7 +152,13 @@ function QueueList({
       tabIndex={0}
       aria-activedescendant={index >= 0 ? `q-${selectedId}` : undefined}
       onKeyDown={onKeyDown}
-      className="group/list space-y-1 rounded-md focus-visible:outline-none"
+      className={cn(
+        "group/list space-y-1 rounded-md",
+        // The ring sits on the selected row; a list without one rings itself.
+        index >= 0
+          ? "focus-visible:outline-none"
+          : "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+      )}
     >
       {entries.map((entry) => (
         <QueueRow

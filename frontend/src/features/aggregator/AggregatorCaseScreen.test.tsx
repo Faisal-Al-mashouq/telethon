@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approve, tick, triggerScenario } from "@/data/engine";
 import { useDemo } from "@/store/demo";
 import { nav, resetNav } from "@/test/navigation";
@@ -16,6 +16,10 @@ beforeEach(() => {
   resetNav();
   useDemo.getState().reset();
   useDemo.setState({ ready: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 function sendNovaCase() {
@@ -50,6 +54,43 @@ describe("AggregatorCaseScreen", () => {
       "href",
       "/en/aggregator",
     );
+  });
+
+  it("dates the received and due times when they aren't today", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 12, 9, 30));
+    useDemo.getState().reset();
+    useDemo.setState({ ready: true });
+    const acId = sendNovaCase();
+    const { data } = useDemo.getState();
+    const ac = data.aggregatorCases[acId];
+    useDemo.setState({
+      data: {
+        ...data,
+        aggregatorCases: {
+          ...data.aggregatorCases,
+          [acId]: {
+            ...ac,
+            sentAt: new Date(2026, 11, 3, 1, 4).getTime(),
+            slaDueAt: new Date(2026, 11, 3, 5, 4).getTime(),
+          },
+        },
+      },
+    });
+    renderIn("en", <AggregatorCaseScreen id={acId} />);
+    expect(screen.getByText("Received 3 Dec, 01:04")).toBeInTheDocument();
+    expect(screen.getByText("Due 3 Dec, 05:04")).toBeInTheDocument();
+  });
+
+  it("shows only the clock time for today", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 12, 9, 30));
+    useDemo.getState().reset();
+    useDemo.setState({ ready: true });
+    const acId = sendNovaCase();
+    renderIn("en", <AggregatorCaseScreen id={acId} />);
+    expect(screen.getByText(/^Received \d\d:\d\d$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Due \d\d:\d\d$/)).toBeInTheDocument();
   });
 
   it("stops the timer and marks the case fixed when a fix is posted", async () => {

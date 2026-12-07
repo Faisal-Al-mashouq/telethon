@@ -9,7 +9,7 @@ describe("StatusTracker", () => {
     const steps = screen.getAllByRole("listitem");
     expect(
       steps.map((s) => s.querySelector("[data-label]")?.textContent),
-    ).toEqual(["Received", "Finding the cause", "With your provider", "Fixed"]);
+    ).toEqual(["Received", "Finding the cause", "Being fixed", "Fixed"]);
     expect(steps[1]).toHaveAttribute("aria-current", "step");
     expect(steps[0]).toHaveTextContent("done");
     expect(steps[3]).toHaveTextContent("not yet");

@@ -28,4 +28,19 @@ describe("MaskedText", () => {
     );
     expect(screen.getByText("Hana Yousef")).toBeInTheDocument();
   });
+
+  it("takes a label that says what the reveal shows", () => {
+    renderIn(
+      "en",
+      <MaskedText
+        masked="H•••"
+        value="Hana"
+        onReveal={() => {}}
+        revealLabel="Reveal name (logged)"
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Reveal name (logged)" }),
+    ).toBeInTheDocument();
+  });
 });

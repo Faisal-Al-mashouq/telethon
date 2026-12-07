@@ -11,7 +11,7 @@ import { StatePanel } from "@/components/ui/StatePanel";
 import { PORTAL_AGGREGATOR } from "@/data/fixtures";
 import { scenarios } from "@/data/scenarios";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
-import { formatClock } from "@/lib/format";
+import { formatWhen } from "@/lib/format";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
 import { AggStatusChip } from "./AggStatusChip";
@@ -78,7 +78,9 @@ export function AggregatorCaseScreen({ id }: { id: string }) {
               </span>
             </Chip>
             <span className="text-sm text-fg-muted">
-              {t("detail.received", { time: formatClock(ac.sentAt, locale) })}
+              {t("detail.received", {
+                time: formatWhen(ac.sentAt, now, locale),
+              })}
             </span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-balance">
@@ -93,9 +95,11 @@ export function AggregatorCaseScreen({ id }: { id: string }) {
             <span className="tabular text-xs text-fg-subtle">
               {fixed && ac.stoppedAt !== undefined
                 ? t("detail.fixedAt", {
-                    time: formatClock(ac.stoppedAt, locale),
+                    time: formatWhen(ac.stoppedAt, now, locale),
                   })
-                : t("detail.due", { time: formatClock(ac.slaDueAt, locale) })}
+                : t("detail.due", {
+                    time: formatWhen(ac.slaDueAt, now, locale),
+                  })}
             </span>
           </div>
           <SlaTimer

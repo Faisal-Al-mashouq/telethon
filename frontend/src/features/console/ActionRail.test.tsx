@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useNow } from "@/store/clock";
@@ -134,5 +134,85 @@ describe("ActionRail", () => {
     expect(
       screen.getByRole("button", { name: /Edit/, expanded: false }),
     ).toBeInTheDocument();
+  });
+  it("shows what the customer will be told, and follows an edit to the owner", async () => {
+    renderIn("en", <Live id="CR-24814" />);
+    const preview = screen.getByRole("figure", {
+      name: "What customers will read",
+    });
+    expect(preview).toHaveTextContent(/Sahab Telecom's side/);
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Soob" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    expect(
+      screen.getByRole("figure", { name: "What customers will read" }),
+    ).not.toHaveTextContent(/Sahab/);
+  });
+
+  it("lets a person close a Soob-owned case once the team fixes it", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mark fixed and tell customers" }),
+    );
+    const c = useDemo.getState().data.cases["CR-24811"];
+    expect(c.stage).toBe("fixed");
+    expect(c.actions.at(-1)).toMatchObject({ kind: "fix_posted", by: "layla" });
+  });
+
+  it("shows whose approval covered a case that joined after it", () => {
+    const { data } = useDemo.getState();
+    const c = data.cases["CR-24811"];
+    useDemo.setState({
+      data: {
+        ...data,
+        cases: {
+          ...data.cases,
+          "CR-24811": {
+            ...c,
+            stage: "with_owner",
+            actions: [
+              {
+                kind: "covered",
+                by: "layla",
+                at: c.openedAt,
+                note: "INC-0409",
+              },
+            ],
+          },
+        },
+      },
+    });
+    renderIn("en", <Live id="CR-24811" />);
+    const activity = screen.getByRole("list", { name: "Activity" });
+    expect(
+      within(activity).getByText(/Covered by the approval of/),
+    ).toHaveTextContent("INC-0409");
+    expect(within(activity).getByText("Layla Al-Qahtani")).toBeInTheDocument();
+  });
+
+  it("returns focus to the button that opened a panel when it closes", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    const edit = screen.getByRole("button", { name: /Edit verdict/ });
+    await userEvent.click(edit);
+    await userEvent.keyboard("{Escape}");
+    expect(edit).toHaveFocus();
+    const reassign = screen.getByRole("button", { name: /Reassign/ });
+    await userEvent.click(reassign);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(reassign).toHaveFocus();
+  });
+
+  it("reads shortcuts by key position, so they work on an Arabic layout", () => {
+    renderIn("ar", <Live id="CR-24811" />);
+    act(() => {
+      fireEvent.keyDown(window, { key: "ش", code: "KeyA" });
+    });
+    act(() => {
+      fireEvent.keyDown(window, { key: "ش", code: "KeyA" });
+    });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("with_owner");
   });
 });

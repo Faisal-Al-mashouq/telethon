@@ -206,6 +206,16 @@ describe("edit, reject, reassign, reveal", () => {
     expect(c.actions.at(-1)).toMatchObject({ kind: "edited", by: "layla" });
   });
 
+  it("tells the customer the owner the human approved, not the AI's", () => {
+    let d = createInitialData(T0);
+    d = editVerdict(d, "CR-24814", { owner: "soob" }, "layla", T0);
+    d = approve(d, "CR-24814", "layla", T0);
+    const ack = d.notifications.find(
+      (n) => n.caseId === "CR-24814" && n.kind === "ack",
+    )!;
+    expect(ack.body).not.toMatch(/Sahab|سحاب/);
+  });
+
   it("can approve after a human picks the owner", () => {
     let d = createInitialData(T0);
     d = editVerdict(
@@ -280,6 +290,25 @@ describe("aggregator bridge", () => {
     )!;
     return { d: after, chatCaseId, now, acId: ac.id };
   }
+
+  it("records which human approval covers a case that joins after approval", () => {
+    const { d: approved, now } = approvedStory();
+    const incidentId = Object.values(approved.incidents).find(
+      (i) => i.scenarioId === 5 && i.aggregatorCaseId,
+    )!.id;
+    const before = new Set(Object.keys(approved.cases));
+    const d = spawnCustomers(approved, 1, 5, now + SEC);
+    const late = Object.values(d.cases).find((c) => !before.has(c.id))!;
+    expect(late.incidentId).toBe(incidentId);
+    expect(late.stage).toBe("with_owner");
+    expect(late.actions).toEqual([
+      expect.objectContaining({
+        kind: "covered",
+        by: "layla",
+        note: incidentId,
+      }),
+    ]);
+  });
 
   it("records L0's order-match confidence on every incident's first report", () => {
     const seeded = createInitialData(T0);

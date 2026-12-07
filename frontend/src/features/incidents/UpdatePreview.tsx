@@ -3,7 +3,7 @@
 import { SearchCheck, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { Chip } from "@/components/ui/Chip";
-import { scenarios } from "@/data/scenarios";
+import { customerAck, customerFixed } from "@/data/customerMessages";
 import type { DemoData } from "@/data/state";
 import type { Incident, Locale } from "@/data/types";
 import { useLocale, useT } from "@/i18n/I18nProvider";
@@ -22,9 +22,9 @@ export function UpdatePreview({
   incident: Incident;
 }) {
   const t = useT("incident");
-  const scenario = scenarios[incident.scenarioId];
+  const lead = data.cases[incident.caseIds[0]];
   const counts = languageCounts(data, incident);
-  const rejected = data.cases[incident.caseIds[0]]?.stage === "rejected";
+  const rejected = lead?.stage === "rejected";
 
   return (
     <section
@@ -41,7 +41,7 @@ export function UpdatePreview({
         <Message
           kind="ack"
           icon={<SearchCheck />}
-          text={scenario.customerAck}
+          text={customerAck(lead)}
           counts={counts}
           data={data}
           incident={incident}
@@ -50,7 +50,7 @@ export function UpdatePreview({
         <Message
           kind="fixed"
           icon={<Wrench />}
-          text={scenario.customerUpdate}
+          text={customerFixed(lead)}
           counts={counts}
           data={data}
           incident={incident}

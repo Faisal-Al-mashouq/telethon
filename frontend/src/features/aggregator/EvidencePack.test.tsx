@@ -60,6 +60,14 @@ describe("EvidencePack", () => {
     ).toBeInTheDocument();
   });
 
+  it("formats the customer count", () => {
+    renderIn(
+      "en",
+      <EvidencePack pack={{ ...packFor(5), customerCount: 128_450 }} />,
+    );
+    expect(screen.getByText("128,450")).toBeInTheDocument();
+  });
+
   it("reads in Arabic", () => {
     renderIn("ar", <EvidencePack pack={packFor(5)} />);
     expect(

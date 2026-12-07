@@ -86,7 +86,7 @@ export function CaseThread({ thread }: { thread: ThreadMessage[] }) {
               )}
               <p
                 className={cn(
-                  "text-base text-fg",
+                  "text-base [overflow-wrap:anywhere] break-words text-fg",
                   fix &&
                     "rounded-md border border-success-line bg-success-soft px-3 py-2",
                 )}

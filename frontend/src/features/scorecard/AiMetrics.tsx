@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { AiTag } from "@/components/domain/AiTag";
 import { useLocale, useT } from "@/i18n/I18nProvider";
-import { formatPercent } from "@/lib/format";
+import { formatPercent, percentPoints } from "@/lib/format";
 import { MIN_SAMPLES, reliableRate } from "./select";
 
 /** How well the AI layers do overall: L0 containment and L1 accuracy. */
@@ -90,7 +90,7 @@ function MetricCard({
             aria-label={name}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.round(rate! * 100)}
+            aria-valuenow={percentPoints(rate!)}
             aria-valuetext={pct}
             className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-accent-soft"
           >

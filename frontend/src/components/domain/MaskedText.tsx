@@ -11,6 +11,8 @@ export interface MaskedTextProps {
   /** Set once someone revealed it; the reveal is logged on the case. */
   revealedBy?: string;
   onReveal?: () => void;
+  /** What the reveal button says; defaults to the generic "Reveal customer details". */
+  revealLabel?: string;
   ltr?: boolean;
   className?: string;
 }
@@ -21,6 +23,7 @@ export function MaskedText({
   value,
   revealedBy,
   onReveal,
+  revealLabel,
   ltr,
   className,
 }: MaskedTextProps) {
@@ -48,8 +51,8 @@ export function MaskedText({
         <button
           type="button"
           onClick={onReveal}
-          aria-label={t("mask.revealLabel")}
-          title={t("mask.revealLabel")}
+          aria-label={revealLabel ?? t("mask.revealLabel")}
+          title={revealLabel ?? t("mask.revealLabel")}
           className="grid size-6 shrink-0 place-items-center rounded-sm text-fg-subtle transition-colors hover:bg-sunk hover:text-fg"
         >
           <Eye aria-hidden="true" className="size-3.5" />

@@ -74,13 +74,13 @@
     "steps": {
       "received": "Received",
       "diagnosing": "Finding the cause",
-      "with_provider": "With your provider",
+      "with_provider": "Being fixed",
       "fixed": "Fixed"
     },
     "detail": {
       "received": "We have your report and everything you told me.",
       "diagnosing": "Our specialist team is checking what went wrong.",
-      "with_provider": "The cause is found and your provider is fixing it.",
+      "with_provider": "We found the cause and it's being fixed now.",
       "fixed": "It's fixed. See the update below."
     },
     "state": {

@@ -14,6 +14,7 @@ import {
   seedAggregatorCases,
   seedCases,
 } from "./fixtures";
+import { customerAck, customerFixed } from "./customerMessages";
 import { investigationSeconds, scenarios } from "./scenarios";
 import { caseGroup, stageAt } from "./selectors";
 import type { DemoData } from "./state";
@@ -332,9 +333,18 @@ function joinIncident(d: DemoData, incident: Incident, c: Case, now: number) {
     grouped.count = incident.caseIds.length;
     grouped.at = now;
   }
-  // Joining an incident that a human already approved: the same approval covers this case.
+  // Joining an incident that a human already approved: that approval covers this case, and the
+  // case records whose approval it was so the activity never reads "no human actions".
   if (lead.stage === "with_owner") {
+    const approval = lead.actions.findLast((a) => a.kind === "approved");
     c.stage = "with_owner";
+    if (approval)
+      c.actions.push({
+        kind: "covered",
+        by: approval.by,
+        at: now,
+        note: incident.id,
+      });
     c.aggregatorCaseId = lead.aggregatorCaseId;
     notify(d, c, "ack", now);
     if (lead.aggregatorCaseId)
@@ -472,8 +482,7 @@ function reviewable(d: DemoData, caseId: string, now: number) {
 
 function notify(d: DemoData, c: Case, kind: "ack" | "fixed", now: number) {
   const customer = d.customers[c.customerId];
-  const scenario = scenarios[c.scenarioId];
-  const text = kind === "ack" ? scenario.customerAck : scenario.customerUpdate;
+  const text = kind === "ack" ? customerAck(c) : customerFixed(c);
   d.notifications.push({
     id: `n${nextSeq(d)}`,
     caseId: c.id,
@@ -495,7 +504,7 @@ function sentMessage(d: DemoData, by: string, at: number): ThreadMessage {
     kind: "sent",
     body: {
       en: `Approved by ${name.en} at Soob and sent with the evidence pack.`,
-      ar: `اعتمدته ${name.ar} في صوب وأُرسل مع حزمة الأدلة.`,
+      ar: `اعتمد الحالة في صوب: ${name.ar}، وأُرسلت مع حزمة الأدلة.`,
     },
   };
 }

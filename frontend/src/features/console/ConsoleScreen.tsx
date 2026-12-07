@@ -10,7 +10,7 @@ import { decidedQueue, reviewQueue, stageAt } from "@/data/selectors";
 import { useT } from "@/i18n/I18nProvider";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
-import { ActionRail, isTypingTarget } from "./ActionRail";
+import { ActionRail, isTypingTarget, shortcutKey } from "./ActionRail";
 import { CaseHeader } from "./CaseHeader";
 import { CaseQueue } from "./CaseQueue";
 import { CustomerSummary } from "./CustomerSummary";
@@ -55,7 +55,7 @@ export function ConsoleScreen() {
       if (!useDemo.getState().shortcuts) return;
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
-      const key = e.key.toLowerCase();
+      const key = shortcutKey(e);
       if (key !== "j" && key !== "k") return;
       const all = [...entries, ...decided];
       const i = all.findIndex((x) => x.leadCaseId === selectedId);
@@ -79,7 +79,7 @@ export function ConsoleScreen() {
       </div>
     );
   }
-  if (state === "empty") {
+  if (state === "empty" || (entries.length === 0 && decided.length === 0)) {
     return (
       <div className={`grid place-items-center ${paneHeight}`}>
         <StatePanel

@@ -85,9 +85,45 @@ export function formatNumber(
   return new Intl.NumberFormat(intlLocale[locale], options).format(value);
 }
 
+/** Whole percentage points. Anything short of 1 tops out at 99, so 0.996 never reads as certain. */
+export function percentPoints(fraction: number): number {
+  const points = Math.round(fraction * 100);
+  return fraction < 1 ? Math.min(points, 99) : points;
+}
+
 export function formatPercent(fraction: number, locale: Locale): string {
-  return formatNumber(fraction, locale, {
+  return formatNumber(percentPoints(fraction) / 100, locale, {
     style: "percent",
     maximumFractionDigits: 0,
   });
+}
+
+const dayTimeFormats = new Map<Locale, Intl.DateTimeFormat>();
+
+function sameDay(a: number, b: number): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  return (
+    x.getFullYear() === y.getFullYear() &&
+    x.getMonth() === y.getMonth() &&
+    x.getDate() === y.getDate()
+  );
+}
+
+/** Clock time for today ("01:04"), with a short Gregorian date otherwise ("3 Dec, 01:04"). */
+export function formatWhen(at: number, now: number, locale: Locale): string {
+  if (sameDay(at, now)) return formatClock(at, locale);
+  let f = dayTimeFormats.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(intlLocale[locale], {
+      calendar: "gregory",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    dayTimeFormats.set(locale, f);
+  }
+  return f.format(at);
 }

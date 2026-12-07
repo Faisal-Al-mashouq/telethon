@@ -267,7 +267,8 @@ function group(d: DemoData, c: Case, now: number) {
       x.id !== c.id &&
       x.scenarioId === c.scenarioId &&
       !x.incidentId &&
-      (x.stage === "investigating" || x.stage === "review"),
+      // A peer L1 is still investigating has no verdict yet; it joins when it finishes.
+      stageAt(x, now) === "review",
   );
   if (peers.length === 0) return;
 
@@ -298,9 +299,13 @@ function group(d: DemoData, c: Case, now: number) {
 
 function joinIncident(d: DemoData, incident: Incident, c: Case, now: number) {
   const lead = d.cases[incident.caseIds[0]];
-  incident.caseIds.push(c.id);
   c.incidentId = incident.id;
   c.verdict = clone(lead.verdict);
+  // Keep the first customer to report at the front, even if L1 finished them last.
+  incident.caseIds.push(c.id);
+  incident.caseIds.sort((a, b) => d.cases[a].openedAt - d.cases[b].openedAt);
+  const first = incident.timeline.find((e) => e.kind === "first_report");
+  if (first) first.at = d.cases[incident.caseIds[0]].openedAt;
   const grouped = incident.timeline.find((e) => e.kind === "grouped");
   if (grouped) {
     grouped.count = incident.caseIds.length;

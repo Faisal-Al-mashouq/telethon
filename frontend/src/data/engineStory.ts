@@ -114,6 +114,12 @@ export const story: StoryStep[] = [
   tickAt(46 * SEC), // the agent would be due now, but it is off
   tickAt(49 * SEC), // L1 finishes the chat case; it joins INC-0413, covered by the approval
   at(50 * SEC, { type: "reveal", caseId: CHAT_CASE }),
+  // The reviewer ends the standing approval. A late report joins INC-0413 but waits for review,
+  // and approving it adds it to the case Nova already has.
+  at(51 * SEC, { type: "stopAutoJoin", incidentId: "INC-0413" }),
+  at(52 * SEC, { type: "stopAutoJoin", incidentId: "INC-0413" }), // already stopped: no change
+  at(53 * SEC, { type: "spawn", count: 1, scenarioId: 5 }),
+  at(54 * SEC, { type: "approve", caseId: "CR-24854" }),
 
   // Soob-owned and customer-owned cases: approve, then close by hand.
   at(60 * SEC, { type: "approve", caseId: "CR-24811" }),

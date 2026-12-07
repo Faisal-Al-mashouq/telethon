@@ -224,6 +224,41 @@ export function customerStatus(c: Case, now: number): TrackerStatus {
   return "diagnosing";
 }
 
+export interface StandingApproval {
+  incidentId: string;
+  /** Who approved the incident, and when. */
+  by: string;
+  at: number;
+  /** Later reports that went to the owner on that approval, with no review of their own. */
+  covered: number;
+  stopped?: { by: string; at: number };
+}
+
+/**
+ * The approval a later report of the same fault rides on, while the incident is with its owner.
+ * Undefined before approval and once the incident is fixed, rejected or returned.
+ */
+export function standingApproval(
+  d: DemoData,
+  c: Case,
+): StandingApproval | undefined {
+  const incident = c.incidentId ? d.incidents[c.incidentId] : undefined;
+  const approval = incident?.timeline.find((e) => e.kind === "approved");
+  if (!incident || !approval) return undefined;
+  if (d.cases[incident.caseIds[0]]?.stage !== "with_owner") return undefined;
+  return {
+    incidentId: incident.id,
+    by: approval.by,
+    at: approval.at,
+    covered: incident.caseIds.filter((id) =>
+      d.cases[id].actions.some(
+        (a) => a.kind === "covered" && a.note === incident.id,
+      ),
+    ).length,
+    stopped: incident.autoJoinStopped,
+  };
+}
+
 /** Nothing more happens on it: the aggregator fixed it, or returned it to Soob. */
 export function aggregatorCaseClosed(ac: AggregatorCase): boolean {
   return ac.status === "fixed" || ac.status === "returned";

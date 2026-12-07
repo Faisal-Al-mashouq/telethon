@@ -202,6 +202,11 @@ class TimelineEvent(CamelModel):
     confidence: float | None = None
 
 
+class AutoJoinStop(CamelModel):
+    by: str
+    at: int
+
+
 class Incident(CamelModel):
     id: str
     scenario_id: ScenarioId
@@ -209,6 +214,9 @@ class Incident(CamelModel):
     created_at: int
     timeline: list[TimelineEvent]
     aggregator_case_id: str | None = None
+    # A reviewer ended the standing approval: later reports of the same fault still join the
+    # incident, but wait for review instead of going to the owner on the earlier approval.
+    auto_join_stopped: AutoJoinStop | None = None
 
 
 # "returned": the aggregator said the fault isn't theirs; Soob's reviewer has the case again.

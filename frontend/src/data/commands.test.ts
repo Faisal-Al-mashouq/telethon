@@ -98,6 +98,10 @@ describe("runCommand", () => {
         ),
     ],
     [
+      { type: "stopAutoJoin", incidentId: "INC-0409" },
+      (d) => engine.stopAutoJoin(d, "INC-0409", CURRENT_REVIEWER, now),
+    ],
+    [
       {
         type: "returnCase",
         aggregatorCaseId: "AC-1036",
@@ -176,6 +180,7 @@ describe("runCommand", () => {
         "reveal",
         "setAgentAuto",
         "spawn",
+        "stopAutoJoin",
         "trigger",
       ].sort(),
     );

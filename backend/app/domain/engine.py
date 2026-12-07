@@ -15,6 +15,7 @@ from app.domain.content import content, investigation_ms, make_customer, make_or
 from app.domain.types import (
     Aggregator,
     AggregatorCase,
+    AutoJoinStop,
     Case,
     CaseStage,
     Channel,
@@ -363,6 +364,17 @@ def _add_case(
     return case_id
 
 
+def _same_fault(d: DemoData, a: Case, b: Case) -> bool:
+    """The same fault: the same failure state, at the same aggregator, on the same product.
+    Anything less and the report stands alone, however alike the two customers sound."""
+    x, y = d.orders.get(a.order_id), d.orders.get(b.order_id)
+    return (
+        a.scenario_id == b.scenario_id
+        and (x.aggregator_id if x else None) == (y.aggregator_id if y else None)
+        and (x.product.en if x else None) == (y.product.en if y else None)
+    )
+
+
 def _group(d: DemoData, c: Case, now: int) -> None:
     """L1 groups a new case with open cases that share its root cause."""
     # A fault on a customer's own phone is theirs alone, however many share the pattern.
@@ -372,7 +384,7 @@ def _group(d: DemoData, c: Case, now: int) -> None:
         (
             i
             for i in d.incidents.values()
-            if i.scenario_id == c.scenario_id
+            if _same_fault(d, d.cases[i.case_ids[0]], c)
             and any(d.cases[cid].stage not in ("fixed", "rejected") for cid in i.case_ids)
         ),
         None,
@@ -384,7 +396,7 @@ def _group(d: DemoData, c: Case, now: int) -> None:
         x
         for x in d.cases.values()
         if x.id != c.id
-        and x.scenario_id == c.scenario_id
+        and _same_fault(d, x, c)
         and not x.incident_id
         # A peer L1 is still investigating has no verdict yet; it joins when it finishes.
         and stage_at(x, now) == "review"
@@ -437,7 +449,8 @@ def _join_incident(d: DemoData, incident: Incident, c: Case, now: int) -> None:
     # case records whose approval it was. The incident's timeline holds the approval, because the
     # lead can be a late first reporter that was itself only covered. No approval, nothing is sent.
     approval = next((e for e in reversed(incident.timeline) if e.kind == "approved"), None)
-    if approval and lead.stage == "with_owner":
+    # A reviewer can end that standing approval; from then on a late case waits for review.
+    if approval and lead.stage == "with_owner" and not incident.auto_join_stopped:
         c.stage = "with_owner"
         c.actions.append(HumanAction(kind="covered", by=approval.by, at=now, note=incident.id))
         c.aggregator_case_id = lead.aggregator_case_id
@@ -681,6 +694,22 @@ def approve(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     if incident:
         incident.timeline.append(TimelineEvent(kind="approved", at=now, by=by, actor="human"))
 
+    # Reports held back after the standing approval ended join the case the owner already has.
+    sent = (
+        d.aggregator_cases.get(incident.aggregator_case_id)
+        if incident and incident.aggregator_case_id
+        else None
+    )
+    if (
+        sent
+        and not aggregator_case_closed(sent)
+        and sent.aggregator_id == lead.verdict.aggregator_id
+    ):
+        sent.customer_count += len(cases)
+        for c in cases:
+            c.aggregator_case_id = sent.id
+        return d
+
     if lead.verdict.owner == "aggregator" and aggregator:
         d.counters.aggregator_case += 1
         ac = AggregatorCase(
@@ -857,6 +886,19 @@ def post_fix(
     _close_cases(
         d, list(ids), by, "agent" if is_agent else "human", now, confidence if is_agent else None
     )
+    return d
+
+
+def stop_auto_join(data: DemoData, incident_id: str, by: str, now: int) -> DemoData:
+    """Ends an incident's standing approval. Reports already covered stay with the owner; later
+    ones join the incident and wait for a reviewer."""
+    incident = data.incidents.get(incident_id)
+    if not incident or incident.auto_join_stopped:
+        return data
+    if not any(e.kind == "approved" for e in incident.timeline):
+        return data
+    d = _clone(data)
+    d.incidents[incident_id].auto_join_stopped = AutoJoinStop(by=by, at=now)
     return d
 
 

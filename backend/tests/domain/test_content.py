@@ -67,7 +67,7 @@ def test_make_customer_matches_every_customer_the_story_generated() -> None:
         if cid.startswith("g")
     }
 
-    assert len(generated) == 25  # 2 triggers, spawn 20, spawn 3
+    assert len(generated) == 26  # 2 triggers, spawn 20, spawn 1, spawn 3
     for cid, entry in generated.items():
         assert Customer.model_validate(entry) == make_customer(int(cid[1:]))
 

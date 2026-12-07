@@ -11,6 +11,7 @@ import {
   returnCase,
   reveal,
   spawnCustomers,
+  stopAutoJoin,
   tick,
   triggerScenario,
 } from "./engine";
@@ -454,6 +455,106 @@ describe("aggregator bridge", () => {
     expect(
       d.notifications.filter((n) => n.caseId === "CR-24811").map((n) => n.kind),
     ).toEqual(["ack", "fixed"]);
+  });
+});
+
+describe("standing approval", () => {
+  /** The story's incident, approved and with Nova. */
+  function approvedIncident() {
+    const { d: review, chatCaseId, now } = storyAtReview();
+    const d = approve(
+      { ...review, agentAuto: false },
+      chatCaseId,
+      "layla",
+      now,
+    );
+    const incidentId = d.cases[chatCaseId].incidentId!;
+    const acId = d.cases[chatCaseId].aggregatorCaseId!;
+    return { d, chatCaseId, incidentId, acId, now };
+  }
+
+  it("covers a later report of the same fault without a second review", () => {
+    const { d, incidentId, acId, now } = approvedIncident();
+    const after = spawnCustomers(d, 1, 5, now + MIN);
+    const late = after.cases[after.incidents[incidentId].caseIds.at(-1)!];
+    expect(late.stage).toBe("with_owner");
+    expect(late.actions.at(-1)).toMatchObject({ kind: "covered", by: "layla" });
+    expect(after.aggregatorCases[acId].customerCount).toBe(22);
+  });
+
+  it("leaves a report alone when the aggregator or the product differs", () => {
+    // Two Nova eSIM reports are grouped and approved. Then Hana reports her Sahab top-up, which
+    // L1 files under the same failure state: it must not ride on the Nova approval.
+    let d = triggerScenario(createInitialData(T0), 5, T0);
+    d = triggerScenario(d, 5, T0 + SEC);
+    d = tick(d, T0 + 30 * SEC);
+    const lead = Object.values(d.cases).find((c) => c.openedAt === T0)!;
+    d = approve(d, lead.id, "layla", T0 + 31 * SEC);
+    const incident = d.incidents[d.cases[lead.id].incidentId!];
+    d = escalateFromChat(
+      d,
+      {
+        orderId: "ORD-77544",
+        text: "my top-up didn't arrive",
+        locale: "en",
+        channel: "chat",
+      },
+      T0 + 40 * SEC,
+    );
+    d = tick(d, T0 + 60 * SEC);
+    const other = d.cases[d.chat.caseId!];
+    expect(stageAt(other, T0 + 60 * SEC)).toBe("review");
+    expect(other.incidentId).toBeUndefined();
+    expect(other.actions).toEqual([]);
+    expect(d.incidents[incident.id].caseIds).toHaveLength(2);
+  });
+
+  it("stops covering later reports once the reviewer stops it, and holds them for review", () => {
+    const { d, incidentId, acId, now } = approvedIncident();
+    const stopped = stopAutoJoin(d, incidentId, "layla", now + MIN);
+    expect(stopped.incidents[incidentId].autoJoinStopped).toEqual({
+      by: "layla",
+      at: now + MIN,
+    });
+    const after = spawnCustomers(stopped, 1, 5, now + 2 * MIN);
+    const incident = after.incidents[incidentId];
+    expect(incident.caseIds).toHaveLength(22);
+    const held = after.cases[incident.caseIds.at(-1)!];
+    expect(stageAt(held, now + 2 * MIN)).toBe("review");
+    expect(held.actions).toEqual([]);
+    expect(after.aggregatorCases[acId].customerCount).toBe(21);
+    expect(after.notifications).toHaveLength(stopped.notifications.length);
+  });
+
+  it("adds a held report to the case the owner already has when the reviewer approves it", () => {
+    const { d, incidentId, acId, now } = approvedIncident();
+    let after = stopAutoJoin(d, incidentId, "layla", now + MIN);
+    after = spawnCustomers(after, 1, 5, now + 2 * MIN);
+    const heldId = after.incidents[incidentId].caseIds.at(-1)!;
+    const approved = approve(after, heldId, "majed", now + 3 * MIN);
+    expect(approved.cases[heldId]).toMatchObject({
+      stage: "with_owner",
+      aggregatorCaseId: acId,
+    });
+    expect(approved.cases[heldId].actions.at(-1)).toMatchObject({
+      kind: "approved",
+      by: "majed",
+    });
+    expect(approved.aggregatorCases[acId].customerCount).toBe(22);
+    expect(Object.keys(approved.aggregatorCases)).toEqual(
+      Object.keys(after.aggregatorCases),
+    );
+    expect(approved.notifications).toHaveLength(after.notifications.length + 1);
+  });
+
+  it("can't be stopped before approval, twice, or on an unknown incident", () => {
+    const { d: review, chatCaseId } = storyAtReview();
+    const pending = review.cases[chatCaseId].incidentId!;
+    expect(stopAutoJoin(review, pending, "layla", T0)).toBe(review);
+    const { d, incidentId, now } = approvedIncident();
+    const stopped = stopAutoJoin(d, incidentId, "layla", now);
+    expect(stopAutoJoin(stopped, incidentId, "majed", now + MIN)).toBe(stopped);
+    expect(stopAutoJoin(d, "INC-0000", "layla", now)).toBe(d);
   });
 });
 

@@ -1,7 +1,8 @@
 # CaseRelay: project report
 
 Telethon 2026, Track 2 (telecom AI). Team: Faisal, Ajlan, Nawaf. Built for **Soob (صوب)**, a Saudi
-MVNO and aggregator platform. **Confidential: the idea is not to be shared outside the team.**
+marketplace that compares and sells mobile plans, SIMs and eSIMs from several operators. Soob is a
+licensed broker, not an operator. **Confidential: the idea is not to be shared outside the team.**
 
 This is the one place that says what exists, how to run it and what is still open. The other docs go
 deeper on one topic each (see [Where things are](#where-things-are)).
@@ -187,6 +188,14 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
   - The front end went through three rounds with fresh reviewers, then motion, polish and final reviews ([REVIEW-LOG.md](REVIEW-LOG.md)).
   - The backend went through an isolated review before merging, and every finding was fixed test-first (PR #5).
 - **Scenario 5 walk:** passes in local and remote mode.
+
+## Rules added on 8 Dec 2026
+
+- **The comparison across aggregators.** Soob sells for every aggregator, so the others are a control group no single operator has. Scenario 5 carries it (`evidence.peers`): Nova 0 of 23 eSIM profiles released since 09:40, the others 61 of 63. The reviewer sees it per aggregator under the verdict. The owner's evidence pack and the evidence API carry the owner's own count against one total for everyone else, with no names.
+- **Same fault.** L1 groups two reports only when the failure state, the aggregator and the product all match (`sameFault` in the engine). A report that differs on any of them stands alone.
+- **Standing approval.** A later report of the same fault goes to the owner on the incident's approval, with no second review. The console shows how many joined this way, and a reviewer can stop it (`stopAutoJoin`). After that, later reports join the incident and wait for review; approving one adds it to the case the owner already has.
+- **Return to Soob.** An aggregator can say a case isn't theirs, with a required reason (`returnCase`, `POST /api/aggregator/cases/{id}/return`, a folded form in the portal). Its clock, reminders and agent stop, every case it covered goes back to review with the reason on it, and no customer is told anything new. The reviewer sends it again, which opens a new case, or changes the owner. It is not an MCP tool yet.
+- **The scorecard says its 30-day history is sample data.**
 
 ## Known gaps and open decisions
 

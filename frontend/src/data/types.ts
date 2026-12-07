@@ -198,6 +198,11 @@ export interface Incident {
   createdAt: number;
   timeline: TimelineEvent[];
   aggregatorCaseId?: string;
+  /**
+   * A reviewer ended the standing approval: later reports of the same fault still join the
+   * incident, but wait for review instead of going to the owner on the earlier approval.
+   */
+  autoJoinStopped?: { by: string; at: number };
 }
 
 export type AggregatorCaseStatus =

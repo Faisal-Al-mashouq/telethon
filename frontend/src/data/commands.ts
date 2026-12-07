@@ -49,6 +49,7 @@ export type Command =
       by: string;
       reason: string;
     }
+  | { type: "stopAutoJoin"; incidentId: string }
   | { type: "setAgentAuto"; on: boolean }
   | { type: "chatAppend"; messages: Omit<ChatMessage, "id" | "at">[] }
   | { type: "chatStep"; step: ChatSession["step"] }
@@ -69,6 +70,7 @@ export const commandTypes = [
   "markFixed",
   "postFix",
   "returnCase",
+  "stopAutoJoin",
   "setAgentAuto",
   "chatAppend",
   "chatStep",
@@ -130,6 +132,8 @@ export function runCommand(
         { by: cmd.by, reason: cmd.reason },
         now,
       );
+    case "stopAutoJoin":
+      return engine.stopAutoJoin(data, cmd.incidentId, me, now);
     case "setAgentAuto":
       return data.agentAuto === cmd.on ? data : { ...data, agentAuto: cmd.on };
     case "chatAppend":

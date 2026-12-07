@@ -265,13 +265,26 @@ function addCase(d: DemoData, input: NewCaseInput, now: number): string {
   return id;
 }
 
+/**
+ * The same fault: the same failure state, at the same aggregator, on the same product. Anything
+ * less and the report stands alone, however alike the two customers sound.
+ */
+function sameFault(d: DemoData, a: Case, b: Case) {
+  const [x, y] = [d.orders[a.orderId], d.orders[b.orderId]];
+  return (
+    a.scenarioId === b.scenarioId &&
+    x?.aggregatorId === y?.aggregatorId &&
+    x?.product.en === y?.product.en
+  );
+}
+
 /** L1 groups a new case with open cases that share its root cause. */
 function group(d: DemoData, c: Case, now: number) {
   // A fault on a customer's own phone is theirs alone, however many share the pattern.
   if (c.verdict.owner === "customer") return;
   const open = Object.values(d.incidents).find(
     (i) =>
-      i.scenarioId === c.scenarioId &&
+      sameFault(d, d.cases[i.caseIds[0]], c) &&
       i.caseIds.some(
         (id) => !["fixed", "rejected"].includes(d.cases[id].stage),
       ),
@@ -283,7 +296,7 @@ function group(d: DemoData, c: Case, now: number) {
   const peers = Object.values(d.cases).filter(
     (x) =>
       x.id !== c.id &&
-      x.scenarioId === c.scenarioId &&
+      sameFault(d, x, c) &&
       !x.incidentId &&
       // A peer L1 is still investigating has no verdict yet; it joins when it finishes.
       stageAt(x, now) === "review",
@@ -340,8 +353,9 @@ function joinIncident(d: DemoData, incident: Incident, c: Case, now: number) {
   // Joining an incident that a human already approved: that approval covers this case, and the
   // case records whose approval it was. The incident's timeline holds the approval, because the
   // lead can be a late first reporter that was itself only covered. No approval, nothing is sent.
+  // A reviewer can end that standing approval; from then on a late case waits for review.
   const approval = incident.timeline.findLast((e) => e.kind === "approved");
-  if (approval && lead.stage === "with_owner") {
+  if (approval && lead.stage === "with_owner" && !incident.autoJoinStopped) {
     c.stage = "with_owner";
     c.actions.push({
       kind: "covered",
@@ -573,6 +587,20 @@ export function approve(
   }
   incident?.timeline.push({ kind: "approved", at: now, by, actor: "human" });
 
+  // Reports held back after the standing approval ended join the case the owner already has.
+  const sent = incident?.aggregatorCaseId
+    ? d.aggregatorCases[incident.aggregatorCaseId]
+    : undefined;
+  if (
+    sent &&
+    !aggregatorCaseClosed(sent) &&
+    sent.aggregatorId === lead.verdict.aggregatorId
+  ) {
+    sent.customerCount += cases.length;
+    for (const c of cases) c.aggregatorCaseId = sent.id;
+    return d;
+  }
+
   if (lead.verdict.owner === "aggregator") {
     const aggregator = aggregatorOf(lead)!;
     d.counters.aggregatorCase += 1;
@@ -770,6 +798,24 @@ export function postFix(
     now,
     isAgent ? fix.confidence : undefined,
   );
+  return d;
+}
+
+/**
+ * Ends an incident's standing approval. Reports already covered stay with the owner; later ones
+ * join the incident and wait for a reviewer.
+ */
+export function stopAutoJoin(
+  data: DemoData,
+  incidentId: string,
+  by: string,
+  now: number,
+): DemoData {
+  const incident = data.incidents[incidentId];
+  if (!incident || incident.autoJoinStopped) return data;
+  if (!incident.timeline.some((e) => e.kind === "approved")) return data;
+  const d = clone(data);
+  d.incidents[incidentId].autoJoinStopped = { by, at: now };
   return d;
 }
 

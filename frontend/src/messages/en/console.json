@@ -71,6 +71,13 @@
     "thinking": "Choosing the next check",
     "live": "Live model: {model}"
   },
+  "standing": {
+    "heading": "Standing approval",
+    "body": "Later reports of this fault join {incident} and go to the owner on {name}'s approval, with no second review. A report joins only when the aggregator, the product and the failure state all match.",
+    "count": "Joined this way so far: {count}",
+    "stop": "Stop auto-join",
+    "stopped": "Auto-join stopped by {name} at {time}. Later reports of this fault wait for review."
+  },
   "returnedNote": {
     "title": "Returned by {name}",
     "next": "Send it again with what they need, or change the owner."

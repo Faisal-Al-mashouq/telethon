@@ -22,6 +22,7 @@ import { InvestigatingSteps } from "./InvestigatingSteps";
 import { L1Checks } from "./L1Checks";
 import { OperatorComparison } from "./OperatorComparison";
 import { ReturnedNote } from "./ReturnedNote";
+import { StandingApproval } from "./StandingApproval";
 import { useL1Run } from "./useL1Run";
 import { VerdictCard } from "./VerdictCard";
 
@@ -172,6 +173,7 @@ function Findings({
   now: number;
   stage: CaseStage | undefined;
 }) {
+  const data = useDemo((s) => s.data);
   const investigating = stage === "investigating";
   const arrived = useChangedWhileWatching(investigating, kase.id);
   const run = useL1Run(kase.id, investigating);
@@ -196,6 +198,7 @@ function Findings({
           }
         />
       )}
+      <StandingApproval data={data} kase={kase} />
       <EvidencePanel
         evidence={scenarios[kase.scenarioId].evidence}
         className={

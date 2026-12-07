@@ -6,7 +6,7 @@ export const buttonStyles = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none",
     "transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out",
-    "active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
+    "active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50",
     "[&_svg]:size-4 [&_svg]:shrink-0",
   ],
   {
@@ -26,7 +26,8 @@ export const buttonStyles = cva(
         sm: "h-7 px-2.5 text-sm",
         md: "h-8 px-3 text-base",
         lg: "h-10 px-4 text-md",
-        icon: "size-8",
+        // 32px to look at, 40px to hit: the dense console's minimum target.
+        icon: "relative size-8 after:absolute after:-inset-1 after:content-['']",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

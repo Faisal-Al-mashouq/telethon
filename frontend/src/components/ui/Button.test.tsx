@@ -36,4 +36,12 @@ describe("Button", () => {
     const [a, b] = screen.getAllByRole("button");
     expect(a.className).not.toBe(b.className);
   });
+
+  it("gives an icon button a 40px target around its 32px face", () => {
+    render(<Button size="icon" aria-label="Copy" />);
+    expect(screen.getByRole("button", { name: "Copy" })).toHaveClass(
+      "size-8",
+      "after:-inset-1",
+    );
+  });
 });

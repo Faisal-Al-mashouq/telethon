@@ -53,7 +53,7 @@ export function MaskedText({
           onClick={onReveal}
           aria-label={revealLabel ?? t("mask.revealLabel")}
           title={revealLabel ?? t("mask.revealLabel")}
-          className="grid size-6 shrink-0 place-items-center rounded-sm text-fg-subtle transition-colors hover:bg-sunk hover:text-fg"
+          className="relative grid size-6 shrink-0 place-items-center rounded-sm text-fg-subtle transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-sunk hover:text-fg"
         >
           <Eye aria-hidden="true" className="size-3.5" />
         </button>

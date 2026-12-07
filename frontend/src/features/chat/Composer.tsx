@@ -81,7 +81,7 @@ export function Composer({
           type="submit"
           aria-label={t("composer.send")}
           disabled={disabled || !text}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white shadow-e1 transition-[background-color,transform] duration-150 hover:not-disabled:bg-accent-hover active:not-disabled:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white shadow-e1 transition-[background-color,transform] duration-150 hover:not-disabled:bg-accent-hover active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <SendHorizontal aria-hidden className="size-5 rtl:-scale-x-100" />
         </button>

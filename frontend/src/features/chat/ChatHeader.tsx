@@ -44,7 +44,7 @@ export function ChatHeader({
         aria-label={t("header.startOverLabel")}
         title={t("header.startOver")}
         onClick={onStartOver}
-        className="size-11"
+        className="size-11 after:inset-0"
       >
         <RotateCcw aria-hidden className="rtl:-scale-x-100" />
       </Button>

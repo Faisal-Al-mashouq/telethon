@@ -96,7 +96,7 @@ export function PresenterBar() {
         type="button"
         onClick={() => useDemo.getState().setPresenterOpen(true)}
         aria-label={t("expand")}
-        className="fixed end-4 bottom-4 z-40 flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-ink-fg shadow-e2 transition-transform active:scale-[0.97]"
+        className="fixed end-4 bottom-4 z-40 flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-ink-fg shadow-e2 transition-transform active:scale-[0.96]"
       >
         <SlidersHorizontal aria-hidden className="size-4" strokeWidth={1.75} />
         {timer.startedAt !== undefined && clock}
@@ -125,7 +125,7 @@ export function PresenterBar() {
   };
 
   const ctl =
-    "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-ink-fg transition-[background-color,transform] duration-150 hover:bg-ink-raised active:scale-[0.97] [&_svg]:size-4";
+    "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-ink-fg transition-[background-color,transform] duration-150 hover:bg-ink-raised active:scale-[0.96] [&_svg]:size-4";
 
   return (
     <section

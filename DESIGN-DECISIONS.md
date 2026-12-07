@@ -275,3 +275,21 @@ Every remaining animation was checked against the skill's ten standards and STAN
 
 The session had no taste corrections from the user, only the handover brief, so no taste rules were recorded. Proposal only, not applied: add "Before building or changing UI, read DESIGN.md." to CLAUDE.md once the team agrees.
 
+
+## DESIGN.md (Impeccable `document`)
+
+`DESIGN.md` and `.impeccable/design.json` were written from the code, not from intent. The calls that weren't mechanical:
+
+- **The North Star is "The Quiet Control Room".** Colour and motion are spent only on four signals: an owner, a breach, low confidence and an approval. That is the brief's "calm enterprise" turned into a rule a reviewer can apply.
+- **The palette has names.** Night Desk Navy, Relay Teal, Partner Violet, Breach Red, Caution Amber, Resolved Green, Cool Paper and White Sheet.
+- **Twelve named rules, each checked in the code.** Seven came from the build (One Owner Colour, AI Is Always Labelled, Masked by Default, Logical Sides Only, Motion Marks a Change Someone Is Watching, No Side Bars on Rounded Boxes, Western Digits). The writer added five (Four Signals, One Swap, Arabic Never Tracks, Flat and Bordered, Signal Is Not Depth).
+- **Inconsistencies found and left as they are.** Each is small and none breaks a must-pass check:
+  - `themeColor` doesn't match ink.
+  - `--text-3xl` and `--ease-in-out` are unused.
+  - Console text fields lack the partner portal's focus ring.
+  - Table header weight differs between incidents and the portal.
+  - A few font sizes and radii sit off-scale (`text-[10px]`/`[11px]`, `rounded-[2px]`).
+  - Two hover colours are redundant.
+  - The partner monogram is hard-coded.
+  - Page title sizes differ between staff and partner pages.
+- **The investigating chip in the queue is teal, so it borrows Soob's owner colour.** See "Final review" for whether it changed.

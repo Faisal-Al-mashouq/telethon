@@ -116,7 +116,11 @@ export function ActionRail({
   const doApprove = () => {
     if (!canApprove) return;
     approve(kase.id);
-    toast.success(t("toast.approved", { owner: ownerName }));
+    toast.success(
+      verdict.owner === "customer"
+        ? t("toast.approvedCustomer")
+        : t("toast.approved", { owner: ownerName }),
+    );
   };
 
   // Closing a panel puts focus back on the button that opened it, so the reviewer keeps their place.

@@ -1,12 +1,18 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
 import { renderIn } from "@/test/render";
 import { ActionRail } from "./ActionRail";
 
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
+
 beforeEach(() => {
+  vi.mocked(toast.success).mockClear();
   useDemo.getState().reset();
   useDemo.setState({ ready: true });
 });
@@ -225,6 +231,9 @@ describe("ActionRail", () => {
     renderIn("en", <Live id="CR-24827" />);
     await userEvent.click(
       screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Approved. Fix steps sent to the customer.",
     );
     expect(screen.getByText("Customer")).toBeInTheDocument();
     await userEvent.click(

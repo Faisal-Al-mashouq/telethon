@@ -93,7 +93,7 @@
     "approve": "اعتماد وإرسال",
     "approveAggregator": "يرسل الحالة والأدلة إلى {owner}، ثم يُبلغ {customers} بما يجري.",
     "approveSoob": "يحوّل الحالة إلى {team}، ثم يُبلغ {customers} بما يجري.",
-    "approveCustomer": "يرسل إلى {customers} خطوات الإصلاح من جهتهم. لا يُرسل شيء إلى أي شريك.",
+    "approveCustomer": "يرسل إلى {customers} خطوات تعديل الإعداد في الجوال. لا يُرسل شيء إلى أي شريك.",
     "blocked": "حدّد مسؤول العطل أولًا",
     "edit": "تعديل الحكم",
     "reject": "رفض",
@@ -141,6 +141,7 @@
   },
   "toast": {
     "approved": "اعتُمدت وأُرسلت إلى {owner}.",
+    "approvedCustomer": "اعتُمدت وأُرسلت خطوات الإصلاح إلى العميل.",
     "rejected": "رُفض الحكم",
     "reassigned": "أُعيد الإسناد إلى {name}",
     "edited": "حُدّث الحكم",

@@ -19,6 +19,8 @@ import { CaseQueue } from "./CaseQueue";
 import { CustomerSummary } from "./CustomerSummary";
 import { EvidencePanel } from "./EvidencePanel";
 import { InvestigatingSteps } from "./InvestigatingSteps";
+import { L1Checks } from "./L1Checks";
+import { useL1Run } from "./useL1Run";
 import { VerdictCard } from "./VerdictCard";
 
 const paneHeight = "h-[calc(100dvh-var(--staff-header-h)-var(--presenter-h))]";
@@ -170,7 +172,9 @@ function Findings({
 }) {
   const investigating = stage === "investigating";
   const arrived = useChangedWhileWatching(investigating, kase.id);
-  if (investigating) return <InvestigatingSteps kase={kase} now={now} />;
+  const run = useL1Run(kase.id, investigating);
+  if (investigating)
+    return <InvestigatingSteps kase={kase} now={now} run={run} />;
   return (
     <>
       <VerdictCard
@@ -185,6 +189,7 @@ function Findings({
             : undefined
         }
       />
+      {run && <L1Checks run={run} />}
     </>
   );
 }

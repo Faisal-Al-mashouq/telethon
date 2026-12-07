@@ -45,7 +45,7 @@ describe("agent definitions", () => {
     expect(tools.find((t) => t.id === "handoff_to_human")?.locked).toBe(true);
   });
 
-  it("gives L1 read tools over Logfire, orders, payments, aggregators and Absher", () => {
+  it("gives L1 read tools over Logfire, orders, payments, aggregators, deploys, runbooks and Absher", () => {
     const tools = agents.l1.tools;
     expect(tools.map((t) => t.id)).toEqual([
       "logfire.query_traces",
@@ -54,6 +54,8 @@ describe("agent definitions", () => {
       "orders.read",
       "payments.read",
       "aggregator.status",
+      "deploys.recent",
+      "runbooks.search",
       "absher.match_id",
       "group_into_incident",
     ]);

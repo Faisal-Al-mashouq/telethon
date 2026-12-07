@@ -194,4 +194,52 @@ describe("ConsoleScreen", () => {
     expect(findings).toHaveAttribute("data-slot", "findings");
     expect(findings).toHaveClass("pt-4");
   });
+
+  it("with a backend, shows the checks L1 ran under its verdict", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CASERELAY_API_URL", "http://api.test");
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            caseId: "CR-24814",
+            scenarioId: 6,
+            mode: "rigged",
+            status: "done",
+            calls: [
+              {
+                id: "call-1",
+                tool: "logfire.query_traces",
+                args: { order: "ORD-1" },
+                ref: "trace:c07b5e21a9f3d684",
+                finding: "3 spans, 1 failing: sahab.port_request on sahab-np",
+                signal: true,
+                atMs: 750,
+              },
+            ],
+            verdict: {
+              owner: "aggregator",
+              aggregatorId: "sahab",
+              confidence: 0.58,
+              summary: "Sahab likely rejected the port-in on an ID check",
+              evidence: ["trace:c07b5e21a9f3d684"],
+              gated: false,
+              matchesCase: true,
+            },
+          }),
+        ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      nav.search = "case=CR-24814";
+      renderIn("en", <ConsoleScreen />);
+      expect(await screen.findByText("How L1 got here")).toBeInTheDocument();
+      expect(screen.getByText("logfire.query_traces")).toBeInTheDocument();
+      expect(fetch.mock.calls[0][0]).toBe(
+        "http://api.test/api/cases/CR-24814/investigation",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 });

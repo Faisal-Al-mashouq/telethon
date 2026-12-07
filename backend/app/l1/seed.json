@@ -1,0 +1,190 @@
+{
+  "about": "Fake Soob telemetry for L1's tools, beside each scenario's trace, logs and metric in app/seed/content.json. Rigged for the demo: times are minutes before the investigation, IDs are made up.",
+  "scenarios": {
+    "1": {
+      "metric": { "service": "soob-orders", "name": "dlq_depth" },
+      "order": {
+        "state": "NOT_FOUND",
+        "steps": ["checkout.submit ok", "payments.capture ok", "orders.create missing"],
+        "detail": "No order record for this checkout; the payment has no matching order."
+      },
+      "payment": {
+        "id": "pay-8F2A61",
+        "state": "CAPTURED",
+        "amount": "115.00 SAR",
+        "detail": "Captured 14 min after checkout; webhook to soob-orders failed 3 times."
+      },
+      "deploys": [
+        { "id": "dep-ord-2401", "service": "soob-orders", "version": "v2.4.0", "minutesAgo": 1530, "note": "payment webhook schema v2.4: channel_ref now required" },
+        { "id": "dep-api-1187", "service": "soob-api", "version": "v5.12.3", "minutesAgo": 4100, "note": "checkout copy changes" }
+      ],
+      "runbooks": [
+        { "id": "RB-PAY-03", "title": "Payment captured, order missing", "tags": ["payment", "webhook", "dlq", "order", "422"], "snippet": "Check the orders dead-letter queue. A 422 after a deploy is a Soob schema regression: roll back or replay the DLQ." }
+      ],
+      "plan": [
+        { "tool": "payments.read", "args": { "order": "{order}" } },
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_logs", "args": { "service": "soob-orders", "window": 60, "limit": 5 } },
+        { "tool": "deploys.recent", "args": { "service": "soob-orders", "hours": 48 } },
+        { "tool": "logfire.query_metrics", "args": { "service": "soob-orders", "metric": "dlq_depth", "window": 60 } }
+      ]
+    },
+    "2": {
+      "metric": { "service": "soob-identity", "name": "nafath_callback_p95" },
+      "order": {
+        "state": "VERIFICATION_FAILED",
+        "steps": ["identity.verify started x3", "nafath.request ok x3", "nafath.callback timeout x3"],
+        "detail": "Three verification attempts, each aborted by Nafath after 10 s."
+      },
+      "payment": { "id": "pay-none-2", "state": "NONE", "amount": "0.00 SAR", "detail": "No charge: verification comes before payment." },
+      "deploys": [
+        { "id": "dep-idn-0912", "service": "soob-identity", "version": "v1.9.2", "minutesAgo": 300, "note": "session refresh moved inside the callback transaction" }
+      ],
+      "runbooks": [
+        { "id": "RB-IDN-02", "title": "Nafath callback timeouts", "tags": ["nafath", "callback", "timeout", "identity", "lock"], "snippet": "Nafath gives up after 10 s. Lock waits on sessions mean the callback is blocked on Soob's side, not Nafath's." }
+      ],
+      "plan": [
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_logs", "args": { "service": "soob-identity-db", "window": 60, "limit": 5 } },
+        { "tool": "logfire.query_metrics", "args": { "service": "soob-identity", "metric": "nafath_callback_p95", "window": 60 } },
+        { "tool": "deploys.recent", "args": { "service": "soob-identity", "hours": 24 } },
+        { "tool": "runbooks.search", "args": { "query": "nafath callback timeout" } }
+      ]
+    },
+    "3": {
+      "metric": { "service": "soob-events", "name": "bundle_confirmations" },
+      "order": {
+        "state": "AWAITING_CONFIRMATION",
+        "steps": ["bundle.purchase ok", "wallet.debit ok", "charging.activate_bundle ok", "bundle.activated missing"],
+        "detail": "Waiting 30 min for a bundle.activated event that never came."
+      },
+      "payment": { "id": "pay-W50D3", "state": "DEBITED", "amount": "50.00 SAR", "detail": "Wallet debit ok; no refund issued." },
+      "aggregator": {
+        "state": "operational",
+        "detail": "Nova reports ActivateBundle succeeded; its event relay shows no backlog.",
+        "errorRate": "0.1%"
+      },
+      "deploys": [],
+      "runbooks": [
+        { "id": "RB-BND-05", "title": "Bundle paid but not active", "tags": ["bundle", "confirmation", "event", "top-up"], "snippet": "If the aggregator says activated and Soob saw no event, ask the aggregator to replay bundle.activated. Owner unclear until one side finds the event." }
+      ],
+      "plan": [
+        { "tool": "payments.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "aggregator.status", "args": { "aggregator": "nova" } },
+        { "tool": "logfire.query_logs", "args": { "service": "soob-events", "window": 60, "limit": 5 } },
+        { "tool": "logfire.query_metrics", "args": { "service": "soob-events", "metric": "bundle_confirmations", "window": 60 } },
+        { "tool": "runbooks.search", "args": { "query": "bundle confirmation missing" } }
+      ]
+    },
+    "4": {
+      "metric": { "service": "rawabi-prov", "name": "pending_hlr_jobs" },
+      "order": {
+        "state": "PROVISIONING",
+        "steps": ["activation.submit ok", "sim.validate ok", "rawabi.provision accepted", "rawabi.job_status PENDING_HLR"],
+        "detail": "Rawabi accepted job rp_••••a91 41 h ago; it never left PENDING_HLR."
+      },
+      "payment": { "id": "pay-R30A91", "state": "CAPTURED", "amount": "30.00 SAR", "detail": "Paid at order time." },
+      "aggregator": {
+        "state": "degraded",
+        "detail": "Rawabi provisioning: HLR adapter queue backed up since yesterday 17:20.",
+        "errorRate": "n/a (jobs pending, not failing)"
+      },
+      "deploys": [],
+      "runbooks": [
+        { "id": "RB-ACT-04", "title": "Activation stuck at provisioning", "tags": ["activation", "provisioning", "hlr", "pending"], "snippet": "Soob-side steps done and the aggregator job pending past 24 h: the aggregator owns it. Ask them to re-queue the HLR job." }
+      ],
+      "plan": [
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "aggregator.status", "args": { "aggregator": "rawabi" } },
+        { "tool": "logfire.query_metrics", "args": { "service": "rawabi-prov", "metric": "pending_hlr_jobs", "window": 240 } },
+        { "tool": "deploys.recent", "args": { "service": "soob-sim", "hours": 48 } }
+      ]
+    },
+    "5": {
+      "metric": { "service": "soob-esim", "name": "install_failures" },
+      "order": {
+        "state": "ACTIVATION_PENDING",
+        "steps": ["order.lookup ok", "esim.issue_activation_code ok", "smdp.download_order ok", "device install failed 8.2.6"],
+        "detail": "Soob issued the activation code; the phone's profile download failed at Nova's SM-DP+."
+      },
+      "payment": { "id": "pay-E89C14", "state": "CAPTURED", "amount": "89.00 SAR", "detail": "Paid; no refund needed yet." },
+      "aggregator": {
+        "state": "degraded",
+        "detail": "Nova SM-DP+: certificate rotation finished 09:38; ES9+ AuthenticateClient errors since 09:40.",
+        "errorRate": "38% of ES9+ calls"
+      },
+      "deploys": [
+        { "id": "dep-api-1192", "service": "soob-api", "version": "v5.13.0", "minutesAgo": 4380, "note": "partner dashboard filters" }
+      ],
+      "runbooks": [
+        { "id": "RB-ESIM-07", "title": "eSIM error 8.2.6 profile not released", "tags": ["esim", "8.2.6", "smdp", "sm-dp+", "profile", "download"], "snippet": "8.2.6 comes from the aggregator's SM-DP+: the profile is still Allocated. Soob can't release it; the aggregator must release the profiles on their SM-DP+." },
+        { "id": "RB-ESIM-02", "title": "eSIM QR code won't scan", "tags": ["esim", "qr", "activation code"], "snippet": "Re-issue the activation code from soob-esim. Only for scan errors, not download errors." }
+      ],
+      "plan": [
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_logs", "args": { "service": "nova-smdp", "window": 60, "limit": 5 } },
+        { "tool": "deploys.recent", "args": { "service": "soob-esim", "hours": 24 } },
+        { "tool": "logfire.query_metrics", "args": { "service": "soob-esim", "metric": "install_failures", "window": 60 } },
+        { "tool": "aggregator.status", "args": { "aggregator": "nova" } },
+        { "tool": "runbooks.search", "args": { "query": "esim 8.2.6" } }
+      ]
+    },
+    "6": {
+      "metric": { "service": "sahab-np", "name": "portin_rejections" },
+      "order": {
+        "state": "REJECTED",
+        "steps": ["portin.submit ok", "identity.match_absher ok", "sahab.port_request rejected PR-17"],
+        "detail": "Sahab rejected the port-in with PR-17 and no detail."
+      },
+      "payment": { "id": "pay-none-6", "state": "NONE", "amount": "0.00 SAR", "detail": "Port-in is free; nothing charged." },
+      "aggregator": {
+        "state": "operational",
+        "detail": "Sahab number portability: no incident open. PR-17 isn't in their published code list.",
+        "errorRate": "4.1% of port requests rejected"
+      },
+      "deploys": [],
+      "runbooks": [
+        { "id": "RB-NP-01", "title": "Port-in rejected", "tags": ["port-in", "porting", "rejected", "sahab"], "snippet": "Most rejections are ID mismatches. If Absher matches, ask the aggregator what the code means before telling the customer." }
+      ],
+      "plan": [
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_logs", "args": { "service": "sahab-np", "window": 120, "limit": 5 } },
+        { "tool": "aggregator.status", "args": { "aggregator": "sahab" } },
+        { "tool": "runbooks.search", "args": { "query": "PR-17 port-in rejected" } },
+        { "tool": "logfire.query_metrics", "args": { "service": "sahab-np", "metric": "portin_rejections", "window": 240 } }
+      ]
+    },
+    "7": {
+      "metric": { "service": "sahab-pgw", "name": "data_sessions" },
+      "order": {
+        "state": "ACTIVE",
+        "steps": ["bundle.purchase ok", "provisioning.check ok", "bundle active since 08:12", "0 MB used"],
+        "detail": "Bundle SAHAB-DATA-25 is active with 25 GB left."
+      },
+      "payment": { "id": "pay-S25D77", "state": "CAPTURED", "amount": "25.00 SAR", "detail": "Paid; bundle delivered." },
+      "aggregator": {
+        "state": "operational",
+        "detail": "Sahab core and packet gateway healthy; the customer's cell serves ~150 sessions/min.",
+        "errorRate": "0.02%"
+      },
+      "deploys": [],
+      "runbooks": [
+        { "id": "RB-DATA-09", "title": "Bundle active, no internet", "tags": ["data", "internet", "bundle", "dual sim", "apn"], "snippet": "No create-session from the phone while the network is healthy: check the phone. On dual SIM phones, mobile data is often set to the other SIM." }
+      ],
+      "plan": [
+        { "tool": "orders.read", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
+        { "tool": "logfire.query_logs", "args": { "service": "sahab-pgw", "window": 120, "limit": 5 } },
+        { "tool": "aggregator.status", "args": { "aggregator": "sahab" } },
+        { "tool": "logfire.query_logs", "args": { "service": "soob-api", "window": 120, "limit": 5 } },
+        { "tool": "runbooks.search", "args": { "query": "data dual sim no internet" } }
+      ]
+    }
+  }
+}

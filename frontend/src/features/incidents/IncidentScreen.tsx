@@ -2,6 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { PageContainer } from "@/components/app/PageContainer";
 import { useScreenState } from "@/components/app/useScreenState";
 import { buttonStyles } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -77,7 +78,7 @@ export function IncidentScreen({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[88rem] space-y-5 px-6 py-5">
+    <PageContainer>
       <IncidentHeader data={data} incident={incident} now={now} />
       <div className="grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-5">
         <div className="min-w-0 space-y-5">
@@ -94,17 +95,13 @@ export function IncidentScreen({ id }: { id: string }) {
           <IncidentTimeline data={data} incident={incident} />
         </aside>
       </div>
-    </div>
+    </PageContainer>
   );
 }
 
 function IncidentSkeleton({ label }: { label: string }) {
   return (
-    <div
-      role="status"
-      aria-label={label}
-      className="mx-auto w-full max-w-[88rem] space-y-5 px-6 py-5"
-    >
+    <PageContainer role="status" aria-label={label}>
       <div className="space-y-3">
         <Skeleton className="h-5 w-72" />
         <Skeleton className="h-8 w-1/2" />
@@ -120,6 +117,6 @@ function IncidentSkeleton({ label }: { label: string }) {
           <Skeleton className="h-96 w-full" />
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -18,6 +18,15 @@ beforeEach(() => {
 });
 
 describe("IncidentsScreen", () => {
+  it("sits in the same page column as the scorecard", () => {
+    renderIn("en", <IncidentsScreen />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1, name: "Incidents" })
+        .closest("[data-page-container]"),
+    ).not.toBeNull();
+  });
+
   it("lists each incident with its customers, owner, stage and clock", () => {
     renderIn("en", <IncidentsScreen />);
     const rows = within(screen.getByRole("table")).getAllByRole("row");
@@ -27,11 +36,11 @@ describe("IncidentsScreen", () => {
     expect(row).toHaveTextContent("INC-0409");
     expect(row).toHaveTextContent("3");
     expect(row).toHaveTextContent("Rawabi Connect");
+    // Confidence lives on the incident page; the list only marks the owner as AI's call.
     expect(
-      within(row).getByRole("img", {
-        name: /^Written by AI, \d+% confidence$/,
-      }),
+      within(row).getByRole("img", { name: /^Written by AI$/ }),
     ).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("%");
     expect(row).toHaveTextContent("Needs review");
     expect(row).toHaveTextContent("Review");
     expect(

@@ -17,6 +17,19 @@ beforeEach(() => {
 });
 
 describe("IncidentScreen", () => {
+  it("sits in the shared page column and keeps L1's confidence", () => {
+    renderIn("en", <IncidentScreen id="INC-0409" />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[data-page-container]"),
+    ).not.toBeNull();
+    expect(
+      screen.getAllByRole("img", { name: /^Written by AI, \d+% confidence$/ })
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
   it("puts the root cause first, then the owner, timeline, customers and updates", () => {
     renderIn("en", <IncidentScreen id="INC-0409" />);
     const headings = [

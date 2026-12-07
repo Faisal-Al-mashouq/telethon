@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useMemo } from "react";
+import { PageContainer, PageHeader } from "@/components/app/PageContainer";
 import { useScreenState } from "@/components/app/useScreenState";
 import { AiTag } from "@/components/domain/AiTag";
 import { OwnerChip } from "@/components/domain/OwnerChip";
@@ -39,18 +40,13 @@ export function IncidentsScreen() {
 
   if (state === "loading") {
     return (
-      <div
-        role="status"
-        aria-label={tc("states.loading")}
-        className="mx-auto w-full max-w-[88rem] space-y-4 px-6 py-5"
-      >
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-4 w-96" />
-        <Skeleton className="h-10 w-full" />
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      <PageContainer role="status" aria-label={tc("states.loading")}>
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-96" />
+        </div>
+        <Skeleton className="h-60 w-full rounded-lg" />
+      </PageContainer>
     );
   }
   if (state === "error") {
@@ -62,18 +58,19 @@ export function IncidentsScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[88rem] space-y-5 px-6 py-5">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold">{t("list.heading")}</h1>
-          <p className="text-sm text-fg-muted">{t("list.intro")}</p>
-        </div>
-        {state === "ready" && rows.length > 0 && (
-          <p className="tabular text-sm text-fg-muted">
-            {t("list.count", { count: rows.length })}
-          </p>
-        )}
-      </header>
+    <PageContainer>
+      <PageHeader
+        title={t("list.heading")}
+        subtitle={t("list.intro")}
+        aside={
+          state === "ready" &&
+          rows.length > 0 && (
+            <p className="tabular text-sm text-fg-muted">
+              {t("list.count", { count: rows.length })}
+            </p>
+          )
+        }
+      />
 
       {state === "empty" || rows.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface shadow-e1">
@@ -85,14 +82,17 @@ export function IncidentsScreen() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-e1">
-          <table aria-label={t("list.label")} className="w-full text-sm">
-            <thead className="bg-sunk text-xs text-fg-muted">
-              <tr>
+          <table
+            aria-label={t("list.label")}
+            className="w-full border-collapse text-base"
+          >
+            <thead>
+              <tr className="border-b border-line bg-sunk text-sm text-fg-muted">
                 {cols.map((col) => (
                   <th
                     key={col}
                     scope="col"
-                    className="border-b border-line px-3 py-2 text-start font-medium whitespace-nowrap first:ps-5 last:pe-5"
+                    className="px-5 py-2 text-start font-medium whitespace-nowrap"
                   >
                     {t(`list.col.${col}`)}
                   </th>
@@ -107,7 +107,7 @@ export function IncidentsScreen() {
           </table>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -131,7 +131,7 @@ function Row({ row, now }: { row: IncidentRow; now: number }) {
       onClick={open}
       className="cursor-pointer border-b border-line last:border-b-0 hover:bg-sunk [&>td]:align-middle"
     >
-      <td className="w-full max-w-0 px-3 py-3 ps-5">
+      <td className="w-full max-w-0 px-5 py-3.5">
         <Link
           href={href}
           className="block truncate rounded-sm font-semibold text-fg hover:text-accent-fg"
@@ -145,22 +145,22 @@ function Row({ row, now }: { row: IncidentRow; now: number }) {
           {incident.id}
         </span>
       </td>
-      <td className="tabular px-3 py-3 text-base text-fg">
+      <td className="tabular px-5 py-3.5 text-fg">
         {formatNumber(customerCount, locale)}
       </td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-5 py-3.5 whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
           <OwnerChip
             owner={lead.verdict.owner}
             aggregatorId={lead.verdict.aggregatorId}
           />
-          <AiTag confidence={lead.verdict.confidence} />
+          <AiTag />
         </span>
       </td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-5 py-3.5 whitespace-nowrap">
         <StageChip stage={stage} />
       </td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-5 py-3.5 whitespace-nowrap">
         {reviewDueAt !== undefined ? (
           <Clock label={t("list.reviewDue")}>
             <SlaTimer dueAt={reviewDueAt} now={now} />
@@ -178,7 +178,7 @@ function Row({ row, now }: { row: IncidentRow; now: number }) {
           <span className="text-fg-subtle">{t("list.noClock")}</span>
         )}
       </td>
-      <td className="px-3 py-3 pe-5 whitespace-nowrap text-fg-muted">
+      <td className="px-5 py-3.5 text-sm whitespace-nowrap text-fg-muted">
         {formatRelative(lead.openedAt, now, locale)}
       </td>
     </tr>

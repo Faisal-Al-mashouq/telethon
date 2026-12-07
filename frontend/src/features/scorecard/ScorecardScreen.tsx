@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { PageContainer, PageHeader } from "@/components/app/PageContainer";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -44,11 +45,8 @@ export function ScorecardScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[80rem] space-y-6 px-6 py-6">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold text-fg">{t("title")}</h1>
-        <p className="text-sm text-fg-muted">{t("subtitle")}</p>
-      </header>
+    <PageContainer>
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
       <AggregatorTable rows={score.rows} />
       <AiMetrics
         l0Containment={score.l0Containment}
@@ -56,17 +54,13 @@ export function ScorecardScreen() {
         l1Accuracy={score.l1Accuracy}
         l1Verdicts={score.l1Verdicts}
       />
-    </div>
+    </PageContainer>
   );
 }
 
 function ScorecardSkeleton({ label }: { label: string }) {
   return (
-    <div
-      role="status"
-      aria-label={label}
-      className="mx-auto w-full max-w-[80rem] space-y-6 px-6 py-6"
-    >
+    <PageContainer role="status" aria-label={label}>
       <div className="space-y-2">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-4 w-80" />
@@ -79,6 +73,6 @@ function ScorecardSkeleton({ label }: { label: string }) {
           <Skeleton className="h-36 rounded-lg" />
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

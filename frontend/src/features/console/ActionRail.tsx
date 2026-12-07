@@ -90,7 +90,6 @@ export function ActionRail({
   const sectionRef = useRef<HTMLElement>(null);
   const outcomeRef = useRef<HTMLHeadingElement>(null);
   const shownStage = useRef<string | null>(null);
-  const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
   const group = caseGroup(data, kase);
   const { verdict } = kase;
@@ -165,7 +164,7 @@ export function ActionRail({
           close();
         return;
       }
-      if (e.repeat || !shortcuts || isTypingTarget(e.target)) return;
+      if (e.repeat || isTypingTarget(e.target)) return;
       const key = shortcutKey(e);
       if (key === "a" && deciding) {
         if (armed) {
@@ -206,24 +205,22 @@ export function ActionRail({
                 size="lg"
                 disabled={!canApprove}
                 onClick={doApprove}
-                aria-keyshortcuts={shortcuts ? "a" : undefined}
+                aria-keyshortcuts="a"
                 className={cn("w-full", armed && "shadow-armed")}
               >
                 <CircleCheck aria-hidden="true" />
                 {t("actions.approve")}
-                {shortcuts && (
-                  <Kbd
-                    aria-hidden="true"
-                    className={cn(
-                      "ms-auto",
-                      armed
-                        ? "bg-on-accent text-accent"
-                        : "bg-on-accent/20 text-on-accent",
-                    )}
-                  >
-                    A
-                  </Kbd>
-                )}
+                <Kbd
+                  aria-hidden="true"
+                  className={cn(
+                    "ms-auto",
+                    armed
+                      ? "bg-on-accent text-accent"
+                      : "bg-on-accent/20 text-on-accent",
+                  )}
+                >
+                  A
+                </Kbd>
               </Button>
               <p
                 role="status"
@@ -422,13 +419,12 @@ function ModeButton({
   shortcut: string;
   children: ReactNode;
 }) {
-  const shortcuts = useDemo((s) => s.shortcuts);
   return (
     <Button
       ref={ref}
       variant="ghost"
       aria-expanded={active}
-      aria-keyshortcuts={shortcuts ? shortcut.toLowerCase() : undefined}
+      aria-keyshortcuts={shortcut.toLowerCase()}
       disabled={disabled}
       onClick={onClick}
       className={cn(
@@ -438,11 +434,9 @@ function ModeButton({
     >
       {icon}
       {children}
-      {shortcuts && (
-        <Kbd aria-hidden="true" className="ms-auto text-fg-subtle">
-          {shortcut}
-        </Kbd>
-      )}
+      <Kbd aria-hidden="true" className="ms-auto text-fg-subtle">
+        {shortcut}
+      </Kbd>
     </Button>
   );
 }

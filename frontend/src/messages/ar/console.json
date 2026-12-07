@@ -8,11 +8,9 @@
     "emptyTitle": "لا حالات بانتظار المراجعة",
     "emptyBody": "تظهر الحالات الجديدة هنا فور إبلاغ العميل، ويبدأ L1 التحقيق مباشرة.",
     "incident": "حادثة",
-    "keys": "تنقّل بـ ↑ ↓ أو J K",
     "investigating": "L1 يحقّق",
     "lowConfidence": "ثقة منخفضة",
-    "count": "{count} مفتوحة",
-    "shortcutsToggle": "اختصارات لوحة المفاتيح"
+    "count": "{count} مفتوحة"
   },
   "header": {
     "opened": "فُتحت {time}",

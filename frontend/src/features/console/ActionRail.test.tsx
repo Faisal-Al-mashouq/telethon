@@ -8,7 +8,7 @@ import { ActionRail } from "./ActionRail";
 
 beforeEach(() => {
   useDemo.getState().reset();
-  useDemo.setState({ ready: true, shortcuts: true });
+  useDemo.setState({ ready: true });
 });
 
 function Live({ id }: { id: string }) {
@@ -175,17 +175,6 @@ describe("ActionRail", () => {
     expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
   });
 
-  it("ignores letter shortcuts when the reviewer turned them off", async () => {
-    useDemo.getState().setShortcuts(false);
-    renderIn("en", <Live id="CR-24811" />);
-    await act(async () => {
-      await userEvent.keyboard("aae");
-    });
-    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
-    expect(
-      screen.getByRole("button", { name: /Edit/, expanded: false }),
-    ).toBeInTheDocument();
-  });
   it("folds the customer messages away until the reviewer opens them", () => {
     renderIn("en", <Live id="CR-24818" />);
     const preview = screen.getByRole("figure", {

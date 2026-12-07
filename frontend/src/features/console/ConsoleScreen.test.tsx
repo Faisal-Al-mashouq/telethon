@@ -13,7 +13,7 @@ vi.mock("next/navigation", async () =>
 beforeEach(() => {
   resetNav();
   useDemo.getState().reset();
-  useDemo.setState({ ready: true, shortcuts: true });
+  useDemo.setState({ ready: true });
 });
 
 describe("ConsoleScreen", () => {
@@ -75,29 +75,13 @@ describe("ConsoleScreen", () => {
     });
   });
 
-  it("moves through the queue with J, unless shortcuts are off", async () => {
+  it("doesn't move through the queue with J or K", async () => {
     renderIn("en", <ConsoleScreen />);
-    await userEvent.keyboard("j");
-    expect(nav.replace).toHaveBeenCalledTimes(1);
-    useDemo.getState().setShortcuts(false);
-    await userEvent.keyboard("j");
-    expect(nav.replace).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores J in the focused queue when shortcuts are off", async () => {
-    useDemo.getState().setShortcuts(false);
-    renderIn("en", <ConsoleScreen />);
-    screen.getByRole("listbox", { name: "Cases to review" }).focus();
-    await userEvent.keyboard("j");
-    expect(nav.replace).not.toHaveBeenCalled();
-  });
-
-  it("moves with J on an Arabic keyboard layout too", () => {
-    renderIn("ar", <ConsoleScreen />);
+    await userEvent.keyboard("jk");
     act(() => {
       fireEvent.keyDown(window, { key: "ت", code: "KeyJ" });
     });
-    expect(nav.replace).toHaveBeenCalledTimes(1);
+    expect(nav.replace).not.toHaveBeenCalled();
   });
 
   it("says the queue is clear when there are no cases at all", () => {

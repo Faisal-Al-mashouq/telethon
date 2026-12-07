@@ -6,14 +6,12 @@ import { AiTag } from "@/components/domain/AiTag";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { Chip } from "@/components/ui/Chip";
-import { Switch } from "@/components/ui/Switch";
 import { scenarios } from "@/data/scenarios";
 import type { QueueEntry } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
-import { useDemo } from "@/store/demo";
 
 export interface CaseQueueProps {
   data: DemoData;
@@ -24,8 +22,6 @@ export interface CaseQueueProps {
   now: number;
 }
 
-// J and K are left to the console's screen-wide shortcut, so they obey the shortcuts switch and
-// move across both lists the same way wherever focus is.
 const NEXT = new Set(["ArrowDown"]);
 const PREV = new Set(["ArrowUp"]);
 
@@ -83,24 +79,6 @@ export function CaseQueue({
           </>
         )}
       </div>
-      <ShortcutsFooter />
-    </div>
-  );
-}
-
-/** How to move through the queue, and the switch that turns the letter shortcuts off. */
-function ShortcutsFooter() {
-  const t = useT("console");
-  const on = useDemo((s) => s.shortcuts);
-  const setOn = useDemo((s) => s.setShortcuts);
-  return (
-    <div className="flex items-center gap-2 px-5 py-3 text-xs text-fg-subtle">
-      <span className="min-w-0 flex-1 truncate">{t("queue.keys")}</span>
-      <Switch
-        checked={on}
-        onChange={setOn}
-        label={t("queue.shortcutsToggle")}
-      />
     </div>
   );
 }

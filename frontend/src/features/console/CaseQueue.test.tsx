@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createInitialData, triggerScenario } from "@/data/engine";
 import { decidedQueue, reviewQueue } from "@/data/selectors";
-import { useDemo } from "@/store/demo";
 import { renderIn } from "@/test/render";
 import { CaseQueue } from "./CaseQueue";
 
@@ -105,23 +104,17 @@ describe("CaseQueue", () => {
     expect(onSelect).toHaveBeenLastCalledWith("CR-24826");
   });
 
-  it("leaves J and K to the screen-wide shortcuts, so they follow the shortcuts switch", async () => {
-    const onSelect = setup();
-    const list = screen.getByRole("listbox", { name: "Cases to review" });
-    list.focus();
-    await userEvent.keyboard("j");
-    await userEvent.keyboard("k");
-    expect(onSelect).not.toHaveBeenCalled();
+  it("has no shortcuts footer or switch", () => {
+    setup();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.queryByText(/J K/)).not.toBeInTheDocument();
   });
 
-  it("lets the reviewer turn letter shortcuts off", async () => {
-    useDemo.getState().setShortcuts(true);
-    setup();
-    const toggle = screen.getByRole("switch", { name: "Keyboard shortcuts" });
-    expect(toggle).toHaveAttribute("aria-checked", "true");
-    await userEvent.click(toggle);
-    expect(useDemo.getState().shortcuts).toBe(false);
-    expect(toggle).toHaveAttribute("aria-checked", "false");
+  it("ignores J and K in the focused list", async () => {
+    const onSelect = setup();
+    screen.getByRole("listbox", { name: "Cases to review" }).focus();
+    await userEvent.keyboard("jk");
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("rings the active option, not the whole list, when the list has focus", () => {

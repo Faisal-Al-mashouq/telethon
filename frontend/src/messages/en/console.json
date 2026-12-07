@@ -8,11 +8,9 @@
     "emptyTitle": "Queue is clear",
     "emptyBody": "New cases appear here as soon as a customer reports one. L1 starts investigating right away.",
     "incident": "Incident",
-    "keys": "Move with ↑ ↓ or J K",
     "investigating": "L1 investigating",
     "lowConfidence": "Low confidence",
-    "count": "{count} open",
-    "shortcutsToggle": "Keyboard shortcuts"
+    "count": "{count} open"
   },
   "header": {
     "opened": "Opened {time}",

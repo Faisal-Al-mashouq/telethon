@@ -34,6 +34,8 @@ function storyAtReview() {
   const chatCaseId = d.chat.caseId!;
   d = spawnCustomers(d, 20, 5, T0 + 5 * SEC);
   const now = T0 + 30 * SEC; // L1 finishes Scenario 5 after 12 s
+  // The app ticks every second; by `now` L1 has finished the chat case and grouped it.
+  d = tick(d, now);
   return { d, chatCaseId, now };
 }
 
@@ -114,7 +116,10 @@ describe("chat escalation and grouping", () => {
 
 describe("approve", () => {
   it("does nothing while L1 is still investigating", () => {
-    const { d, chatCaseId } = storyAtReview();
+    const d = triggerScenario(createInitialData(T0), 5, T0);
+    const chatCaseId = Object.values(d.cases).find(
+      (x) => x.openedAt === T0,
+    )!.id;
     const before = d.cases[chatCaseId].stage;
     const after = approve(d, chatCaseId, "layla", T0 + 2 * SEC);
     expect(after.cases[chatCaseId].stage).toBe(before);
@@ -358,6 +363,25 @@ describe("tick", () => {
     expect(
       reviewQueue(d, T0 + 13 * SEC).filter((e) => e.scenarioId === 2),
     ).toHaveLength(1);
+  });
+
+  it("keeps a still-investigating case out of an incident that spawned customers form", () => {
+    let d = triggerScenario(createInitialData(T0), 5, T0);
+    const first = Object.values(d.cases).find((x) => x.openedAt === T0)!.id;
+    d = spawnCustomers(d, 20, 5, T0 + 2 * SEC);
+    expect(d.cases[first].incidentId).toBeUndefined();
+    const incident = Object.values(d.incidents).find(
+      (i) => i.scenarioId === 5,
+    )!;
+    expect(incident.caseIds).toHaveLength(20);
+
+    d = tick(d, T0 + 20 * SEC);
+    const joined = d.incidents[incident.id];
+    expect(d.cases[first].incidentId).toBe(incident.id);
+    // The first customer to report still leads the incident once L1 catches up.
+    expect(joined.caseIds[0]).toBe(first);
+    expect(joined.timeline[0]).toMatchObject({ kind: "first_report", at: T0 });
+    expect(joined.timeline[1].count).toBe(21);
   });
 
   it("returns the same object when nothing is due", () => {

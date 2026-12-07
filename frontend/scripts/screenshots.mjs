@@ -14,8 +14,10 @@ const PHONE = { width: 390, height: 844 };
 /** Each shot runs in both languages. `setup` runs after load, before the capture. */
 const shots = [
   { name: "console", path: "/console", viewport: DESKTOP },
-  { name: "incident", path: "/incidents", viewport: DESKTOP },
+  { name: "incident", path: "/incidents/INC-0409", viewport: DESKTOP },
+  { name: "incidents-list", path: "/incidents", viewport: DESKTOP },
   { name: "aggregator", path: "/aggregator", viewport: DESKTOP },
+  { name: "aggregator-case", path: "/aggregator/cases/AC-1031", viewport: DESKTOP },
   { name: "aggregator-mcp", path: "/aggregator/mcp", viewport: DESKTOP },
   { name: "chat", path: "/chat", viewport: PHONE, presenter: false },
   { name: "scorecard", path: "/scorecard", viewport: DESKTOP },

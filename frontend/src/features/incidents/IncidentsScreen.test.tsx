@@ -1,0 +1,68 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useDemo } from "@/store/demo";
+import { nav, resetNav } from "@/test/navigation";
+import { renderIn } from "@/test/render";
+import { IncidentsScreen } from "./IncidentsScreen";
+
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).navigationMock(),
+);
+
+beforeEach(() => {
+  resetNav();
+  nav.pathname = "/en/incidents";
+  useDemo.getState().reset();
+  useDemo.setState({ ready: true });
+});
+
+describe("IncidentsScreen", () => {
+  it("lists each incident with its customers, owner, stage and clock", () => {
+    renderIn("en", <IncidentsScreen />);
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows).toHaveLength(2);
+    const row = rows[1];
+    expect(row).toHaveTextContent("Activation stuck at provisioning");
+    expect(row).toHaveTextContent("INC-0409");
+    expect(row).toHaveTextContent("3");
+    expect(row).toHaveTextContent("Rawabi Connect");
+    expect(row).toHaveTextContent("Needs review");
+    expect(row).toHaveTextContent("Review");
+    expect(
+      within(row).getByRole("link", { name: /Activation stuck/ }),
+    ).toHaveAttribute("href", "/en/incidents/INC-0409");
+  });
+
+  it("puts a new, more urgent incident first and opens it from the row", async () => {
+    useDemo.getState().spawn(20, 5);
+    renderIn("en", <IncidentsScreen />);
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Activation stuck at provisioning");
+    expect(rows[2]).toHaveTextContent("eSIM");
+    expect(rows[2]).toHaveTextContent("20");
+    await userEvent.click(within(rows[2]).getByText("Nova Mobile"));
+    expect(nav.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/en\/incidents\/INC-\d+$/),
+    );
+  });
+
+  it("shows the empty state when there are no incidents", () => {
+    useDemo.setState((s) => ({ data: { ...s.data, incidents: {} } }));
+    renderIn("ar", <IncidentsScreen />);
+    expect(screen.getByText("لا حوادث بعد")).toBeInTheDocument();
+  });
+
+  it("shows loading and error states", () => {
+    nav.search = "state=loading";
+    const { unmount } = renderIn("en", <IncidentsScreen />);
+    expect(
+      screen.getByRole("status", { name: "Loading…" }),
+    ).toBeInTheDocument();
+    unmount();
+    nav.search = "state=error";
+    renderIn("en", <IncidentsScreen />);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+});

@@ -1,3 +1,12 @@
-export default function Page() {
-  return <div className="p-8 text-fg-muted">(soob)/incidents</div>;
+import { Suspense } from "react";
+import { IncidentsScreen } from "@/features/incidents/IncidentsScreen";
+
+export const metadata = { title: "Incidents" };
+
+export default function IncidentsPage() {
+  return (
+    <Suspense>
+      <IncidentsScreen />
+    </Suspense>
+  );
 }

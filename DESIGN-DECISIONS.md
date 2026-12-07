@@ -31,10 +31,12 @@ each. Newest at the bottom of each section. Change any of them; this file says w
 
 ## Data and state
 
-- **No backend.** `src/data/engine.ts` is a pure, immutable state machine: case → L1 →
-  incident → L2 → aggregator → fix → customer update. `src/store/demo.ts` wraps it in a zustand
-  store persisted to `localStorage`. A real backend replaces the engine calls one by one; the
-  types in `src/data/types.ts` are the contract.
+- **One engine, two places to run it.** `src/data/engine.ts` is a pure, immutable state machine:
+  case → L1 → incident → L2 → aggregator → fix → customer update. `src/store/demo.ts` wraps it in
+  a zustand store persisted to `localStorage`. This started as "no backend"; since PR #5 the same
+  engine also runs in FastAPI (`backend/app/domain/engine.py`, a port), and the store talks to it
+  when `NEXT_PUBLIC_CASERELAY_API_URL` is set. The types in `src/data/types.ts` are the contract.
+  See "Backend" below.
 - **Cross-tab sync** through the `storage` event, so the presenter can show the console and the
   aggregator portal in two windows. Last write wins, which is fine for one presenter.
 - **Time is real.** L1 steps, SLA timers, reminders and the aggregator agent run on
@@ -67,19 +69,22 @@ each. Newest at the bottom of each section. Change any of them; this file says w
 
 ## Layout and shells
 
-- **Three frames.** Soob staff (console, incidents, scorecard) get an ink top bar. The aggregator
+- **Three frames.** Soob staff (console, incidents, scorecard) get an ink top bar (replaced by an
+  icon rail in the calm redesign, see below). The aggregator
   portal gets a light bar in the aggregator's colour with their name ("Nova Mobile"), so it never
   reads as Soob's console. The customer chat has no chrome.
 - **A top bar, not the ink side rail from PLAN.md.** Three staff sections don't justify a rail,
-  and the console needs every horizontal pixel for its three panes at 1440.
+  and the console needs every horizontal pixel for its three panes at 1440. *Superseded:* with
+  five staff sections the calm redesign moved to a narrow icon rail.
 - **Presenter bar at the bottom, not the top** (PLAN.md said top). At the top it pushed the real
   product down and competed with each screen's own header. Docked at the bottom on ink, it reads
   as "not the product". It reserves its height through `--presenter-h` while open.
 - **The presenter panel is hidden until Shift+D**, with no pill or handle on screen, so judges only
   see the product. It isn't stored, so every load starts hidden. It has no link to Nova's portal.
-- **Routes.** `/{l}/console?case=`, `/{l}/incidents` and `/{l}/incidents/[id]`,
-  `/{l}/nova`, `/{l}/nova/cases/[id]`, `/{l}/nova/mcp`, `/{l}/chat`,
-  `/{l}/scorecard`. `/` redirects to `/en/console`. Console selection is a search param, so
+- **Routes.** `/{l}/overview`, `/{l}/console?case=`, `/{l}/incidents` and
+  `/{l}/incidents/[id]`, `/{l}/scorecard`, `/{l}/agents`, `/{l}/nova`, `/{l}/nova/cases/[id]`,
+  `/{l}/nova/mcp`, `/{l}/chat`. `/{l}` redirects to `/{l}/overview`; the bare `/` still
+  redirects to `/en/console`. Console selection is a search param, so
   switching cases doesn't remount the screen.
 - **Nova's portal is a separate entry point** at `/{l}/nova`, opened by its address like the
   aggregator's own app. Soob's console and incident pages show the owner's status but don't link
@@ -305,3 +310,76 @@ The final reviewer passed all six checks and found 2 P1s and 7 P2s; all were fix
 - **J/K belong to the screen, not the list.** The focused list used to clamp J at the end of the review list while the screen-wide handler crossed into Decided. Letters now always go through the screen-wide shortcut, so they behave the same wherever focus is and the shortcuts switch turns them off everywhere (WCAG 2.1.4). Arrows, Home and End stay with the list.
 - **Toasts are a staff echo.** They never mount on the customer chat. Dismissing them on entry also covers a presenter switching tabs mid-toast.
 - **Page titles come from the catalogues**, through one `pageTitle(page)` helper. That way the template " · CaseRelay" stays in the root layout.
+
+## Calm redesign (commits 809db5a to 42f50d4)
+
+A second visual pass after the first build, to make the staff side quieter. These calls supersede
+earlier ones where they disagree; the J/K bullets above are kept as history.
+
+- **Icon rail, not a top bar.** The staff shell is a narrow, sticky icon rail (z-30, above the
+  page) with Overview, Review, Incidents, Scorecard and Agents. Five sections now justify a rail,
+  and it costs less width than the top bar's labels did.
+- **The console was too dense.** It now has a glass queue pane and one floating frame. Chips,
+  buttons and the AI tag lose their borders. Queue rows drop the case ID and the confidence %
+  (the AI tag stays; the verdict still shows confidence). Evidence and the customer preview start
+  folded, and the verdict's warning boxes became one line.
+- **Geist for Latin, IBM Plex Sans Arabic for Arabic.** Arabic keeps Plex Arabic, still applied
+  by `:lang(ar)`.
+- **An Appearance menu on the rail.** System, Light or Dark; ten colour schemes per mode; glass or
+  solid panes; comfortable or compact density. Saved per device and applied by an inline head
+  script before first paint, so nothing flashes. Accent fills use an on-accent text token so
+  light accents stay legible.
+- **J/K and the shortcuts switch are gone** (139113e). With search and filters on the review tab,
+  the queue is browsed by pointer and arrow keys; A, E, R and G stay as the decision shortcuts.
+  Removing the letters also removed the WCAG 2.1.4 switch they needed.
+- **No auto-select on the review tab.** The console opens on "No case selected" (this replaces
+  "the console holds the case it opened on" from review round 3). Search by name, phone, case or
+  incident, with assignee, owner, channel and past-SLA filters. The quote box has a minimum
+  height so the verdict starts at the same height on every case.
+- **The customer can own the fault** (scenario 7, CR-24827: data bundle active, mobile data on the
+  other SIM). Approving sends the customer the fix steps and opens no partner case.
+- **Overview is the landing page.** Trend lines, SLA health and the relay funnel, on one grid.
+- **Agents page.** What L0 and L1 know, which tools they may call (a switch per tool; handing off
+  to a person can't be turned off) and their settings. Hiding order IDs and human approval of
+  every verdict are locked on. Mock data; settings persist in the browser.
+- **One page column.** Incidents, Scorecard, Overview and Agents share `PageContainer`, so widths
+  and gutters match.
+
+## DESIGN.md re-documented after the redesign
+
+`DESIGN.md` and `.impeccable/design.json` were rewritten from the code after the calm redesign.
+Teal became Relay Blue; ink is now only the presenter bar and the call view; the customer owner is
+grey. New rules: One Frame, and Fill Before Line (which replaces Flat and Bordered). Inconsistencies
+found in the code and left for a later pass:
+
+- `globals.css:17` says ink is for partner bars, but the partner bar is white.
+- `--radius-xl` and `--radius-2xl` are both 16px.
+- ActionRail text fields use `border-line`, not `line-input`, so their edge misses 3:1.
+- The queue search field has no edge at rest and removes its focus outline.
+- The filter menu animates on open, and queue rows fade their selection colour: both break the
+  motion rule (motion marks a change the system makes while someone watches).
+- Staff cards differ: Overview uses `rounded-xl border`, Incidents and Scorecard use
+  `rounded-lg border bg-surface shadow-e1`.
+- Off-scale sizes remain (`text-[10px]`, `text-[11px]`, `rounded-[5px]`, a 1.75rem stat).
+- `text-white` is hard-coded in PartnerShell, Button and TraceWaterfall.
+- The Chip "ink" tone now renders grey.
+- The Appearance menu's swatches don't match the scheme colours exactly.
+
+## Backend (PR #5)
+
+- **FastAPI port of the TS engine, not a rewrite.** `engine.ts` stays the source of truth. Content
+  (`backend/app/seed/content.json`) and a recorded story (`backend/tests/golden/story.json`) are
+  exported from the TS tests, and the Python suite replays the story, so the two engines can't
+  drift silently.
+- **One shared Command union.** The front end sends the same commands to its local engine or to
+  `POST /api/commands`; the backend answers with a revision, and `GET /api/stream` pushes state
+  over SSE.
+- **In memory, one worker.** State lives in the process, optionally saved to `STATE_FILE`. One
+  presenter doesn't need a database, and one worker keeps the SSE stream consistent.
+- **Hard limits for a public demo.** At most 500 cases (409 with `code: demo_full`), 2000
+  characters per text field, 64 KiB per body. A decision that changes nothing answers 409;
+  validation errors answer 422.
+- **Aggregator API with a token per aggregator.** `/api/aggregator/*` serves the MCP tools over
+  HTTP. The MCP transport itself isn't built.
+- **Customer tracker route** (`/api/customer/tracker`) returns only what a customer may see: no
+  order IDs.

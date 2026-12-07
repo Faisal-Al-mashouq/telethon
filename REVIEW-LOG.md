@@ -247,3 +247,21 @@ Fresh reviewer after the polish and motion passes (commit 0227bcf). It walked Sc
 ### Must-pass checks (after fixes)
 
 All six pass. Suite: 89 files, 537 tests. Not covered: screen readers, real mobile devices, CPU throttling, widths other than 1440/390, two-tab races (known gap).
+
+## Backend review (PR #5)
+
+Isolated reviewers read the FastAPI port and its routes before merging. Every finding was fixed with a test written first (8196a2f):
+
+- Decisions that change nothing (a second approve, or an edit, reject, reassign, mark-fixed or post-fix with no effect) answered a silent 200. They now answer 409.
+- Past `MAX_CASES`, the 409 body carries `"code": "demo_full"`, because only a reset helps.
+- Free text is capped at 2000 characters and chat appends at 20 messages. `postFix.by` must be a person on that aggregator's ops team.
+- Repeated aggregator reads within 30 s are coalesced into one log entry, and the API's MCP log is capped at 200 entries.
+- An oversized body gets a JSON 413 inside CORS. A request whose body no route reads (the stream) sees a disconnect instead of an exception.
+- Production refuses to start without `FRONTEND_ORIGIN` and an aggregator token.
+- The Docker base image is pinned to `python:3.13.7`. `.env.example` documents `WEB_CONCURRENCY` and the Scenario 5 walk's `CASERELAY_API_URL`.
+
+The front end was then updated to handle the new 409 and 413 answers (e22ea71).
+
+## After the calm redesign
+
+No review round has run on the calm redesign (809db5a..42f50d4) or the portal entry (591037e), and the six must-pass checks above haven't been re-run. Suites now: front end 124 files, 894 tests; backend 376 tests.

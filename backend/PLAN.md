@@ -2,6 +2,9 @@
 
 Internal to the team. The CaseRelay idea is confidential.
 
+> **Status: built and merged** (PR #5, 7 Dec 2026). Every box in §9 is ticked. The sections below
+> describe the backend as it is; `REPORT.md` has the project-wide picture.
+
 The front end is finished and runs on a local mock engine. This plan moves that engine behind a real
 FastAPI service without changing what any screen shows. It covers what the backend owns, how it maps
 to the PRD, the front end and the mock data, and how we prove the two halves agree.
@@ -14,7 +17,7 @@ to the PRD, the front end and the mock data, and how we prove the two halves agr
 | Web framework | FastAPI 0.165 (`fastapi[standard]`) | The repo's `fastapi` skill. It gives Pydantic models, `Annotated` dependencies and built-in SSE (`fastapi.sse.EventSourceResponse`). |
 | Schemas | Pydantic v2, camelCase aliases | The JSON on the wire matches `frontend/src/data/types.ts` key for key. |
 | Real-time | Server-Sent Events | The server pushes one update stream to every open tab. This replaces the browser timers and fixes the "mock agents race across tabs" gap in REPORT.md. |
-| Storage | In memory, one process | It is a demo, and restarting resets it. SQLModel (the skill's pick) is the next step if we need persistence. |
+| Storage | In memory, one process; optionally saved to `STATE_FILE` | It is a demo. With `STATE_FILE` set it survives restarts (§10). SQLModel (the skill's pick) is the next step if we need a database. |
 | Quality | `ruff`, `ty`, `pytest`, FastAPI `TestClient` | These are already enforced by the CI backend job, which switches on once `backend/pyproject.toml` exists. |
 
 **Not in this PR:**

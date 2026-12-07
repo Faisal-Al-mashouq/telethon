@@ -12,9 +12,11 @@ web
 
 ## Stack
 
-Delegated: Next.js (App Router), TypeScript, Tailwind CSS and shadcn/ui-style primitives, named in
-the handover as the default when the repo has no front-end stack. Front end only, with typed mock
-fixtures behind interfaces so a backend can be wired in later. See `DESIGN-DECISIONS.md`.
+Front end: Next.js (App Router), TypeScript and Tailwind CSS, with the project's own primitives.
+Backend: Python 3.13, FastAPI and Pydantic v2, a port of the front end's engine that serves the same
+demo over HTTP and SSE. The front end runs on its own engine, or against the backend when
+`NEXT_PUBLIC_CASERELAY_API_URL` is set. The AI layers (L0, L1) are still scripted: no model
+provider has been chosen. See `REPORT.md` and `DESIGN-DECISIONS.md`.
 
 ## Users
 
@@ -42,7 +44,7 @@ CaseRelay relays one structured case through four layers:
    and status questions, verifies the customer by phone OTP, and finds their order from a plain
    description, never an order ID. Escalates what it can't solve.
 2. **L1, the investigator (AI):** reads logs, traces and metrics and returns a verdict: owner (Soob,
-   an aggregator, or unknown), confidence, evidence (trace excerpt, log lines, metric spike) and a
+   an aggregator, the customer, or unknown), confidence, evidence (trace excerpt, log lines, metric spike) and a
    written description. Groups tickets with the same root cause into one incident.
 3. **L2, the human reviewer:** approves, edits, rejects with a reason, or reassigns.
    **Nothing leaves Soob without a human's approval.**
@@ -77,28 +79,31 @@ or to the other company's agent, and closes the loop back to every affected cust
 - Customer chat is mobile-first; every other screen is desktop-first at 1440 px.
 - AI output always carries an "AI" tag and its confidence; human actions show who and when.
 - Customers never see order IDs. Staff views mask personal data by default.
-- Front end only: L1 agent, Logfire, voice (HUMAIN) and the MCP server are mocked behind
-  interfaces.
+- The case engine runs in the browser or on the FastAPI backend. The L0 and L1 agents, Logfire
+  and voice (HUMAIN) are still mocked behind interfaces. The MCP tools are served over HTTP with a
+  token per aggregator; the MCP transport itself is not built yet.
 - Terminology: **case** (one customer's escalation), **incident** (cases grouped by root cause),
   **verdict** (L1's owner + confidence + evidence + description), **owner** (Soob / aggregator /
-  unknown), **response time / SLA**, **evidence pack**.
+  customer / unknown), **response time / SLA**, **evidence pack**.
 - Seeded demo scenarios: (1) payment captured but order not created, Soob; (2) Nafath identity
   callback times out, Soob; (3) bundle not applied after top-up, Soob; (4) activation stuck at the
   aggregator's provisioning step, aggregator; (5) eSIM profile download fails, aggregator; (6)
-  number port-in rejected, aggregator.
+  number port-in rejected, aggregator; (7) data bundle active but no internet because mobile data
+  is set to the other SIM, customer. A customer-side fault sends the customer the fix steps and
+  opens no partner case.
 
 ## Brand Commitments
 
 - Product name **CaseRelay**; client **Soob (صوب)**. Soob's brand colours and logo are **unknown**:
   use a neutral, tasteful placeholder palette that is easy to swap.
 - Voice: calm, credible enterprise tool, not a flashy chatbot.
-- Typeface: a real Arabic face (IBM Plex Sans Arabic named in the brief) paired with its matching
-  Latin face.
+- Typeface: a real Arabic face (IBM Plex Sans Arabic, named in the brief). Latin text uses Geist
+  since the calmer redesign (see `DESIGN-DECISIONS.md`).
 
 ## Evidence on Hand
 
 - No real customer data, metrics, logos or testimonials exist. All demo data is synthetic and built
-  around the six seeded scenarios; aggregator names are invented placeholders.
+  around the seven seeded scenarios; aggregator names are invented placeholders.
 - Do not fabricate performance claims beyond the headline goal ("hours instead of days").
 
 ## Product Principles

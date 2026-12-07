@@ -66,7 +66,7 @@ export function StatTiles({
   ];
 
   return (
-    <ul aria-label={t("stats.label")} className="grid grid-cols-4 gap-3">
+    <ul aria-label={t("stats.label")} className="grid grid-cols-4 gap-4">
       {tiles.map((tile) => (
         <li key={tile.key}>
           <Link

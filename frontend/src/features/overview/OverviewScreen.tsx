@@ -103,7 +103,7 @@ export function OverviewScreen() {
 
       <StatTiles stats={stats} trends={view.trends} />
 
-      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
+      <div className="grid grid-cols-2 items-start gap-4">
         <NeedsReview
           data={data}
           entries={view.review}
@@ -133,12 +133,12 @@ function OverviewSkeleton({ label }: { label: string }) {
         <Skeleton className="h-6 w-64" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-4 gap-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[6.5rem] rounded-xl" />
         ))}
       </div>
-      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
+      <div className="grid grid-cols-2 gap-4">
         <Skeleton className="h-80 rounded-xl" />
         <div className="space-y-4">
           <Skeleton className="h-40 rounded-xl" />

@@ -7,7 +7,7 @@
 
 # Tags, not digests: pin them with `docker buildx imagetools inspect <image>` when the build
 # matters. Dependabot's docker entry (.github/dependabot.yml) proposes newer versions weekly.
-FROM ghcr.io/astral-sh/uv:0.8.15 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 FROM python:3.13.7-slim-bookworm AS build
 COPY --from=uv /uv /bin/uv

@@ -20,6 +20,11 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    ignore:
+      # The image's Python must match backend/.python-version and CI (3.13). Move all three
+      # together, on purpose, rather than letting the image drift ahead on its own.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -28,3 +33,8 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 (the native port) breaks typescript-eslint, which eslint-config-next needs.
+      # Revisit when typescript-eslint supports it.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]

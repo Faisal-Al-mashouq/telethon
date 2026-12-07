@@ -188,6 +188,16 @@
     caret-color: var(--color-accent);
   }
 
+  /* Headings break into even lines; body copy avoids a lone last word. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
   a {
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;

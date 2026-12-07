@@ -229,3 +229,16 @@ Checked from code against the 8ms (120Hz) budget. Nothing needed changing after 
   - Entrances are CSS keyframes, so they hold up during the store update that triggers them.
 - **Not verified:** a recording on a mid-range phone, the chat at 390px especially.
 - **review-animations isn't installed.** Its job is covered by remove-animations above, this pass, and the final fresh reviewer, who is briefed to look at motion.
+
+## Interface polish pass (make-interfaces-feel-better)
+
+- **Press scale is 0.96 everywhere.** It was a mix of 0.95 and 0.97.
+- **Wrapping:** headings (h1–h3) use `text-wrap: balance`, paragraphs use `pretty`. Set once in the base layer. Truncated headings are unaffected.
+- **Hit areas:**
+  - Icon buttons stay 32px to look at but have a 40px target, through an `::after` that extends 4px on each side.
+  - The masked-data reveal eye has a 36px target, which fits inside its table row without overlapping the next one.
+  - The chat header's buttons are already 44px and don't extend.
+- **Rejected:**
+  - A crossfade on the copy → check icon: it's rare, and the colour change already shows the copy happened.
+  - Replacing structural borders with shadows: in this dense tool, the borders are the structure.
+  - Raising the 32px text buttons to 40px: the console's density was a deliberate call.

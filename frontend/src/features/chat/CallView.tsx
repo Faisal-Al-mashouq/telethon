@@ -230,7 +230,7 @@ export function CallView({
                 aria-pressed={muted}
                 onClick={toggleMute}
                 className={cn(
-                  "grid size-14 place-items-center rounded-full transition-[background-color,transform] duration-150 active:scale-[0.95]",
+                  "grid size-14 place-items-center rounded-full transition-[background-color,transform] duration-150 active:scale-[0.96]",
                   muted
                     ? "bg-ink-fg text-ink"
                     : "bg-ink-raised text-ink-fg hover:bg-ink-line",
@@ -251,7 +251,7 @@ export function CallView({
               <button
                 type="button"
                 onClick={() => handle.current?.hangUp()}
-                className="grid size-14 place-items-center rounded-full bg-danger text-white transition-[background-color,transform] duration-150 hover:bg-danger-fg active:scale-[0.95]"
+                className="grid size-14 place-items-center rounded-full bg-danger text-white transition-[background-color,transform] duration-150 hover:bg-danger-fg active:scale-[0.96]"
               >
                 <PhoneOff aria-hidden className="size-6" />
                 <span className="sr-only">{t("voice.end")}</span>

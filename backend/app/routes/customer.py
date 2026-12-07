@@ -4,14 +4,15 @@ Never an order ID: they found their order by phone, and an ID means nothing to t
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Request, Response
 
 from app.domain import engine
 from app.domain.content import content
 from app.domain.engine import TrackerStatus
 from app.domain.types import CamelModel, ChatMessageInput, ChatStep, DemoData, Locale
-from app.l0.agent import L0Context, l0_answer
+from app.l0.agent import L0Answer, L0Context, l0_answer
 from app.l0.llm import Complete, LLMError
+from app.l0.rigged import rigged_answer
 from app.store import StoreDep
 
 logger = logging.getLogger(__name__)
@@ -88,20 +89,26 @@ def _l0_context(d: DemoData, now: int) -> L0Context | None:
     response_model_exclude_none=True,
     responses={204: {"description": "It isn't L0's turn"}},
 )
-async def l0_reply(body: L0Request, request: Request, store: StoreDep) -> L0Turn | Response:
-    """L0's reply to the customer's latest message, from the model. The chat appends it itself,
-    like any other turn. 503/502 tell the chat to use the rule-based L0 instead."""
+async def l0_reply(
+    body: L0Request, request: Request, response: Response, store: StoreDep
+) -> L0Turn | Response:
+    """L0's reply to the customer's latest message. The chat appends it itself, like any other
+    turn. The model answers when a key is set; without one, or when it fails, the rigged L0 does,
+    so the chat always gets a real answer. `X-L0-Source` says which one answered."""
     complete: Complete | None = request.app.state.l0
-    if complete is None:
-        raise HTTPException(503, "L0 model not configured")
     ctx = store.read(_l0_context)
     if ctx is None:
         return Response(status_code=204)
-    try:
-        answer = await l0_answer(ctx, complete, body.locale)
-    except LLMError as e:
-        logger.warning("L0 model failed, the chat falls back to rules: %s", e)
-        raise HTTPException(502, "L0 model failed") from None
+    answer: L0Answer | None = None
+    if complete is not None:
+        try:
+            answer = await l0_answer(ctx, complete, body.locale)
+        except LLMError as e:
+            logger.warning("L0 model failed, the rigged L0 answers instead: %s", e)
+    source = "model" if answer is not None else "rigged"
+    if answer is None:
+        answer = rigged_answer(ctx, body.locale)
+    response.headers["X-L0-Source"] = source
     verify = answer.action == "verify"
     message = ChatMessageInput.model_validate(
         {"from": "l0", "text": answer.text, "widget": "phone" if verify else None}

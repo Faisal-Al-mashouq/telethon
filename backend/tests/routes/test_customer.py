@@ -187,15 +187,37 @@ def test_l0_stays_quiet_when_it_is_not_its_turn(store: DemoStore) -> None:
     assert model.calls == []
 
 
-def test_l0_tells_the_chat_to_fall_back_when_the_model_fails(store: DemoStore) -> None:
+def test_the_rigged_l0_answers_when_the_model_fails(store: DemoStore) -> None:
     client = l0_client(store, FakeL0(None))
+    post(client, {"type": "chatReset"})
+    say(client, "My eSIM won't activate")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.status_code == 200
+    assert response.headers["X-L0-Source"] == "rigged"
+    assert response.json()["step"] == "phone"
+    assert "mobile number" in response.json()["messages"][0]["text"]
+
+
+def test_the_rigged_l0_answers_without_a_model(store: DemoStore) -> None:
+    client = l0_client(store, None)
+    post(client, {"type": "chatReset"})
+    say(client, "كم ياخذ تفعيل الباقة؟")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.status_code == 200
+    assert response.headers["X-L0-Source"] == "rigged"
+    assert "15 دقيقة" in response.json()["messages"][0]["text"]
+    assert "step" not in response.json()
+
+
+def test_says_when_the_model_answered(store: DemoStore) -> None:
+    client = l0_client(store, FakeL0('{"reply": "Hi", "action": "answer"}'))
     post(client, {"type": "chatReset"})
     say(client, "hello")
 
-    assert client.post("/api/customer/l0/reply", json={"locale": "en"}).status_code == 502
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
 
-
-def test_l0_is_unavailable_without_a_model(store: DemoStore) -> None:
-    client = l0_client(store, None)
-
-    assert client.post("/api/customer/l0/reply", json={"locale": "en"}).status_code == 503
+    assert response.headers["X-L0-Source"] == "model"

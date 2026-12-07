@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { PageContainer, PageHeader } from "@/components/app/PageContainer";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -13,6 +14,8 @@ import { AgentsStrip } from "./AgentsStrip";
 import { NeedsReview } from "./NeedsReview";
 import { OpenIncidents } from "./OpenIncidents";
 import { OwnerSplit } from "./OwnerSplit";
+import { RelayFunnel } from "./RelayFunnel";
+import { SlaHealth } from "./SlaHealth";
 import { StatTiles } from "./StatTiles";
 import {
   agentStats,
@@ -21,6 +24,9 @@ import {
   openIncidents,
   overviewStats,
   ownerSplit,
+  relayFunnel,
+  slaHealth,
+  tileTrends,
 } from "./select";
 
 const paneHeight = "h-[calc(100dvh-var(--staff-header-h)-var(--presenter-h))]";
@@ -35,29 +41,32 @@ export function OverviewScreen() {
   const { state, retry } = useScreenState();
   const now = useNow();
 
-  const view = useMemo(
-    () => ({
-      stats: overviewStats(data, now),
+  const view = useMemo(() => {
+    const stats = overviewStats(data, now);
+    return {
+      stats,
+      trends: tileTrends(stats),
+      relay: relayFunnel(data, now),
+      sla: slaHealth(data, now),
       review: needsReview(data, now),
       incidents: openIncidents(data, now),
       owners: ownerSplit(data, now),
       agents: agentStats(data, now),
-    }),
-    [data, now],
-  );
+    };
+  }, [data, now]);
 
   if (state === "loading")
     return <OverviewSkeleton label={tc("states.loading")} />;
   if (state === "error") {
     return (
-      <div className={`frame grid place-items-center ${paneHeight}`}>
+      <div className={`grid place-items-center ${paneHeight}`}>
         <StatePanel kind="error" onRetry={retry} />
       </div>
     );
   }
   if (state === "empty" || Object.keys(data.cases).length === 0) {
     return (
-      <div className={`frame grid place-items-center ${paneHeight}`}>
+      <div className={`grid place-items-center ${paneHeight}`}>
         <StatePanel
           kind="empty"
           title={t("empty.title")}
@@ -85,59 +94,61 @@ export function OverviewScreen() {
     : t("summary.clear");
 
   return (
-    <div className={`frame overflow-y-auto ${paneHeight}`}>
-      <div className="mx-auto max-w-[68rem] space-y-10 px-10 pt-10 pb-16">
-        <header className="space-y-1.5">
-          <p className="text-sm text-fg-subtle">{today}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t(`greeting.${dayPart(now)}`, { name: firstName })}
-          </h1>
-          <p className="text-sm text-fg-muted">{summary}</p>
-        </header>
+    <PageContainer>
+      <PageHeader
+        title={t(`greeting.${dayPart(now)}`, { name: firstName })}
+        subtitle={summary}
+        aside={<p className="text-sm text-fg-subtle">{today}</p>}
+      />
 
-        <StatTiles stats={stats} />
+      <StatTiles stats={stats} trends={view.trends} />
 
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
-          <NeedsReview
-            data={data}
-            entries={view.review}
-            total={stats.review}
-            now={now}
-          />
-          <div className="space-y-4">
-            <OpenIncidents rows={view.incidents} />
-            <OwnerSplit shares={view.owners} />
-          </div>
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
+        <NeedsReview
+          data={data}
+          entries={view.review}
+          total={stats.review}
+          now={now}
+        />
+        <div className="space-y-4">
+          <SlaHealth lanes={view.sla} />
+          <OpenIncidents rows={view.incidents} />
         </div>
-
-        <AgentsStrip stats={view.agents} />
       </div>
-    </div>
+
+      <div className="grid grid-cols-2 items-start gap-4">
+        <RelayFunnel stages={view.relay} />
+        <OwnerSplit shares={view.owners} />
+      </div>
+
+      <AgentsStrip stats={view.agents} />
+    </PageContainer>
   );
 }
 
 function OverviewSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className={`frame ${paneHeight}`}>
-      <div className="mx-auto max-w-[68rem] space-y-10 px-10 pt-10">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-7 w-64" />
-          <Skeleton className="h-4 w-80" />
-        </div>
-        <div className="grid grid-cols-4 gap-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-[6.5rem] rounded-xl" />
-          ))}
-        </div>
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
-          <Skeleton className="h-80 rounded-xl" />
-          <div className="space-y-4">
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-44 rounded-xl" />
-          </div>
+    <PageContainer role="status" aria-label={label}>
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-64" />
+        <Skeleton className="h-4 w-80" />
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[6.5rem] rounded-xl" />
+        ))}
+      </div>
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
+        <Skeleton className="h-80 rounded-xl" />
+        <div className="space-y-4">
+          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-32 rounded-xl" />
         </div>
       </div>
-    </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Skeleton className="h-52 rounded-xl" />
+        <Skeleton className="h-52 rounded-xl" />
+      </div>
+    </PageContainer>
   );
 }

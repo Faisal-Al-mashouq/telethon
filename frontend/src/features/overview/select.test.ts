@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createInitialData } from "@/data/engine";
 import type { DemoData } from "@/data/state";
+import { tileHistory } from "@/data/overviewHistory";
 import type { Case } from "@/data/types";
 import {
   agentStats,
@@ -9,6 +10,9 @@ import {
   openIncidents,
   overviewStats,
   ownerSplit,
+  relayFunnel,
+  slaHealth,
+  tileTrends,
 } from "./select";
 
 const NOW = Date.UTC(2026, 11, 7, 9, 0);
@@ -171,6 +175,77 @@ describe("agentStats", () => {
   it("has no average confidence when L1 decided nothing", () => {
     const d = { ...seeded(), cases: {} };
     expect(agentStats(d, NOW).l1.avgConfidence).toBeUndefined();
+  });
+});
+
+describe("relayFunnel", () => {
+  it("follows the last 24 hours down the relay, agreeing with the agent numbers", () => {
+    const d = seeded();
+    const funnel = relayFunnel(d, NOW, 19);
+    expect(funnel.map((s) => s.stage)).toEqual(["l0", "l1", "l2", "owner"]);
+    const count = Object.fromEntries(funnel.map((s) => [s.stage, s.count]));
+    const agents = agentStats(d, NOW);
+    // L0 talked to 19 it closed itself plus the 9 it handed over; L1 reached a verdict on
+    // all 9; only CR-24790 has been approved on to its owner so far.
+    expect(count).toEqual({ l0: 28, l1: 9, l2: 9, owner: 1 });
+    expect(count.l1).toBe(agents.l0.handedOver);
+    expect(count.l2).toBe(agents.l1.verdicts);
+  });
+
+  it("holds a case at L1 until its verdict is ready", () => {
+    const d = withCase(seeded(), "CR-24829", {
+      stage: "investigating",
+      investigationStartedAt: NOW - 1000,
+    });
+    const count = Object.fromEntries(
+      relayFunnel(d, NOW, 19).map((s) => [s.stage, s.count]),
+    );
+    expect(count.l1).toBe(9);
+    expect(count.l2).toBe(8);
+  });
+
+  it("counts an approval as reaching the owner, but not a rejection", () => {
+    const d = seeded();
+    const approved = withCase(d, "CR-24811", { stage: "with_owner" });
+    const rejected = withCase(d, "CR-24811", { stage: "rejected" });
+    const owner = (x: DemoData) =>
+      relayFunnel(x, NOW, 19).find((s) => s.stage === "owner")?.count;
+    expect(owner(approved)).toBe(2);
+    expect(owner(rejected)).toBe(1);
+  });
+});
+
+describe("slaHealth", () => {
+  it("splits the review queue by the same bands as the SLA timers", () => {
+    const [review] = slaHealth(seeded(), NOW);
+    expect(review.lane).toBe("review");
+    // CR-24814 is 16 min over; CR-24811 has 10 min, the incident 45 and CR-24826 116 left;
+    // CR-24827 and CR-24829 have over two hours.
+    expect(review.counts).toEqual({ onTrack: 2, atRisk: 3, past: 1 });
+    expect(review.total).toBe(overviewStats(seeded(), NOW).review);
+  });
+
+  it("splits the open aggregator cases, and agrees with the overdue count", () => {
+    const owners = slaHealth(seeded(), NOW)[1];
+    expect(owners.lane).toBe("owners");
+    // Sahab's AC-1036 has an hour left; the two fixed cases are no longer open.
+    expect(owners.counts).toEqual({ onTrack: 0, atRisk: 1, past: 0 });
+    const later = NOW + 2 * HOUR;
+    expect(slaHealth(seeded(), later)[1].counts.past).toBe(
+      overviewStats(seeded(), later).ownerOverdue,
+    );
+  });
+});
+
+describe("tileTrends", () => {
+  it("ends each tile's week on today's live number", () => {
+    const stats = overviewStats(seeded(), NOW);
+    const trends = tileTrends(stats);
+    expect(trends.review).toEqual([...tileHistory.review, 6]);
+    expect(trends.investigating.at(-1)).toBe(stats.investigating);
+    expect(trends.withOwner.at(-1)).toBe(stats.withOwner);
+    expect(trends.fixed.at(-1)).toBe(stats.fixed24h);
+    for (const series of Object.values(trends)) expect(series).toHaveLength(7);
   });
 });
 

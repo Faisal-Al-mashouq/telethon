@@ -115,7 +115,7 @@ function Row({
             aggregatorId={verdict.aggregatorId}
             quiet
           />
-          <AiTag confidence={verdict.confidence} />
+          <AiTag />
         </span>
       </Link>
     </li>

@@ -39,11 +39,22 @@ describe("CaseQueue", () => {
     expect(options[0]).toHaveAttribute("aria-selected", "true");
   });
 
-  it("marks the selected row with its tint and full border, never a bar down one side", () => {
+  it("lifts the selected row onto a raised fill, with no border or bar down one side", () => {
     setup();
     const selected = screen.getAllByRole("option")[0];
-    expect(selected).toHaveClass("border-accent-line", "bg-accent-soft");
+    expect(selected).toHaveClass("bg-selected");
+    expect(selected.className).not.toMatch(/\bborder\b/);
     expect(selected.querySelector(":scope > [aria-hidden='true']")).toBeNull();
+  });
+
+  it("keeps a row to its title and one quiet line, without the case id or a low-confidence chip", () => {
+    setup();
+    const lowConfidence = screen.getAllByRole("option")[0];
+    expect(lowConfidence).not.toHaveTextContent("CR-24814");
+    expect(lowConfidence).not.toHaveTextContent("Low confidence");
+    expect(
+      within(lowConfidence).getByRole("img", { name: /^Written by AI/ }),
+    ).toHaveAttribute("data-level", "low");
   });
 
   it("badges an incident with how many customers it affects", () => {

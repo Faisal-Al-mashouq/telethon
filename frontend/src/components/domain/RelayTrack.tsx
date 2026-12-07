@@ -49,18 +49,17 @@ export function RelayTrack({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "h-px w-4",
-                  i <= current ? "bg-accent" : "bg-line-strong",
+                  "h-px w-3",
+                  i <= current ? "bg-accent-line" : "bg-line",
                 )}
               />
             )}
             <span
               className={cn(
-                "flex h-5 items-center rounded-sm px-1.5 text-xs font-semibold",
-                state === "done" && "bg-accent-soft text-accent-fg",
-                state === "current" && "bg-accent text-white",
-                state === "todo" &&
-                  "text-fg-subtle ring-1 ring-line-strong ring-inset",
+                "flex h-6 items-center rounded-full px-2 text-xs font-medium",
+                state === "done" && "text-accent-fg",
+                state === "current" && "bg-accent-soft text-accent-fg",
+                state === "todo" && "text-fg-subtle",
               )}
             >
               {t(`relay.${hop}`)}

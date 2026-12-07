@@ -7,7 +7,7 @@ export function Kbd({ className, ...props }: HTMLAttributes<HTMLElement>) {
     <kbd
       dir="ltr"
       className={cn(
-        "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm border border-current/25 px-1 font-mono text-[11px] leading-none font-medium opacity-80",
+        "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-current/10 px-1 font-mono text-[11px] leading-none font-medium",
         className,
       )}
       {...props}

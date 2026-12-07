@@ -1,10 +1,9 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Evidence } from "@/data/types";
 import { useT } from "@/i18n/I18nProvider";
-import { cn } from "@/lib/cn";
 import { LogLines } from "./LogLines";
 import { Sparkline } from "./Sparkline";
 import { TraceWaterfall } from "./TraceWaterfall";
@@ -25,46 +24,46 @@ export function EvidencePanel({
 }) {
   const t = useT("console");
   return (
-    <section
-      aria-labelledby="evidence-heading"
-      className={cn(
-        "rounded-lg border border-line bg-surface shadow-e1",
-        className,
-      )}
-    >
-      <div className="flex items-center gap-3 border-b border-line px-5 py-3">
-        <h2 id="evidence-heading" className="text-md font-semibold">
-          {t("evidence.heading")}
-        </h2>
-        <span className="text-xs text-fg-subtle">
-          {t("evidence.trace")}{" "}
-          <span className="font-mono" dir="ltr">
-            {evidence.traceId}
+    <section aria-labelledby="evidence-heading" className={className}>
+      <details className="group/fold rounded-xl bg-sunk">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3.5 text-fg-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-fg-subtle transition-transform group-open/fold:rotate-90 rtl:-scale-x-100 rtl:group-open/fold:-rotate-90"
+          />
+          <h2 id="evidence-heading" className="text-sm font-medium text-fg">
+            {t("evidence.heading")}
+          </h2>
+          <span className="text-xs text-fg-subtle">
+            {t("evidence.trace")}{" "}
+            <span className="font-mono" dir="ltr">
+              {evidence.traceId}
+            </span>
           </span>
-        </span>
-      </div>
-      <div className="space-y-5 p-5">
-        <Block
-          title={t("evidence.trace")}
-          link={logfireUrl(evidence.traceId, "trace")}
-        >
-          <TraceWaterfall spans={evidence.trace} />
-        </Block>
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_15rem]">
+        </summary>
+        <div className="space-y-6 px-5 pt-1 pb-5">
           <Block
-            title={t("evidence.logs")}
-            link={logfireUrl(evidence.traceId, "logs")}
+            title={t("evidence.trace")}
+            link={logfireUrl(evidence.traceId, "trace")}
           >
-            <LogLines lines={evidence.logs} />
+            <TraceWaterfall spans={evidence.trace} />
           </Block>
-          <Block
-            title={t("evidence.metric")}
-            link={logfireUrl(evidence.traceId, "metric")}
-          >
-            <Sparkline series={evidence.metric} />
-          </Block>
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
+            <Block
+              title={t("evidence.logs")}
+              link={logfireUrl(evidence.traceId, "logs")}
+            >
+              <LogLines lines={evidence.logs} />
+            </Block>
+            <Block
+              title={t("evidence.metric")}
+              link={logfireUrl(evidence.traceId, "metric")}
+            >
+              <Sparkline series={evidence.metric} />
+            </Block>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }
@@ -82,12 +81,12 @@ function Block({
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-fg-muted">{title}</h3>
+        <h3 className="text-xs font-medium text-fg-subtle">{title}</h3>
         <a
           href={link}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-accent-fg hover:underline"
+          className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-accent-fg hover:underline"
         >
           {t("evidence.openLogfire")}
           <span className="sr-only">: {title}</span>

@@ -35,16 +35,16 @@ export function CustomerSummary({
   const ChannelIcon = kase.channel === "voice" ? Mic : MessageSquare;
 
   return (
-    <section
-      aria-labelledby="customer-heading"
-      className="rounded-lg border border-line bg-surface p-5 shadow-e1"
-    >
-      <div className="flex items-center gap-2">
-        <h2 id="customer-heading" className="text-md font-semibold">
+    <section aria-labelledby="customer-heading" className="space-y-4">
+      <div className="flex items-center gap-3">
+        <h2
+          id="customer-heading"
+          className="text-sm font-medium text-fg-subtle"
+        >
           {t("customer.heading")}
         </h2>
         {by && (
-          <span className="inline-flex items-center gap-1 text-sm text-fg-muted">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
             <Eye aria-hidden="true" className="size-3.5" />
             {tc("mask.revealedBy", {
               name: people[by] ? l(people[by].name) : by,
@@ -53,7 +53,30 @@ export function CustomerSummary({
         )}
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 lg:grid-cols-3">
+      <figure className="rounded-xl bg-sunk px-5 py-4">
+        {kase.statement.text.trim() ? (
+          <blockquote
+            lang={kase.statement.locale}
+            dir={dirOf(kase.statement.locale)}
+            className="text-md leading-relaxed text-pretty break-words text-fg"
+          >
+            {by
+              ? kase.statement.text
+              : maskFreeText(kase.statement.text, [
+                  customer.name.en,
+                  customer.name.ar,
+                ])}
+          </blockquote>
+        ) : (
+          <p className="text-sm text-fg-subtle">{t("customer.noStatement")}</p>
+        )}
+        <figcaption className="mt-2 flex items-center gap-1.5 text-xs text-fg-subtle">
+          <ChannelIcon aria-hidden="true" className="size-3.5" />
+          {t("customer.said")} · {tc(`channel.${kase.channel}`)}
+        </figcaption>
+      </figure>
+
+      <dl className="flex flex-wrap gap-x-8 gap-y-3">
         <Field label={t("customer.name")}>
           <MaskedText
             masked={maskName(name)}
@@ -78,67 +101,31 @@ export function CustomerSummary({
         <Field label={t("customer.language")}>
           {t(`customer.langName.${customer.language}`)}
         </Field>
-        {order && (
-          <Field label={t("customer.order")} wide>
-            {l(order.product)}
-          </Field>
-        )}
+        {order && <Field label={t("customer.order")}>{l(order.product)}</Field>}
       </dl>
 
-      <figure className="mt-4 border-t border-line pt-4">
-        <figcaption className="flex items-center gap-1.5 text-sm text-fg-muted">
-          <ChannelIcon aria-hidden="true" className="size-3.5" />
-          {t("customer.said")} · {tc(`channel.${kase.channel}`)}
-        </figcaption>
-        {kase.statement.text.trim() ? (
-          <blockquote
-            lang={kase.statement.locale}
-            dir={dirOf(kase.statement.locale)}
-            className="mt-1.5 border-s-2 border-line-strong ps-3 text-md text-pretty break-words text-fg"
-          >
-            {by
-              ? kase.statement.text
-              : maskFreeText(kase.statement.text, [
-                  customer.name.en,
-                  customer.name.ar,
-                ])}
-          </blockquote>
-        ) : (
-          <p className="mt-1.5 text-sm text-fg-subtle">
-            {t("customer.noStatement")}
-          </p>
-        )}
-        {others > 0 && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-            <span>{t("customer.others", { count: others })}</span>
-            {kase.incidentId && (
-              <Link
-                href={`/${locale}/incidents/${kase.incidentId}`}
-                className="font-medium text-accent-fg hover:underline"
-              >
-                {t("customer.viewIncident")}
-              </Link>
-            )}
-          </p>
-        )}
-      </figure>
+      {others > 0 && (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
+          <span>{t("customer.others", { count: others })}</span>
+          {kase.incidentId && (
+            <Link
+              href={`/${locale}/incidents/${kase.incidentId}`}
+              className="font-medium text-accent-fg hover:underline"
+            >
+              {t("customer.viewIncident")}
+            </Link>
+          )}
+        </p>
+      )}
     </section>
   );
 }
 
-function Field({
-  label,
-  wide,
-  children,
-}: {
-  label: string;
-  wide?: boolean;
-  children: ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={wide ? "col-span-2 min-w-0" : "min-w-0"}>
+    <div className="min-w-0">
       <dt className="text-xs text-fg-subtle">{label}</dt>
-      <dd className="flex min-h-6 items-center text-base text-fg">
+      <dd className="mt-0.5 flex min-h-6 items-center text-sm text-fg">
         {children}
       </dd>
     </div>

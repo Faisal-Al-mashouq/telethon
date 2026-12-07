@@ -1,10 +1,10 @@
 "use client";
 
 import { Layers } from "lucide-react";
+import type { ReactNode } from "react";
 import { RelayTrack } from "@/components/domain/RelayTrack";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { CustomerCount } from "@/components/domain/CustomerCount";
-import { Chip } from "@/components/ui/Chip";
 import { people } from "@/data/fixtures";
 import { scenarios } from "@/data/scenarios";
 import { caseGroup, stageAt } from "@/data/selectors";
@@ -40,68 +40,65 @@ export function CaseHeader({
 
   return (
     <header className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-        <span className="font-mono text-xs" dir="ltr">
-          {kase.id}
-        </span>
-        {kase.incidentId && (
-          <>
-            <Chip tone="ink" className="gap-1">
-              <Layers
-                aria-hidden="true"
-                className="inline size-3 align-[-2px]"
-              />
-              <span dir="ltr">{kase.incidentId}</span>
-            </Chip>
-            <CustomerCount count={group.length} scope={kase.id} grew={grew} />
-          </>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-fg-subtle">
+          <span className="font-mono" dir="ltr">
+            {kase.id}
+          </span>
+          {kase.incidentId && (
+            <>
+              <span aria-hidden="true">/</span>
+              <span className="inline-flex items-center gap-1 text-fg-muted">
+                <Layers aria-hidden="true" className="size-3" />
+                <span dir="ltr">{kase.incidentId}</span>
+              </span>
+              <CustomerCount count={group.length} scope={kase.id} grew={grew} />
+            </>
+          )}
+        </div>
+        <RelayTrack stage={stage} />
+      </div>
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        {l(scenarios[kase.scenarioId].title)}
+      </h1>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-fg-muted">
+        {(stage === "review" || stage === "investigating") && (
+          <Meta label={t("header.reviewSla")}>
+            <SlaTimer dueAt={reviewDue} now={now} icon />
+          </Meta>
         )}
-        <span aria-hidden="true">·</span>
-        <span>
-          {t("header.opened", {
-            time: formatRelative(kase.openedAt, now, locale),
-          })}
-        </span>
-        <span>
-          {t("header.channel", { channel: tc(`channel.${kase.channel}`) })}
-        </span>
-        <span aria-hidden="true">·</span>
+        {ac && (
+          <Meta label={t("header.ownerSla")}>
+            <SlaTimer
+              dueAt={ac.slaDueAt}
+              now={now}
+              startedAt={ac.sentAt}
+              stoppedAt={ac.stoppedAt}
+              icon
+            />
+          </Meta>
+        )}
         <span>
           {t("header.assignee", {
             name: assignee ? l(assignee.name) : kase.assignee,
           })}
         </span>
-      </div>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <h1 className="min-w-0 text-xl font-semibold text-balance">
-          {l(scenarios[kase.scenarioId].title)}
-        </h1>
-        <div className="flex shrink-0 items-center gap-4">
-          {(stage === "review" || stage === "investigating") && (
-            <span className="flex flex-col items-end gap-0.5">
-              <span className="text-xs text-fg-subtle">
-                {t("header.reviewSla")}
-              </span>
-              <SlaTimer dueAt={reviewDue} now={now} icon />
-            </span>
-          )}
-          {ac && (
-            <span className="flex flex-col items-end gap-0.5">
-              <span className="text-xs text-fg-subtle">
-                {t("header.ownerSla")}
-              </span>
-              <SlaTimer
-                dueAt={ac.slaDueAt}
-                now={now}
-                startedAt={ac.sentAt}
-                stoppedAt={ac.stoppedAt}
-                icon
-              />
-            </span>
-          )}
-          <RelayTrack stage={stage} />
-        </div>
+        <span className="text-fg-subtle">
+          {t("header.opened", {
+            time: formatRelative(kase.openedAt, now, locale),
+          })}{" "}
+          {t("header.channel", { channel: tc(`channel.${kase.channel}`) })}
+        </span>
       </div>
     </header>
+  );
+}
+
+function Meta({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="text-fg-subtle">{label}</span>
+      {children}
+    </span>
   );
 }

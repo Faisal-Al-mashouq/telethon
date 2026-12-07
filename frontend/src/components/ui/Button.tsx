@@ -14,18 +14,17 @@ export const buttonStyles = cva(
       variant: {
         primary:
           "bg-accent text-white shadow-e1 hover:not-disabled:bg-accent-hover",
-        secondary:
-          "border border-line-strong bg-surface text-fg shadow-e1 hover:not-disabled:border-fg-subtle hover:not-disabled:bg-sunk",
+        secondary: "bg-surface text-fg shadow-e1 hover:not-disabled:bg-sunk",
         ghost:
           "text-fg-muted hover:not-disabled:bg-sunk hover:not-disabled:text-fg",
         danger:
-          "border border-danger-line bg-surface text-danger-fg hover:not-disabled:border-danger hover:not-disabled:bg-danger-soft",
+          "bg-danger-soft text-danger-fg hover:not-disabled:bg-danger hover:not-disabled:text-white",
         ink: "bg-ink-raised text-ink-fg hover:not-disabled:bg-ink-line",
       },
       size: {
-        sm: "h-7 px-2.5 text-sm",
-        md: "h-8 px-3 text-base",
-        lg: "h-10 px-4 text-md",
+        sm: "h-8 px-3 text-sm",
+        md: "h-9 px-3.5 text-base",
+        lg: "h-10 px-4 text-base",
         // 32px to look at, 40px to hit: the dense console's minimum target.
         icon: "relative size-8 after:absolute after:-inset-1 after:content-['']",
       },

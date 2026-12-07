@@ -9,58 +9,94 @@
 @custom-variant ltr (&:where([dir="ltr"], [dir="ltr"] *));
 
 @theme {
-  /* Shell */
-  --color-ink: oklch(0.22 0.028 256);
-  --color-ink-raised: oklch(0.27 0.03 256);
-  --color-ink-line: oklch(0.33 0.03 256);
-  --color-ink-fg: oklch(0.95 0.008 256);
-  --color-ink-fg-muted: oklch(0.76 0.02 256);
+  /*
+    Calm, Linear-like surfaces after Switchboard: a soft mesh canvas, a translucent glass list pane
+    and one solid rounded frame for the work. Every colour follows the system light/dark setting.
+  */
+
+  /* Presenter and partner bars: a dark surface in both schemes */
+  --color-ink: light-dark(#1b1d24, #1d2028);
+  --color-ink-raised: light-dark(#2a2d36, #2a2e38);
+  --color-ink-line: light-dark(#3a3e48, #3b3f4a);
+  --color-ink-fg: #e9ebf0;
+  --color-ink-fg-muted: #a8adb8;
 
   /* Working surfaces */
-  --color-canvas: oklch(0.972 0.004 250);
-  --color-surface: oklch(1 0 0);
-  --color-sunk: oklch(0.962 0.005 250);
-  --color-line: oklch(0.912 0.006 250);
-  --color-line-strong: oklch(0.85 0.009 250);
+  --color-canvas: light-dark(#eceef3, #0a0c10);
+  --color-surface: light-dark(#ffffff, #121419);
+  --color-glass: light-dark(rgb(250 251 253 / 0.56), rgb(26 29 38 / 0.5));
+  --color-glass-edge: light-dark(
+    rgb(255 255 255 / 0.75),
+    rgb(255 255 255 / 0.08)
+  );
+  --color-selected: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07));
+  --color-sunk: light-dark(rgb(20 24 33 / 0.045), rgb(255 255 255 / 0.045));
+  --color-line: light-dark(rgb(20 24 33 / 0.08), rgb(255 255 255 / 0.07));
+  --color-line-strong: light-dark(
+    rgb(20 24 33 / 0.15),
+    rgb(255 255 255 / 0.13)
+  );
   /* Text fields: their border is the only edge, so it needs 3:1 against the surface. */
-  --color-line-input: oklch(0.62 0.012 250);
+  --color-line-input: light-dark(#8a909b, #5d636e);
 
   /* Text: all three pass 4.5:1 on surface and canvas */
-  --color-fg: oklch(0.25 0.02 258);
-  --color-fg-muted: oklch(0.44 0.02 258);
-  --color-fg-subtle: oklch(0.51 0.016 258);
+  --color-fg: light-dark(#15171c, #e9ebf0);
+  --color-fg-muted: light-dark(#4a4f5a, #a8adb8);
+  --color-fg-subtle: light-dark(#636975, #8b919d);
 
-  /* Accent (placeholder brand) — primary action, selection, Soob ownership */
-  --color-accent: oklch(0.48 0.09 200);
-  --color-accent-hover: oklch(0.43 0.085 200);
-  --color-accent-soft: oklch(0.955 0.022 200);
-  --color-accent-line: oklch(0.85 0.05 200);
-  --color-accent-fg: oklch(0.4 0.08 200);
+  /* Accent (placeholder brand): primary action, selection, Soob ownership */
+  --color-accent: light-dark(#3a4fd9, #4560f0);
+  --color-accent-hover: light-dark(#3043c4, #5470ff);
+  --color-accent-soft: light-dark(
+    rgb(58 79 217 / 0.09),
+    rgb(110 130 255 / 0.15)
+  );
+  --color-accent-line: light-dark(
+    rgb(58 79 217 / 0.35),
+    rgb(140 155 255 / 0.4)
+  );
+  --color-accent-fg: light-dark(#3446cc, #9aa8ff);
 
   /* Aggregator ownership */
-  --color-agg: oklch(0.5 0.14 290);
-  --color-agg-soft: oklch(0.958 0.022 290);
-  --color-agg-line: oklch(0.86 0.05 290);
-  --color-agg-fg: oklch(0.43 0.14 290);
+  --color-agg: light-dark(#7442a8, #a586d6);
+  --color-agg-soft: light-dark(rgb(116 66 168 / 0.09), rgb(198 168 236 / 0.13));
+  --color-agg-line: light-dark(rgb(116 66 168 / 0.3), rgb(198 168 236 / 0.35));
+  --color-agg-fg: light-dark(#6a3a9e, #c6a8ec);
 
-  /* States */
-  --color-danger: oklch(0.56 0.19 27);
-  --color-danger-soft: oklch(0.962 0.022 27);
-  --color-danger-line: oklch(0.86 0.07 27);
-  --color-danger-fg: oklch(0.48 0.17 27);
-  --color-warning: oklch(0.76 0.15 72);
-  --color-warning-soft: oklch(0.97 0.035 85);
-  --color-warning-line: oklch(0.86 0.08 80);
-  --color-warning-fg: oklch(0.48 0.1 60);
-  --color-success: oklch(0.56 0.12 155);
-  --color-success-soft: oklch(0.962 0.03 155);
-  --color-success-line: oklch(0.85 0.07 155);
-  --color-success-fg: oklch(0.44 0.1 155);
+  /* States. The plain token is a fill that carries white text; -fg is for text. */
+  --color-danger: light-dark(#c4322a, #d8483d);
+  --color-danger-soft: light-dark(
+    rgb(179 38 30 / 0.08),
+    rgb(242 146 138 / 0.12)
+  );
+  --color-danger-line: light-dark(
+    rgb(179 38 30 / 0.3),
+    rgb(242 146 138 / 0.35)
+  );
+  --color-danger-fg: light-dark(#b3261e, #f2928a);
+  --color-warning: light-dark(#d4900f, #e2b660);
+  --color-warning-soft: light-dark(
+    rgb(138 90 0 / 0.08),
+    rgb(226 182 96 / 0.12)
+  );
+  --color-warning-line: light-dark(rgb(138 90 0 / 0.3), rgb(226 182 96 / 0.35));
+  --color-warning-fg: light-dark(#8a5a00, #e2b660);
+  --color-success: light-dark(#1f8a4c, #2f9e5f);
+  --color-success-soft: light-dark(
+    rgb(28 115 64 / 0.08),
+    rgb(116 199 147 / 0.12)
+  );
+  --color-success-line: light-dark(
+    rgb(28 115 64 / 0.3),
+    rgb(116 199 147 / 0.35)
+  );
+  --color-success-fg: light-dark(#1c7340, #74c793);
 
   /* Type: one family voice, fixed rem scale (~1.15 ratio). Line heights switch for Arabic. */
   --font-sans:
     var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
   --text-xs: 0.75rem;
   --text-xs--line-height: var(--lh-xs);
@@ -79,19 +115,27 @@
   --text-3xl: 2.125rem;
   --text-3xl--line-height: 1.1;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 14px;
+  /* Badges 6, controls 8, cards 10, the floating frame 16 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
 
   --shadow-e1:
-    0 1px 2px oklch(0.22 0.03 256 / 0.06), 0 1px 3px oklch(0.22 0.03 256 / 0.04);
+    0 1px 2px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3)),
+    0 0 0 1px light-dark(rgb(20 24 33 / 0.04), rgb(255 255 255 / 0.04));
   --shadow-e2:
-    0 12px 32px -10px oklch(0.22 0.03 256 / 0.22),
-    0 2px 6px oklch(0.22 0.03 256 / 0.06);
-  --shadow-ring-accent: 0 0 0 3px oklch(0.48 0.09 200 / 0.18);
+    0 12px 32px -14px light-dark(rgb(20 24 33 / 0.22), rgb(0 0 0 / 0.6)),
+    0 1px 3px light-dark(rgb(20 24 33 / 0.06), rgb(0 0 0 / 0.3));
+  --shadow-frame:
+    0 12px 32px -14px light-dark(rgb(20 24 33 / 0.16), rgb(0 0 0 / 0.6)),
+    0 0 0 1px light-dark(rgb(20 24 33 / 0.05), rgb(255 255 255 / 0.06));
+  --shadow-ring-accent: 0 0 0 3px
+    light-dark(rgb(58 79 217 / 0.16), rgb(110 130 255 / 0.25));
   /* Approve armed by a first press of A: a wide soft halo, distinct from the 2px focus outline. */
-  --shadow-armed: 0 0 0 4px oklch(0.48 0.09 200 / 0.28);
+  --shadow-armed: 0 0 0 4px
+    light-dark(rgb(58 79 217 / 0.28), rgb(110 130 255 / 0.4));
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -132,7 +176,9 @@
   --lh-lg: 1.625rem;
   --lh-xl: 1.75rem;
   --lh-2xl: 2rem;
-  color-scheme: light;
+  color-scheme: light dark;
+  --glow-1: light-dark(rgb(58 79 217 / 0.22), rgb(69 96 240 / 0.4));
+  --glow-2: light-dark(rgb(150 120 220 / 0.16), rgb(120 110 200 / 0.14));
 }
 
 /* Arabic script needs taller lines, and the Arabic face leads the stack. */
@@ -161,7 +207,12 @@
   }
 
   body {
-    background: var(--color-canvas);
+    /* The mesh: two soft glows behind the list pane, on a quiet base. */
+    background:
+      radial-gradient(56rem 44rem at 0% 100%, var(--glow-1), transparent 62%),
+      radial-gradient(48rem 36rem at 0% 0%, var(--glow-2), transparent 60%),
+      var(--color-canvas);
+    background-attachment: fixed;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: var(--text-base);
@@ -169,7 +220,7 @@
   }
 
   ::selection {
-    background: oklch(0.85 0.06 200);
+    background: light-dark(rgb(58 79 217 / 0.2), rgb(110 130 255 / 0.35));
     color: var(--color-fg);
   }
 
@@ -213,7 +264,7 @@
   /* Thin, palette-tinted scrollbars on the working panes. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: oklch(0.82 0.01 256) transparent;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 
   /* Arabic never takes letter-spacing; it breaks the joins. */
@@ -241,10 +292,28 @@
   }
 }
 
-/* Space the presenter bar takes at the bottom of the window; screens subtract it from their height. */
+@layer components {
+  /* The translucent list pane over the mesh. */
+  .glass {
+    background: var(--color-glass);
+    backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow:
+      inset 0 0 0 1px var(--color-glass-edge),
+      var(--shadow-e2);
+  }
+  /* The solid rounded frame the work sits in. */
+  .frame {
+    background: var(--color-surface);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-frame);
+  }
+}
+
+/* Space the presenter bar takes at the bottom of the window; screens subtract it from their height.
+   --staff-header-h is the staff shell's inset above and below a screen (8px each side). */
 :root {
   --presenter-h: 0px;
-  --staff-header-h: 3rem;
+  --staff-header-h: 1rem;
   --partner-header-h: 3.5rem;
 }
 html[data-presenter="open"] {

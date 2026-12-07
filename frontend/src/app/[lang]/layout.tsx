@@ -1,18 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import {
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Arabic,
-} from "next/font/google";
+import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { AppProviders } from "@/components/app/AppProviders";
 import { dirOf, isLocale, locales } from "@/i18n/config";
 import "../globals.css";
 
-const latin = IBM_Plex_Sans({
+const latin = Geist({
   variable: "--font-latin",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
   // The metric-matched fallback is Arial, which has Arabic glyphs: it would catch Arabic text on
   // English pages before IBM Plex Sans Arabic in the stack ever got the chance.
@@ -24,10 +19,9 @@ const arabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
-const mono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
+const mono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
   display: "swap",
 });
 
@@ -42,7 +36,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#1b2230" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eceef3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0c10" },
+  ],
+  colorScheme: "light dark",
+};
 
 export default async function LocaleLayout({
   children,

@@ -186,6 +186,16 @@ describe("ActionRail", () => {
       screen.getByRole("button", { name: /Edit/, expanded: false }),
     ).toBeInTheDocument();
   });
+  it("folds the customer messages away until the reviewer opens them", () => {
+    renderIn("en", <Live id="CR-24818" />);
+    const preview = screen.getByRole("figure", {
+      name: "What customers will read",
+    });
+    const fold = preview.closest("details");
+    expect(fold).not.toBeNull();
+    expect(fold).not.toHaveAttribute("open");
+  });
+
   it("shows what the customer will be told, and follows an edit to the owner", async () => {
     renderIn("en", <Live id="CR-24814" />);
     const preview = screen.getByRole("figure", {

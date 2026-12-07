@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   CircleCheck,
+  ChevronRight,
   CircleX,
   Pencil,
   ShieldCheck,
@@ -189,97 +190,100 @@ export function ActionRail({
       aria-labelledby="decision-heading"
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="space-y-4 p-4">
-        <div className="space-y-1.5">
-          <h2 id="decision-heading" className="text-md font-semibold">
-            {t("actions.heading")}
-          </h2>
-          <p className="flex items-start gap-1.5 text-sm text-fg-muted">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-3.5 shrink-0 text-accent-fg"
-            />
-            <span className="text-pretty">{t("actions.gate")}</span>
-          </p>
-        </div>
+      <div className="space-y-5 px-6 pt-8 pb-6">
+        <h2
+          id="decision-heading"
+          className="text-sm font-medium text-fg-subtle"
+        >
+          {t("actions.heading")}
+        </h2>
 
         {(stage === "review" || stage === "investigating") && (
-          <div className="space-y-3">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={!canApprove}
-              onClick={doApprove}
-              aria-keyshortcuts={shortcuts ? "a" : undefined}
-              className={cn("w-full", armed && "shadow-armed")}
-            >
-              <CircleCheck aria-hidden="true" />
-              {t("actions.approve")}
-              {shortcuts && (
-                <Kbd
-                  aria-hidden="true"
-                  className={cn(
-                    "ms-auto",
-                    armed
-                      ? "border-white bg-white text-accent-fg"
-                      : "border-white/40 bg-accent-hover text-white",
-                  )}
-                >
-                  A
-                </Kbd>
-              )}
-            </Button>
-            <p
-              role="status"
-              className={
-                armed ? "text-sm font-medium text-accent-fg" : "sr-only"
-              }
-            >
-              {armed ? t("actions.armed") : ""}
-            </p>
-            <p
-              className={cn(
-                "text-sm text-pretty",
-                canApprove ? "text-fg-muted" : "font-medium text-warning-fg",
-              )}
-            >
-              {stage === "investigating"
-                ? t("actions.investigatingNote")
-                : !canApprove
-                  ? t("actions.blocked")
-                  : verdict.owner === "soob"
-                    ? t("actions.approveSoob", {
-                        team: team ? l(team.name) : tc("owner.soob"),
-                        customers,
-                      })
-                    : t("actions.approveAggregator", {
-                        owner: ownerName,
-                        customers,
-                      })}
-            </p>
-            {canApprove && (
-              <figure
-                aria-labelledby={previewId}
-                className="space-y-1 rounded-md border border-line bg-sunk px-3 py-2.5"
+          <div className="space-y-5">
+            <div className="space-y-2.5">
+              <Button
+                variant="primary"
+                size="lg"
+                disabled={!canApprove}
+                onClick={doApprove}
+                aria-keyshortcuts={shortcuts ? "a" : undefined}
+                className={cn("w-full", armed && "shadow-armed")}
               >
-                <figcaption
-                  id={previewId}
-                  className="text-xs font-medium text-fg-muted"
+                <CircleCheck aria-hidden="true" />
+                {t("actions.approve")}
+                {shortcuts && (
+                  <Kbd
+                    aria-hidden="true"
+                    className={cn(
+                      "ms-auto",
+                      armed
+                        ? "bg-white text-accent-fg"
+                        : "bg-white/20 text-white",
+                    )}
+                  >
+                    A
+                  </Kbd>
+                )}
+              </Button>
+              <p
+                role="status"
+                className={
+                  armed ? "text-sm font-medium text-accent-fg" : "sr-only"
+                }
+              >
+                {armed ? t("actions.armed") : ""}
+              </p>
+              <p
+                className={cn(
+                  "text-sm leading-relaxed text-pretty",
+                  canApprove ? "text-fg-muted" : "font-medium text-warning-fg",
+                )}
+              >
+                {stage === "investigating"
+                  ? t("actions.investigatingNote")
+                  : !canApprove
+                    ? t("actions.blocked")
+                    : verdict.owner === "soob"
+                      ? t("actions.approveSoob", {
+                          team: team ? l(team.name) : tc("owner.soob"),
+                          customers,
+                        })
+                      : t("actions.approveAggregator", {
+                          owner: ownerName,
+                          customers,
+                        })}
+              </p>
+              <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
+                <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="text-pretty">{t("actions.gate")}</span>
+              </p>
+            </div>
+            {canApprove && (
+              <details className="group/fold rounded-xl bg-sunk">
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm text-fg-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden">
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-fg-subtle transition-transform group-open/fold:rotate-90 rtl:-scale-x-100 rtl:group-open/fold:-rotate-90"
+                  />
+                  <span id={previewId}>{t("actions.preview")}</span>
+                </summary>
+                <figure
+                  aria-labelledby={previewId}
+                  className="space-y-3 px-3.5 pt-1 pb-3.5"
                 >
-                  {t("actions.preview")}
-                </figcaption>
-                <PreviewLine label={t("actions.previewNow")}>
-                  {l(customerAck(kase))}
-                </PreviewLine>
-                <PreviewLine label={t("actions.previewFixed")}>
-                  {l(customerFixed(kase))}
-                </PreviewLine>
-                <p className="text-xs text-fg-subtle">
-                  {t("actions.previewNote")}
-                </p>
-              </figure>
+                  <PreviewLine label={t("actions.previewNow")}>
+                    {l(customerAck(kase))}
+                  </PreviewLine>
+                  <PreviewLine label={t("actions.previewFixed")}>
+                    {l(customerFixed(kase))}
+                  </PreviewLine>
+                  <p className="text-xs text-fg-subtle">
+                    {t("actions.previewNote")}
+                  </p>
+                </figure>
+              </details>
             )}
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="space-y-0.5">
               <ModeButton
                 ref={editRef}
                 active={mode === "edit"}
@@ -422,21 +426,23 @@ function ModeButton({
   return (
     <Button
       ref={ref}
-      size="sm"
+      variant="ghost"
       aria-expanded={active}
       aria-keyshortcuts={shortcuts ? shortcut.toLowerCase() : undefined}
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "h-auto flex-col gap-1 px-1 py-2 text-sm whitespace-normal",
-        active && "border-accent bg-accent-soft text-accent-fg",
+        "w-full justify-start gap-2.5 rounded-lg px-3 text-sm",
+        active && "bg-accent-soft text-accent-fg",
       )}
     >
       {icon}
-      <span className="leading-tight">{children}</span>
-      <Kbd aria-hidden="true" className="sr-only">
-        {shortcut}
-      </Kbd>
+      {children}
+      {shortcuts && (
+        <Kbd aria-hidden="true" className="ms-auto text-fg-subtle">
+          {shortcut}
+        </Kbd>
+      )}
     </Button>
   );
 }
@@ -449,17 +455,14 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <form
-      onSubmit={onSubmit}
-      className="space-y-3 rounded-md border border-line bg-sunk p-3"
-    >
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-sunk p-4">
       {children}
     </form>
   );
 }
 
 const fieldClass =
-  "w-full rounded-md border border-line-input bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 focus-visible:border-accent";
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg focus-visible:border-accent";
 
 function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   const t = useT("console");
@@ -502,7 +505,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   return (
     <Panel onSubmit={submit}>
       <fieldset className="space-y-1.5">
-        <legend className="mb-1.5 text-sm font-medium">
+        <legend className="mb-1.5 text-xs text-fg-muted">
           {t("actions.editOwner")}
         </legend>
         <div className="flex gap-1.5">
@@ -510,10 +513,8 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
             <label
               key={o}
               className={cn(
-                "flex flex-1 cursor-pointer items-center gap-2 rounded-md border bg-surface px-2.5 py-1.5 text-base",
-                owner === o
-                  ? "border-accent bg-accent-soft"
-                  : "border-line-strong",
+                "flex flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm",
+                owner === o ? "border-accent bg-accent-soft" : "border-line",
               )}
             >
               <input
@@ -533,7 +534,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
       </fieldset>
       {owner === "aggregator" && (
         <div className="space-y-1">
-          <label htmlFor={`${id}-agg`} className="text-sm font-medium">
+          <label htmlFor={`${id}-agg`} className="text-xs text-fg-muted">
             {t("actions.editAggregator")}
           </label>
           <select
@@ -551,7 +552,7 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
         </div>
       )}
       <div className="space-y-1">
-        <label htmlFor={`${id}-desc`} className="text-sm font-medium">
+        <label htmlFor={`${id}-desc`} className="text-xs text-fg-muted">
           {t("actions.editDescription")}
         </label>
         <textarea
@@ -606,7 +607,7 @@ function RejectForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   return (
     <Panel onSubmit={submit}>
       <div className="space-y-1">
-        <label htmlFor={`${id}-reason`} className="text-sm font-medium">
+        <label htmlFor={`${id}-reason`} className="text-xs text-fg-muted">
           {t("actions.rejectReason")}
         </label>
         <textarea
@@ -656,7 +657,7 @@ function ReassignForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   return (
     <Panel onSubmit={submit}>
       <div className="space-y-1">
-        <label htmlFor={`${id}-to`} className="text-sm font-medium">
+        <label htmlFor={`${id}-to`} className="text-xs text-fg-muted">
           {t("actions.reassignTo")}
         </label>
         <select
@@ -724,10 +725,8 @@ function Outcome({
     <div
       role="status"
       className={cn(
-        "space-y-2 rounded-md border p-3 text-base [&>svg]:size-5",
-        tone === "success"
-          ? "border-success-line bg-success-soft"
-          : "border-danger-line bg-danger-soft",
+        "space-y-2 rounded-xl p-4 text-sm",
+        tone === "success" ? "bg-success-soft" : "bg-danger-soft",
       )}
     >
       <h3
@@ -781,17 +780,17 @@ function History({ kase }: { kase: Case }) {
   const actions = [...kase.actions].reverse();
   const headingId = useId();
   return (
-    <div className="border-t border-line p-4">
-      <h3 id={headingId} className="text-sm font-semibold text-fg-muted">
+    <div className="mt-auto border-t border-line px-6 py-5">
+      <h3 id={headingId} className="text-sm font-medium text-fg-subtle">
         {t("actions.history")}
       </h3>
       {actions.length === 0 ? (
         <p className="mt-2 text-sm text-fg-subtle">{t("actions.noHistory")}</p>
       ) : (
-        <ol aria-labelledby={headingId} className="mt-2 space-y-2.5">
+        <ol aria-labelledby={headingId} className="mt-3 space-y-3">
           {actions.map((a, i) => (
             <li key={`${a.kind}-${a.at}-${i}`} className="space-y-0.5">
-              <p className="text-sm font-medium text-fg">
+              <p className="text-sm text-fg">
                 {a.kind === "covered" && a.note
                   ? t("actions.coveredBy", { incident: a.note })
                   : t(`kind.${a.kind}`)}

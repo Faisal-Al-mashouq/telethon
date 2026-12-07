@@ -401,3 +401,11 @@ def test_an_oversized_body_on_the_stream_logs_nothing_above_info(
 
     assert sent[0]["status"] == 200
     assert [r.getMessage() for r in caplog.records if r.levelno > logging.INFO] == []
+
+
+def test_l0_uses_a_model_only_when_a_key_is_set() -> None:
+    from app.l0.llm import ChatCompletions
+    from app.main import l0_model
+
+    assert l0_model(Settings()) is None
+    assert isinstance(l0_model(Settings(l0_api_key="sk-test")), ChatCompletions)

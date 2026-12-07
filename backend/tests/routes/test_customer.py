@@ -104,3 +104,120 @@ def test_the_tracker_shows_only_the_chat_customers_updates(
 
     assert len(store.snapshot().notifications) > 0
     assert tracker(client)["updates"] == []
+
+
+# ---------------------------------------------------------------- L0
+
+
+class FakeL0:
+    """Stands in for the model: answers with `reply`, or fails when `reply` is None."""
+
+    def __init__(self, reply: str | None) -> None:
+        self.reply = reply
+        self.calls: list[list[dict[str, str]]] = []
+
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        self.calls.append(messages)
+        if self.reply is None:
+            from app.l0.llm import LLMError
+
+            raise LLMError("down")
+        return self.reply
+
+
+def l0_client(store: DemoStore, model: FakeL0 | None) -> TestClient:
+    from app.main import create_app
+    from app.settings import Settings
+
+    return TestClient(create_app(settings=Settings(), store=store, l0=model))
+
+
+def say(client: TestClient, text: str) -> None:
+    post(client, {"type": "chatAppend", "messages": [{"from": "customer", "text": text}]})
+
+
+def test_l0_answers_a_question_and_keeps_the_chat_open(store: DemoStore) -> None:
+    model = FakeL0('{"reply": "It takes up to 15 minutes.", "action": "answer"}')
+    client = l0_client(store, model)
+    post(client, {"type": "chatReset"})
+    say(client, "how long does a bundle take?")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.status_code == 200
+    assert response.json() == {"messages": [{"from": "l0", "text": "It takes up to 15 minutes."}]}
+    assert model.calls[0][-1]["content"] == "how long does a bundle take?"
+
+
+def test_l0_asks_for_the_phone_when_the_problem_needs_the_account(store: DemoStore) -> None:
+    client = l0_client(store, FakeL0('{"reply": "Sorry! Your number?", "action": "verify"}'))
+    post(client, {"type": "chatReset"})
+    say(client, "money taken and no bundle")
+
+    body = client.post("/api/customer/l0/reply", json={"locale": "en"}).json()
+
+    assert body == {
+        "messages": [{"from": "l0", "text": "Sorry! Your number?", "widget": "phone"}],
+        "step": "phone",
+    }
+
+
+def test_l0_follows_up_on_an_open_case_without_order_ids(store: DemoStore) -> None:
+    model = FakeL0('{"reply": "The team is on it.", "action": "verify"}')
+    client = l0_client(store, model)
+    escalate(client)
+    post(client, {"type": "chatStep", "step": "escalated"})
+    say(client, "any update?")
+
+    body = client.post("/api/customer/l0/reply", json={"locale": "en"}).json()
+
+    assert body == {"messages": [{"from": "l0", "text": "The team is on it."}]}
+    assert_no_order_ids(model.calls[0])
+
+
+def test_l0_stays_quiet_when_it_is_not_its_turn(store: DemoStore) -> None:
+    model = FakeL0('{"reply": "hi"}')
+    client = l0_client(store, model)
+    post(client, {"type": "chatReset"})
+
+    assert client.post("/api/customer/l0/reply", json={"locale": "en"}).status_code == 204
+    post(client, {"type": "chatStep", "step": "code"})
+    say(client, "hello")
+    assert client.post("/api/customer/l0/reply", json={"locale": "en"}).status_code == 204
+    assert model.calls == []
+
+
+def test_the_rigged_l0_answers_when_the_model_fails(store: DemoStore) -> None:
+    client = l0_client(store, FakeL0(None))
+    post(client, {"type": "chatReset"})
+    say(client, "My eSIM won't activate")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.status_code == 200
+    assert response.headers["X-L0-Source"] == "rigged"
+    assert response.json()["step"] == "phone"
+    assert "mobile number" in response.json()["messages"][0]["text"]
+
+
+def test_the_rigged_l0_answers_without_a_model(store: DemoStore) -> None:
+    client = l0_client(store, None)
+    post(client, {"type": "chatReset"})
+    say(client, "كم ياخذ تفعيل الباقة؟")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.status_code == 200
+    assert response.headers["X-L0-Source"] == "rigged"
+    assert "15 دقيقة" in response.json()["messages"][0]["text"]
+    assert "step" not in response.json()
+
+
+def test_says_when_the_model_answered(store: DemoStore) -> None:
+    client = l0_client(store, FakeL0('{"reply": "Hi", "action": "answer"}'))
+    post(client, {"type": "chatReset"})
+    say(client, "hello")
+
+    response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert response.headers["X-L0-Source"] == "model"

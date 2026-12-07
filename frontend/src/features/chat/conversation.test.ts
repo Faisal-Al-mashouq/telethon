@@ -126,6 +126,20 @@ describe("problemText", () => {
     );
     expect(problemText(s)).toBe("My eSIM won't activate");
   });
+
+  it("joins everything the customer said before L0 asked for their number", () => {
+    const s = session(
+      "order",
+      { from: "customer", text: "How long does an eSIM take?" },
+      { from: "l0", text: "A few minutes on Wi-Fi." },
+      { from: "customer", text: "Mine failed with an error" },
+      { from: "l0", text: "Sorry! Your number?", widget: "phone" },
+      { from: "customer", text: "+966 55 214 7731" },
+    );
+    expect(problemText(s)).toBe(
+      "How long does an eSIM take? Mine failed with an error",
+    );
+  });
 });
 
 describe("l0Reply", () => {

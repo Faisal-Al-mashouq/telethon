@@ -171,11 +171,21 @@ export interface L0Turn {
   searching?: boolean;
 }
 
-/** What the customer first said was wrong, in their own words. */
+/**
+ * What the customer said was wrong, in their own words: everything they wrote before L0 asked for
+ * their number (a model-backed L0 may answer a question or two first), else their first message.
+ */
 export function problemText(session: ChatSession): string {
-  return (
-    session.messages.find((m) => m.from === "customer" && m.text)?.text ?? ""
+  const asked = session.messages.findIndex(
+    (m) => m.from === "l0" && m.widget === "phone",
   );
+  const said = session.messages.filter((m) => m.from === "customer" && m.text);
+  if (asked < 0) return said[0]?.text ?? "";
+  return session.messages
+    .slice(0, asked)
+    .filter((m) => m.from === "customer" && m.text)
+    .map((m) => m.text)
+    .join(" ");
 }
 
 /** L0's reply to the customer's latest message, or null when it's the customer's turn. */

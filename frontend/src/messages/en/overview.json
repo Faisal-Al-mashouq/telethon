@@ -1,3 +1,94 @@
 {
-  "title": "Overview"
+  "title": "Overview",
+  "greeting": {
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}"
+  },
+  "summary": {
+    "clear": "Nothing is waiting for your review.",
+    "waiting": {
+      "one": "One case is waiting for your review.",
+      "other": "{count} cases are waiting for your review."
+    },
+    "overdue": {
+      "one": "One is past its SLA.",
+      "other": "{count} are past their SLA."
+    }
+  },
+  "stats": {
+    "label": "At a glance",
+    "review": "Needs review",
+    "overdue": {
+      "one": "{count} past SLA",
+      "other": "{count} past SLA"
+    },
+    "onTime": "All within SLA",
+    "investigating": "L1 investigating",
+    "investigatingHint": "Right now",
+    "withOwner": "With owners",
+    "ownerOverdue": {
+      "one": "{count} past aggregator SLA",
+      "other": "{count} past aggregator SLA"
+    },
+    "ownerWaiting": "Waiting on a fix",
+    "fixed": "Fixed",
+    "fixedHint": "Last 24 hours"
+  },
+  "review": {
+    "heading": "Needs your review",
+    "label": "Most urgent cases",
+    "all": {
+      "one": "Open the queue",
+      "other": "Open all {count} in Review"
+    },
+    "empty": "You're all caught up. New cases land here once L1 finishes."
+  },
+  "incidents": {
+    "heading": "Open incidents",
+    "all": "All incidents",
+    "empty": "No open incidents. L1 groups customers here when they share one cause."
+  },
+  "owners": {
+    "heading": "Where open cases sit",
+    "note": "The approved owner, or L1's call while a case waits for review.",
+    "soob": "Soob",
+    "aggregator": "Aggregators",
+    "customer": "Customer",
+    "unknown": "Owner unknown",
+    "share": "{owner}: {count} of {total}",
+    "total": {
+      "one": "{count} open case",
+      "other": "{count} open cases"
+    },
+    "empty": "No open cases with an owner yet."
+  },
+  "agents": {
+    "heading": "AI agents",
+    "open": "Knowledge, settings and tools",
+    "online": "Online",
+    "l0": {
+      "name": "L0 front door",
+      "handedOver": {
+        "one": "{count} case handed to L1 in the last 24 h",
+        "other": "{count} cases handed to L1 in the last 24 h"
+      },
+      "containment": "Resolves {value} without a person",
+      "window": "30 days"
+    },
+    "l1": {
+      "name": "L1 investigator",
+      "verdicts": {
+        "one": "{count} verdict in the last 24 h",
+        "other": "{count} verdicts in the last 24 h"
+      },
+      "average": "Average confidence",
+      "accuracy": "Reviewers keep {value} of its verdicts",
+      "window": "30 days"
+    }
+  },
+  "empty": {
+    "title": "No cases yet",
+    "body": "The overview fills in as soon as a customer reports a problem. L0 and L1 are ready."
+  }
 }

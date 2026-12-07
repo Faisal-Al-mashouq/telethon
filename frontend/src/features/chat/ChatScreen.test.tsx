@@ -58,6 +58,20 @@ describe("ChatScreen", () => {
     expect(main).toContainElement(screen.getByRole("textbox"));
   });
 
+  it("brings new messages in, but not the conversation already on screen", async () => {
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+    const greeting = within(log()).getByText(
+      /Tell me what's wrong in your own words/,
+    );
+    expect(greeting.closest(".animate-enter")).toBeNull();
+    await describeProblem("My eSIM won't download");
+    expect(
+      within(log())
+        .getByText("My eSIM won't download")
+        .closest(".animate-enter"),
+    ).not.toBeNull();
+  });
+
   it("walks from the problem to a case the customer can follow", async () => {
     renderIn("en", <ChatScreen replyDelayMs={0} />);
     await describeProblem(

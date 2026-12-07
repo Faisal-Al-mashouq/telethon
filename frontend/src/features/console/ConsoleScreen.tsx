@@ -7,7 +7,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { scenarios } from "@/data/scenarios";
 import { decidedQueue, reviewQueue, stageAt } from "@/data/selectors";
+import type { Case, CaseStage } from "@/data/types";
 import { useT } from "@/i18n/I18nProvider";
+import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
 import { ActionRail, isTypingTarget, shortcutKey } from "./ActionRail";
@@ -121,14 +123,7 @@ export function ConsoleScreen() {
           <div className="mx-auto max-w-[56rem] space-y-4 px-6 py-5">
             <CaseHeader data={data} kase={kase} now={now} />
             <CustomerSummary data={data} kase={kase} />
-            {stage === "investigating" ? (
-              <InvestigatingSteps kase={kase} now={now} />
-            ) : (
-              <>
-                <VerdictCard kase={kase} />
-                <EvidencePanel evidence={scenarios[kase.scenarioId].evidence} />
-              </>
-            )}
+            <Findings kase={kase} now={now} stage={stage} />
           </div>
         )}
       </div>
@@ -166,5 +161,39 @@ function ConsoleSkeleton({ label }: { label: string }) {
         <Skeleton className="h-16 w-full" />
       </div>
     </div>
+  );
+}
+
+/**
+ * L1's steps while it works, then its verdict and evidence. When L1 finishes while the reviewer
+ * watches, the verdict rises in and the evidence follows; arriving at a case shows them still.
+ */
+function Findings({
+  kase,
+  now,
+  stage,
+}: {
+  kase: Case;
+  now: number;
+  stage: CaseStage | undefined;
+}) {
+  const investigating = stage === "investigating";
+  const arrived = useChangedWhileWatching(investigating, kase.id);
+  if (investigating) return <InvestigatingSteps kase={kase} now={now} />;
+  return (
+    <>
+      <VerdictCard
+        kase={kase}
+        className={arrived ? "animate-enter" : undefined}
+      />
+      <EvidencePanel
+        evidence={scenarios[kase.scenarioId].evidence}
+        className={
+          arrived
+            ? "animate-enter [--enter-rise:4px] [animation-delay:60ms]"
+            : undefined
+        }
+      />
+    </>
   );
 }

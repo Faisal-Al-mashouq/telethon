@@ -14,7 +14,13 @@ import { useL, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 
 /** L1's answer: who owns the fault, how sure it is, and why. */
-export function VerdictCard({ kase }: { kase: Case }) {
+export function VerdictCard({
+  kase,
+  className,
+}: {
+  kase: Case;
+  className?: string;
+}) {
   const t = useT("console");
   const l = useL();
   const { verdict } = kase;
@@ -30,6 +36,7 @@ export function VerdictCard({ kase }: { kase: Case }) {
       className={cn(
         "rounded-lg border bg-surface p-5 shadow-e1",
         unknown ? "border-warning-line" : "border-line",
+        className,
       )}
     >
       <div className="flex flex-wrap items-center gap-2">

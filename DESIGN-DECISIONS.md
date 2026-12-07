@@ -174,3 +174,16 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
   is an echo and should stay out of the case header and the rail.
 - **Timer copy says how long it ran.** "Stopped after 18m", so the time reads as a duration, not
   a clock time.
+
+## Motion (Phase 4)
+
+- **One rule: motion marks a change the system makes while someone is watching.** `useChangedWhileWatching(value, scope)` is false on arrival and resets when the viewer moves to another case or incident, so nothing animates on mount, on J/K, or on a reload. Only a change under a watching eye moves.
+- **Six motions, all short, all on the existing `--ease-out`:**
+  1. L1 finishes: the verdict rises in (260ms, 6px), evidence follows 60ms later (4px). The investigating card itself doesn't exit; it is replaced.
+  2. Each L1 step ticks over as it finishes: the check scales from 0.6 (180ms). Steps already done on arrival are still.
+  3. A decision replaces the action buttons with the outcome (200ms, 4px). Focus moves to the outcome at once, not after the motion.
+  4. The customer count chip flashes accent-soft (900ms, colour only) when grouping adds customers.
+  5. The SLA timer flashes success-soft once when it stops.
+  6. Chat bubbles that arrive after the thread is on screen rise 8px; the history on load is still.
+- **Reduced motion keeps the fade and drops the movement.** The entrance and tick classes set their rise/scale to zero under `prefers-reduced-motion`; everything else is zeroed by the global rule.
+- **Rejected:** queue selection on J/K (keyboard, 100+/day), counting-up numbers (data being read), staggered affected-customer rows (a table people scan), route transitions (core navigation), hover lifts on rows and cards (colour is enough).

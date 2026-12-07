@@ -7,6 +7,7 @@ import { OwnerChip } from "@/components/domain/OwnerChip";
 import { RelayTrack } from "@/components/domain/RelayTrack";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { buttonStyles } from "@/components/ui/Button";
+import { CustomerCount } from "@/components/domain/CustomerCount";
 import { Chip } from "@/components/ui/Chip";
 import { scenarios } from "@/data/scenarios";
 import type { DemoData } from "@/data/state";
@@ -27,7 +28,6 @@ export function IncidentHeader({
   now: number;
 }) {
   const t = useT("incident");
-  const tc = useT("common");
   const l = useL();
   const { locale } = useLocale();
   const row = incidentRows(data, now).find(
@@ -56,7 +56,7 @@ export function IncidentHeader({
             {incident.id}
           </span>
         </Chip>
-        <Chip tone="neutral">{tc("customers", { count: customerCount })}</Chip>
+        <CustomerCount count={customerCount} scope={incident.id} />
         <span aria-hidden="true">·</span>
         <span>
           {t("header.opened", {

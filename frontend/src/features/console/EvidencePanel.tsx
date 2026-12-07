@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Evidence } from "@/data/types";
 import { useT } from "@/i18n/I18nProvider";
+import { cn } from "@/lib/cn";
 import { LogLines } from "./LogLines";
 import { Sparkline } from "./Sparkline";
 import { TraceWaterfall } from "./TraceWaterfall";
@@ -15,12 +16,21 @@ export function logfireUrl(traceId: string, view: "trace" | "logs" | "metric") {
 }
 
 /** What L1 based its verdict on: the trace, the logs around the failure and the metric spike. */
-export function EvidencePanel({ evidence }: { evidence: Evidence }) {
+export function EvidencePanel({
+  evidence,
+  className,
+}: {
+  evidence: Evidence;
+  className?: string;
+}) {
   const t = useT("console");
   return (
     <section
       aria-labelledby="evidence-heading"
-      className="rounded-lg border border-line bg-surface shadow-e1"
+      className={cn(
+        "rounded-lg border border-line bg-surface shadow-e1",
+        className,
+      )}
     >
       <div className="flex items-center gap-3 border-b border-line px-5 py-3">
         <h2 id="evidence-heading" className="text-md font-semibold">

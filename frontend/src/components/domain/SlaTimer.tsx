@@ -3,6 +3,7 @@
 import { Timer, TimerOff } from "lucide-react";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 import { formatDuration } from "@/lib/format";
 import { slaRisk } from "@/lib/sla";
 
@@ -33,6 +34,11 @@ export function SlaTimer({
 }: SlaTimerProps) {
   const t = useT("common");
   const { locale } = useLocale();
+  // The clock stopping is the end of the story; mark it once if it happens on screen.
+  const stoppedLive = useChangedWhileWatching(
+    stoppedAt !== undefined,
+    String(dueAt),
+  );
 
   if (stoppedAt !== undefined) {
     const took = formatDuration(stoppedAt - (startedAt ?? stoppedAt), locale);
@@ -43,6 +49,8 @@ export function SlaTimer({
         className={cn(
           "tabular inline-flex items-center gap-1 text-sm",
           late ? "text-danger-fg" : "text-success-fg",
+          stoppedLive &&
+            "animate-flash rounded-sm [--flash-color:var(--color-success-soft)]",
           className,
         )}
       >

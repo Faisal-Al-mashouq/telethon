@@ -40,4 +40,30 @@ describe("SlaTimer", () => {
     renderIn("ar", <SlaTimer dueAt={NOW + 14 * MIN} now={NOW} />);
     expect(screen.getByText("متبقٍّ 14د")).toBeInTheDocument();
   });
+
+  it("marks the moment the clock stops while you watch", () => {
+    const props = {
+      dueAt: NOW + 60 * MIN,
+      now: NOW,
+      startedAt: NOW - 30 * MIN,
+    };
+    const { rerender } = renderIn("en", <SlaTimer {...props} />);
+    rerender(<SlaTimer {...props} stoppedAt={NOW} />);
+    expect(screen.getByText("Stopped after 30m")).toHaveClass("animate-flash");
+  });
+
+  it("shows an already stopped clock still", () => {
+    renderIn(
+      "en",
+      <SlaTimer
+        dueAt={NOW + 60 * MIN}
+        now={NOW}
+        startedAt={NOW - 30 * MIN}
+        stoppedAt={NOW}
+      />,
+    );
+    expect(screen.getByText("Stopped after 30m")).not.toHaveClass(
+      "animate-flash",
+    );
+  });
 });

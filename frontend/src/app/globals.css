@@ -95,6 +95,8 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Press feedback and colour changes that name no curve take the strong ease-out too. */
+  --default-transition-timing-function: var(--ease-out);
 
   /* Motion marks changes the system makes while someone watches (see useChangedWhileWatching).
      Entrances rise a few pixels; flashes are colour only and never move. */

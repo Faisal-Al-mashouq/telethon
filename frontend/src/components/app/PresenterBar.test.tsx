@@ -107,4 +107,11 @@ describe("PresenterBar", () => {
       `/en/incidents/${newest.id}`,
     );
   });
+  it("slides the agent switch thumb with a transform, not a layout property", () => {
+    renderIn("en", <PresenterBar />);
+    const sw = screen.getByRole("switch");
+    const thumb = sw.querySelector("span[aria-hidden] > span");
+    expect(thumb?.className).not.toMatch(/inset-inline-start/);
+    expect(thumb?.className).toMatch(/transition-transform/);
+  });
 });

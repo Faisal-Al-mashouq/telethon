@@ -228,7 +228,7 @@ Checked from code against the 8ms (120Hz) budget. Nothing needed changing after 
   - No per-frame React state. The clock and the agent tick are 1s intervals.
   - Entrances are CSS keyframes, so they hold up during the store update that triggers them.
 - **Not verified:** a recording on a mid-range phone, the chat at 390px especially.
-- **review-animations isn't installed.** Its job is covered by remove-animations above, this pass, and the final fresh reviewer, who is briefed to look at motion.
+- **review-animations ran separately.** Its files were on disk the whole time, but this session couldn't load it as a skill, so its SKILL.md and STANDARDS.md were followed by hand. See "review-animations pass" below.
 
 ## Interface polish pass (make-interfaces-feel-better)
 
@@ -257,3 +257,21 @@ rounds, so this pass made two fixes and no redesign:
   anonymous flex item and broke with "it." alone on a line, so it now has its own `text-pretty` span.
 
 `scripts/screenshots.mjs` was also reformatted, because CI's `format:check` failed on it.
+
+## review-animations pass
+
+Every remaining animation was checked against the skill's ten standards and STANDARDS.md.
+
+- **Fixed: the presenter's agent switch thumb slid by animating `inset-inline-start`, a layout property.** It now moves with `transform` (`translate-x-3`, mirrored in RTL) on the strong ease-out. Test: `PresenterBar.test.tsx` "slides the agent switch thumb with a transform".
+- **Fixed: transitions that named no curve used Tailwind's built-in ease, which is weak for press feedback.** `--default-transition-timing-function` now points at `--ease-out` in `globals.css`, so every press scale and colour change uses one curve.
+- **Kept, with reasons:**
+  - The 900ms colour flash is over the 300ms budget on purpose. It's a highlight, not a movement, and it marks a change the system made while someone watched.
+  - The tick starts at `scale(0.6)`. That's a small icon, where the icon rule allows 0.25 to 1, not a panel.
+  - The CallView ring's 300ms `box-shadow` transition repaints a 64px circle twice per call, so it isn't a frame risk.
+  - Hover effects only change colour, so they don't need hover gating. Press scale uses `:active` at 0.96.
+- **Verdict: Approve.** Nothing animates on a keyboard action, nothing uses `transition: all`, nothing starts from `scale(0)`, and reduced motion keeps the fades and drops the movement.
+
+## learn-taste
+
+The session had no taste corrections from the user, only the handover brief, so no taste rules were recorded. Proposal only, not applied: add "Before building or changing UI, read DESIGN.md." to CLAUDE.md once the team agrees.
+

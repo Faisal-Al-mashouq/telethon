@@ -31,7 +31,12 @@ describe("IncidentTimeline", () => {
     expect(list[2]).toHaveAttribute("data-state", "pending");
     expect(list[3]).toHaveTextContent("Sent to Rawabi Connect");
     expect(list[4]).toHaveTextContent("Waiting for Rawabi Connect to fix it");
-    // L1's grouping is AI output: tagged, with confidence.
+    // L0's first report and L1's grouping are AI output: tagged, with confidence.
+    expect(
+      within(list[0]).getByRole("img", {
+        name: /Written by AI, \d+% confidence/,
+      }),
+    ).toBeInTheDocument();
     expect(
       within(list[1]).getByRole("img", {
         name: /Written by AI, \d+% confidence/,

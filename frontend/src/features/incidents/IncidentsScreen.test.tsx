@@ -27,6 +27,11 @@ describe("IncidentsScreen", () => {
     expect(row).toHaveTextContent("INC-0409");
     expect(row).toHaveTextContent("3");
     expect(row).toHaveTextContent("Rawabi Connect");
+    expect(
+      within(row).getByRole("img", {
+        name: /^Written by AI, \d+% confidence$/,
+      }),
+    ).toBeInTheDocument();
     expect(row).toHaveTextContent("Needs review");
     expect(row).toHaveTextContent("Review");
     expect(

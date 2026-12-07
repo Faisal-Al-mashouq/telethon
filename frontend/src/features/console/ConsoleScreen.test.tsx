@@ -13,7 +13,7 @@ vi.mock("next/navigation", async () =>
 beforeEach(() => {
   resetNav();
   useDemo.getState().reset();
-  useDemo.setState({ ready: true });
+  useDemo.setState({ ready: true, shortcuts: true });
 });
 
 describe("ConsoleScreen", () => {
@@ -40,6 +40,15 @@ describe("ConsoleScreen", () => {
     expect(nav.replace).toHaveBeenCalledWith("/en/console?case=CR-24814", {
       scroll: false,
     });
+  });
+
+  it("moves through the queue with J, unless shortcuts are off", async () => {
+    renderIn("en", <ConsoleScreen />);
+    await userEvent.keyboard("j");
+    expect(nav.replace).toHaveBeenCalledTimes(1);
+    useDemo.getState().setShortcuts(false);
+    await userEvent.keyboard("j");
+    expect(nav.replace).toHaveBeenCalledTimes(1);
   });
 
   it("shows a loading skeleton until the demo is loaded", () => {

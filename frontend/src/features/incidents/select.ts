@@ -99,8 +99,8 @@ export function sentCount(
 function last(incident: Incident, kind: TimelineKind) {
   const event = incident.timeline.findLast((e) => e.kind === kind);
   if (!event) return undefined;
-  const { at, by, actor, count } = event;
-  return { at, by, actor, count };
+  const { at, by, actor, count, confidence } = event;
+  return { at, by, actor, count, confidence };
 }
 
 /**

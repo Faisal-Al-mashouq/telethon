@@ -169,7 +169,9 @@ function Actor({
   if (done.actor === "ai") {
     return (
       <span className="inline-flex items-center gap-1.5 text-sm">
-        <AiTag confidence={step.kind === "grouped" ? confidence : undefined} />
+        <AiTag
+          confidence={step.kind === "grouped" ? confidence : done.confidence}
+        />
         <span className="font-medium text-fg">{name}</span>
         <span aria-hidden="true" className="text-fg-muted">
           ·

@@ -87,6 +87,12 @@ describe("timelineSteps", () => {
     ]);
   });
 
+  it("keeps the AI's confidence on the events it judged", () => {
+    const d = seeded();
+    const [first] = timelineSteps(d, d.incidents["INC-0409"]);
+    expect(first.done?.confidence).toBeGreaterThan(0);
+  });
+
   it("fills in approval, sending, the agent's pickup and the fix", () => {
     const { d, incident } = novaFixed(3);
     // The agent acknowledges only when ticking; add it by hand to check its place.

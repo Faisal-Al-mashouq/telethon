@@ -281,6 +281,18 @@ describe("aggregator bridge", () => {
     return { d: after, chatCaseId, now, acId: ac.id };
   }
 
+  it("records L0's order-match confidence on every incident's first report", () => {
+    const seeded = createInitialData(T0);
+    const { d } = approvedStory();
+    for (const inc of [
+      ...Object.values(seeded.incidents),
+      ...Object.values(d.incidents),
+    ]) {
+      const first = inc.timeline.find((e) => e.kind === "first_report");
+      expect(first?.confidence).toBeGreaterThan(0);
+    }
+  });
+
   it("lets Nova's agent pull, confirm and fix the case on its own", () => {
     const { d: start, now, acId } = approvedStory();
     let d = tick(start, now + 6 * SEC);
@@ -290,6 +302,17 @@ describe("aggregator bridge", () => {
     d = tick(d, now + 20 * SEC);
     expect(d.aggregatorCases[acId].status).toBe("fixed");
     expect(d.aggregatorCases[acId].stoppedAt).toBe(now + 20 * SEC);
+    // The agent's judgments (confirming the fault, posting the fix) carry its confidence.
+    const said = d.aggregatorCases[acId].thread.filter(
+      (m) => m.from === "agent",
+    );
+    expect(said.find((m) => m.kind === "acknowledged")?.confidence).toBe(
+      undefined,
+    );
+    expect(said.find((m) => m.kind === "status")?.confidence).toBeGreaterThan(
+      0,
+    );
+    expect(said.find((m) => m.kind === "fix")?.confidence).toBeGreaterThan(0);
     expect(d.mcpLog.map((m) => m.tool)).toEqual(
       expect.arrayContaining([
         "notify_new_case",

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createInitialData, triggerScenario } from "@/data/engine";
 import { decidedQueue, reviewQueue } from "@/data/selectors";
+import { useDemo } from "@/store/demo";
 import { renderIn } from "@/test/render";
 import { CaseQueue } from "./CaseQueue";
 
@@ -54,6 +55,18 @@ describe("CaseQueue", () => {
     expect(bundle).toHaveTextContent("Owner unknown");
   });
 
+  it("shows L1's confidence next to every owner verdict", () => {
+    setup();
+    const list = screen.getByRole("listbox", { name: "Cases to review" });
+    for (const option of within(list).getAllByRole("option")) {
+      expect(
+        within(option).getByRole("img", {
+          name: /^Written by AI, \d+% confidence$/,
+        }),
+      ).toBeInTheDocument();
+    }
+  });
+
   it("shows a new case as L1 investigating", () => {
     const data = triggerScenario(createInitialData(T0), 5, T0);
     setup("CR-24814", data, T0 + 1000);
@@ -72,6 +85,24 @@ describe("CaseQueue", () => {
     expect(onSelect).toHaveBeenLastCalledWith("CR-24811");
     await userEvent.click(screen.getAllByRole("option")[3]);
     expect(onSelect).toHaveBeenLastCalledWith("CR-24826");
+  });
+
+  it("lets the reviewer turn letter shortcuts off", async () => {
+    useDemo.getState().setShortcuts(true);
+    setup();
+    const toggle = screen.getByRole("switch", { name: "Keyboard shortcuts" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(toggle);
+    expect(useDemo.getState().shortcuts).toBe(false);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("rings the active option, not the whole list, when the list has focus", () => {
+    setup();
+    const list = screen.getByRole("listbox", { name: "Cases to review" });
+    expect(list).toHaveClass("focus-visible:outline-none");
+    const active = within(list).getByRole("option", { selected: true });
+    expect(active.className).toMatch(/group-focus-visible\/list:outline-2/);
   });
 
   it("lists decided cases separately", () => {

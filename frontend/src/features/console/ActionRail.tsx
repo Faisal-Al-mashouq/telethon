@@ -38,6 +38,9 @@ import { useDemo } from "@/store/demo";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
 
+/** How long a first press of A waits for the second before it lapses. */
+const ARM_MS = 4000;
+
 /** The Soob team a Soob-owned case is routed to on approval. */
 function soobTeam(kase: Case) {
   return kase.scenarioId === 1 ? "payments" : "platform";
@@ -65,7 +68,10 @@ export function ActionRail({
   const tc = useT("common");
   const l = useL();
   const [mode, setMode] = useState<Mode>("idle");
+  // A keyboard approval takes two presses of A, so one stray key can't send a case out.
+  const [armed, setArmed] = useState(false);
   const approve = useDemo((s) => s.approve);
+  const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
   const group = caseGroup(data, kase);
   const { verdict } = kase;
@@ -92,20 +98,31 @@ export function ActionRail({
   };
 
   useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(false), ARM_MS);
+    return () => window.clearTimeout(id);
+  }, [armed]);
+
+  useEffect(() => {
     if (!deciding) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTypingTarget(e.target)) {
-        if (e.key === "Escape") setMode("idle");
+      if (e.key === "Escape") {
+        setArmed(false);
+        setMode("idle");
         return;
       }
+      if (!shortcuts || isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
-      if (key === "a") doApprove();
-      else if (key === "e") setMode("edit");
-      else if (key === "r") setMode("reject");
-      else if (key === "g") setMode("reassign");
-      else if (e.key === "Escape") setMode("idle");
-      else return;
+      if (key === "a") {
+        if (armed) {
+          setArmed(false);
+          doApprove();
+        } else if (canApprove) setArmed(true);
+      } else if (key === "e" || key === "r" || key === "g") {
+        setArmed(false);
+        setMode(key === "e" ? "edit" : key === "r" ? "reject" : "reassign");
+      } else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
@@ -138,20 +155,33 @@ export function ActionRail({
             <Button
               variant="primary"
               size="lg"
-              className="w-full"
               disabled={!canApprove}
               onClick={doApprove}
-              aria-keyshortcuts="a"
+              aria-keyshortcuts={shortcuts ? "a" : undefined}
+              className={cn(
+                "w-full",
+                armed && "outline-2 outline-offset-2 outline-accent",
+              )}
             >
               <CircleCheck aria-hidden="true" />
               {t("actions.approve")}
-              <Kbd
-                aria-hidden="true"
-                className="ms-auto border-white/30 bg-white/15 text-white"
-              >
-                A
-              </Kbd>
+              {shortcuts && (
+                <Kbd
+                  aria-hidden="true"
+                  className="ms-auto border-white/30 bg-white/15 text-white"
+                >
+                  A
+                </Kbd>
+              )}
             </Button>
+            <p
+              role="status"
+              className={
+                armed ? "text-sm font-medium text-accent-fg" : "sr-only"
+              }
+            >
+              {armed ? t("actions.armed") : ""}
+            </p>
             <p
               className={cn(
                 "text-sm text-pretty",
@@ -279,11 +309,12 @@ function ModeButton({
   shortcut: string;
   children: ReactNode;
 }) {
+  const shortcuts = useDemo((s) => s.shortcuts);
   return (
     <Button
       size="sm"
       aria-expanded={active}
-      aria-keyshortcuts={shortcut.toLowerCase()}
+      aria-keyshortcuts={shortcuts ? shortcut.toLowerCase() : undefined}
       disabled={disabled}
       onClick={onClick}
       className={cn(

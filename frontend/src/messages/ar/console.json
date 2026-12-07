@@ -11,7 +11,8 @@
     "keys": "تنقّل بـ ↑ ↓ أو J K",
     "investigating": "L1 يحقّق",
     "lowConfidence": "ثقة منخفضة",
-    "count": "{count} مفتوحة"
+    "count": "{count} مفتوحة",
+    "shortcutsToggle": "اختصارات لوحة المفاتيح"
   },
   "header": {
     "opened": "فُتحت {time}",
@@ -112,7 +113,8 @@
     "noHistory": "لا إجراءات بشرية بعد.",
     "shortcuts": "الاختصارات",
     "investigatingNote": "يمكنك اتخاذ القرار بعد أن ينهي L1 التحقيق.",
-    "rejectedBy": "السبب: {reason}"
+    "rejectedBy": "السبب: {reason}",
+    "armed": "اضغط ⁦A⁩ مرة أخرى للاعتماد والإرسال"
   },
   "kind": {
     "approved": "اعتمد",

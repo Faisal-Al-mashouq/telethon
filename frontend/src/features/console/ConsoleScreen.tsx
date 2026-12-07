@@ -52,6 +52,7 @@ export function ConsoleScreen() {
   useEffect(() => {
     if (state !== "ready") return;
     const onKey = (e: KeyboardEvent) => {
+      if (!useDemo.getState().shortcuts) return;
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();

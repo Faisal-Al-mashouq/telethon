@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useMemo } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
+import { AiTag } from "@/components/domain/AiTag";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -146,10 +147,13 @@ function Row({ row, now }: { row: IncidentRow; now: number }) {
       </td>
       <td className="tabular px-3 py-3 text-base text-fg">{customerCount}</td>
       <td className="px-3 py-3 whitespace-nowrap">
-        <OwnerChip
-          owner={lead.verdict.owner}
-          aggregatorId={lead.verdict.aggregatorId}
-        />
+        <span className="inline-flex items-center gap-1.5">
+          <OwnerChip
+            owner={lead.verdict.owner}
+            aggregatorId={lead.verdict.aggregatorId}
+          />
+          <AiTag confidence={lead.verdict.confidence} />
+        </span>
       </td>
       <td className="px-3 py-3 whitespace-nowrap">
         <StageChip stage={stage} />

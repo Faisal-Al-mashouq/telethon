@@ -157,6 +157,8 @@ export interface TimelineEvent {
   by: string;
   actor: "human" | "ai" | "system" | "agent";
   count?: number;
+  /** How sure the AI was, 0..1, when the event is an AI judgment (L0 matching the order). */
+  confidence?: number;
 }
 
 export interface Incident {
@@ -177,6 +179,8 @@ export interface ThreadMessage {
   kind?: "sent" | "reminder" | "acknowledged" | "status" | "fix";
   author: string;
   body: Localized;
+  /** The agent's own confidence, 0..1, on a judgment it reports (confirming the fault, the fix). */
+  confidence?: number;
 }
 
 export interface AggregatorCase {

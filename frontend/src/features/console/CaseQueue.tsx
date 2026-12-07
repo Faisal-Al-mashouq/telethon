@@ -2,17 +2,19 @@
 
 import { Layers } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { AiTag } from "@/components/domain/AiTag";
 import { confidenceLevel } from "@/components/domain/ConfidenceMeter";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { Chip } from "@/components/ui/Chip";
-import { Kbd } from "@/components/ui/Kbd";
+import { Switch } from "@/components/ui/Switch";
 import { scenarios } from "@/data/scenarios";
 import type { QueueEntry } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
+import { useDemo } from "@/store/demo";
 
 export interface CaseQueueProps {
   data: DemoData;
@@ -78,13 +80,27 @@ export function CaseQueue({
           </>
         )}
       </div>
-      <p className="flex items-center gap-1.5 border-t border-line px-4 py-2 text-xs text-fg-subtle">
-        {t("queue.keys")}
-        <span className="ms-auto flex gap-1">
-          <Kbd>J</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </p>
+      <ShortcutsFooter />
+    </div>
+  );
+}
+
+/** How to move through the queue, and the switch that turns the letter shortcuts off. */
+function ShortcutsFooter() {
+  const t = useT("console");
+  const on = useDemo((s) => s.shortcuts);
+  const setOn = useDemo((s) => s.setShortcuts);
+  return (
+    <div className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-fg-subtle">
+      <span className="min-w-0 flex-1 truncate">{t("queue.keys")}</span>
+      <span aria-hidden="true" className="text-fg-muted">
+        {t("actions.shortcuts")}
+      </span>
+      <Switch
+        checked={on}
+        onChange={setOn}
+        label={t("queue.shortcutsToggle")}
+      />
     </div>
   );
 }
@@ -136,7 +152,7 @@ function QueueList({
       tabIndex={0}
       aria-activedescendant={index >= 0 ? `q-${selectedId}` : undefined}
       onKeyDown={onKeyDown}
-      className="space-y-1 rounded-md outline-offset-0"
+      className="group/list space-y-1 rounded-md focus-visible:outline-none"
     >
       {entries.map((entry) => (
         <QueueRow
@@ -191,7 +207,7 @@ function QueueRow({
       className={cn(
         "relative cursor-pointer rounded-md border px-3 py-2.5 transition-colors duration-150",
         selected
-          ? "border-accent-line bg-accent-soft"
+          ? "border-accent-line bg-accent-soft group-focus-visible/list:outline-2 group-focus-visible/list:outline-offset-1 group-focus-visible/list:outline-accent"
           : "border-transparent hover:bg-sunk",
       )}
     >
@@ -260,10 +276,13 @@ function QueueRow({
             {tc(`stage.${entry.stage}`)}
           </Chip>
         ) : (
-          <OwnerChip
-            owner={verdict.owner}
-            aggregatorId={verdict.aggregatorId}
-          />
+          <>
+            <OwnerChip
+              owner={verdict.owner}
+              aggregatorId={verdict.aggregatorId}
+            />
+            <AiTag confidence={verdict.confidence} />
+          </>
         )}
         {low && !decided && (
           <Chip tone="warning">{t("queue.lowConfidence")}</Chip>

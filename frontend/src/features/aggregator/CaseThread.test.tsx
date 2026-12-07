@@ -72,6 +72,28 @@ describe("CaseThread", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the agent's confidence on its judgments", () => {
+    renderIn(
+      "en",
+      <CaseThread
+        thread={[
+          {
+            id: "m5",
+            at: T0,
+            from: "agent",
+            author: "nova-agent",
+            kind: "fix",
+            confidence: 0.94,
+            body: same("Released the stuck profiles."),
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Written by AI, 94% confidence" }),
+    ).toBeInTheDocument();
+  });
+
   it("names people in Arabic", () => {
     renderIn("ar", <CaseThread thread={thread} />);
     expect(screen.getByText("مساعد نوفا")).toBeInTheDocument();

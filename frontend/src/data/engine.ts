@@ -37,6 +37,12 @@ import type {
 const SEC = 1000;
 const MIN = 60 * SEC;
 
+/** How sure L0 was that it found the right order for the first report. The real L0 reports its own. */
+const L0_ORDER_MATCH = 0.93;
+
+/** The confidence a mocked aggregator agent reports over MCP with each judgment. */
+const AGENT_CONFIDENCE = { confirm: 0.96, fix: 0.94 };
+
 /** Seconds an aggregator agent waits before each step: pull, confirm, post fix. */
 export const AGENT_STEP_SECONDS = {
   new: 5,
@@ -144,7 +150,13 @@ export function createInitialData(now: number): DemoData {
         caseIds: [],
         createdAt: openedAt,
         timeline: [
-          { kind: "first_report", at: openedAt, by: "l0", actor: "ai" },
+          {
+            kind: "first_report",
+            at: openedAt,
+            by: "l0",
+            actor: "ai",
+            confidence: L0_ORDER_MATCH,
+          },
         ],
       };
       incident.caseIds.push(c.id);
@@ -196,6 +208,9 @@ export function createInitialData(now: number): DemoData {
         from: s.fixedBy?.endsWith("agent") ? "agent" : "aggregator",
         author: s.fixedBy ?? `${s.aggregatorId}-ops`,
         kind: "fix",
+        confidence: s.fixedBy?.endsWith("agent")
+          ? AGENT_CONFIDENCE.fix
+          : undefined,
         body: scenarios[s.scenarioId].fixNote,
       });
       source.fixedAt = fixedAt;
@@ -280,7 +295,13 @@ function group(d: DemoData, c: Case, now: number) {
     caseIds: members.map((m) => m.id),
     createdAt: now,
     timeline: [
-      { kind: "first_report", at: members[0].openedAt, by: "l0", actor: "ai" },
+      {
+        kind: "first_report",
+        at: members[0].openedAt,
+        by: "l0",
+        actor: "ai",
+        confidence: L0_ORDER_MATCH,
+      },
       {
         kind: "grouped",
         at: now,
@@ -693,7 +714,7 @@ function closeCases(
 export function postFix(
   data: DemoData,
   aggregatorCaseId: string,
-  fix: { by: string; note: string | Localized },
+  fix: { by: string; note: string | Localized; confidence?: number },
   now: number,
 ): DemoData {
   const current = data.aggregatorCases[aggregatorCaseId];
@@ -709,6 +730,7 @@ export function postFix(
     from: isAgent ? "agent" : "aggregator",
     author: fix.by,
     kind: "fix",
+    confidence: isAgent ? fix.confidence : undefined,
     body: typeof fix.note === "string" ? sameText(fix.note) : fix.note,
   });
   if (isAgent) {
@@ -847,6 +869,7 @@ function agentStep(d: DemoData, ac: AggregatorCase, now: number): DemoData {
       from: "agent",
       author: by,
       kind: "status",
+      confidence: AGENT_CONFIDENCE.confirm,
       body: {
         en: "Confirmed: the fault is on our side, as the evidence shows. Working on the fix.",
         ar: "تأكدنا: الخلل من جهتنا كما تُظهر الأدلة. نعمل على الإصلاح.",
@@ -854,7 +877,16 @@ function agentStep(d: DemoData, ac: AggregatorCase, now: number): DemoData {
     });
     return d;
   }
-  return postFix(d, ac.id, { by, note: scenarios[ac.scenarioId].fixNote }, now);
+  return postFix(
+    d,
+    ac.id,
+    {
+      by,
+      note: scenarios[ac.scenarioId].fixNote,
+      confidence: AGENT_CONFIDENCE.fix,
+    },
+    now,
+  );
 }
 
 /** Cases whose L1 investigation finished since the last tick. */

@@ -11,7 +11,8 @@
     "keys": "Move with ↑ ↓ or J K",
     "investigating": "L1 investigating",
     "lowConfidence": "Low confidence",
-    "count": "{count} open"
+    "count": "{count} open",
+    "shortcutsToggle": "Keyboard shortcuts"
   },
   "header": {
     "opened": "Opened {time}",
@@ -108,7 +109,8 @@
     "noHistory": "No human actions yet.",
     "shortcuts": "Shortcuts",
     "investigatingNote": "You can decide once L1 finishes.",
-    "rejectedBy": "Reason: {reason}"
+    "rejectedBy": "Reason: {reason}",
+    "armed": "Press A again to approve and send"
   },
   "kind": {
     "approved": "Approved",

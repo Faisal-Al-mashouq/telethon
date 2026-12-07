@@ -32,6 +32,8 @@ export interface DemoStore {
   ready: boolean;
   presenterTimer: PresenterTimer;
   presenterOpen: boolean;
+  /** Letter shortcuts in the console (A, E, R, G, J, K). The reviewer can turn them off. */
+  shortcuts: boolean;
 
   trigger(scenarioId: ScenarioId): void;
   spawn(count: number, scenarioId: ScenarioId): void;
@@ -58,6 +60,7 @@ export interface DemoStore {
   chatReset(): void;
   timer(action: "start" | "stop" | "reset"): void;
   setPresenterOpen(open: boolean): void;
+  setShortcuts(on: boolean): void;
   reset(): void;
 }
 
@@ -75,6 +78,7 @@ export const useDemo = create<DemoStore>()(
         ready: false,
         presenterTimer: {},
         presenterOpen: true,
+        shortcuts: true,
 
         trigger: (id) => apply((d, now) => engine.triggerScenario(d, id, now)),
         spawn: (count, id) =>
@@ -118,6 +122,7 @@ export const useDemo = create<DemoStore>()(
             return { presenterTimer: { startedAt: startedAt ?? now } };
           }),
         setPresenterOpen: (open) => set({ presenterOpen: open }),
+        setShortcuts: (on) => set({ shortcuts: on }),
         reset: () => set({ data: engine.createInitialData(Date.now()) }),
       };
     },
@@ -130,6 +135,7 @@ export const useDemo = create<DemoStore>()(
         data: s.data,
         presenterTimer: s.presenterTimer,
         presenterOpen: s.presenterOpen,
+        shortcuts: s.shortcuts,
       }),
       // Older shapes are dropped; hydrateDemo() then starts a fresh demo.
       migrate: () => ({}) as Partial<DemoStore>,

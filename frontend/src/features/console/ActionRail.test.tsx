@@ -8,7 +8,7 @@ import { ActionRail } from "./ActionRail";
 
 beforeEach(() => {
   useDemo.getState().reset();
-  useDemo.setState({ ready: true });
+  useDemo.setState({ ready: true, shortcuts: true });
 });
 
 function Live({ id }: { id: string }) {
@@ -95,11 +95,38 @@ describe("ActionRail", () => {
     expect(useDemo.getState().data.cases["CR-24811"].assignee).toBe("majed");
   });
 
-  it("works from the keyboard: A approves", async () => {
+  it("approves from the keyboard only on a second A, so a stray key can't send a case", async () => {
     renderIn("en", <Live id="CR-24811" />);
     await act(async () => {
       await userEvent.keyboard("a");
     });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Press A again to approve and send",
+    );
+    await act(async () => {
+      await userEvent.keyboard("a");
+    });
     expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("with_owner");
+  });
+
+  it("disarms a keyboard approval on Escape", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await act(async () => {
+      await userEvent.keyboard("a{Escape}a");
+    });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+  });
+
+  it("ignores letter shortcuts when the reviewer turned them off", async () => {
+    useDemo.getState().setShortcuts(false);
+    renderIn("en", <Live id="CR-24811" />);
+    await act(async () => {
+      await userEvent.keyboard("aae");
+    });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+    expect(
+      screen.getByRole("button", { name: /Edit/, expanded: false }),
+    ).toBeInTheDocument();
   });
 });

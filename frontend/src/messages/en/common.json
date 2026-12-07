@@ -82,7 +82,7 @@
   "states": {
     "loading": "Loading…",
     "errorTitle": "Couldn't load this",
-    "errorBody": "The demo data didn't load. Try again; if it keeps failing, reset the demo from the presenter bar.",
+    "errorBody": "Something went wrong on our side. Try again in a moment.",
     "retry": "Try again",
     "emptyTitle": "Nothing here",
     "notFound": "We couldn't find that."

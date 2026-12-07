@@ -9,6 +9,8 @@ describe("StatePanel", () => {
     const onRetry = vi.fn();
     renderIn("en", <StatePanel kind="error" onRetry={onRetry} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load this");
+    // Product copy: customers and staff see this, so it never talks about the demo.
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/demo|presenter/i);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });

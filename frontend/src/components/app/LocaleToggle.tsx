@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Languages } from "lucide-react";
@@ -36,8 +35,10 @@ function ToggleLink({
   const href =
     swapLocaleInPath(pathname ?? "/", target) + (query ? `?${query}` : "");
 
+  // A full page load, not a client navigation: the root layout (lang, dir, the appearance script)
+  // is rendered fresh by the server, so React never re-renders its inline <script> in the browser.
   return (
-    <Link
+    <a
       href={href}
       lang={target}
       hrefLang={target}
@@ -52,6 +53,6 @@ function ToggleLink({
     >
       <Languages aria-hidden className="size-4" strokeWidth={1.75} />
       {t("locale.switchTo")}
-    </Link>
+    </a>
   );
 }

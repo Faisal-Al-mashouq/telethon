@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
   useDemo.getState().reset();
-  useDemo.setState({ ready: true });
+  useDemo.setState({ ready: true, shortcuts: true });
 });
 
 function Live({ id }: { id: string }) {
@@ -555,5 +555,31 @@ describe("ActionRail, against the backend", () => {
     );
     await server.confirm();
     expect(toast.success).toHaveBeenCalledWith("Marked fixed. Customers told.");
+  });
+});
+
+describe("ActionRail shortcuts switch", () => {
+  it("ignores letter shortcuts when the reviewer turned them off", async () => {
+    useDemo.getState().setShortcuts(false);
+    renderIn("en", <Live id="CR-24811" />);
+    await act(async () => {
+      await userEvent.keyboard("aae");
+    });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+    expect(
+      screen.getByRole("button", { name: /Edit/, expanded: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("A")).not.toBeInTheDocument();
+  });
+
+  it("lets the reviewer turn letter shortcuts off from the rail", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    const toggle = screen.getByRole("switch", { name: "Keyboard shortcuts" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(toggle);
+    expect(useDemo.getState().shortcuts).toBe(false);
+    expect(screen.getByRole("button", { name: /Approve/ })).not.toHaveAttribute(
+      "aria-keyshortcuts",
+    );
   });
 });

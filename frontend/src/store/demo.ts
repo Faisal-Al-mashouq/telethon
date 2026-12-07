@@ -56,6 +56,8 @@ export interface DemoStore {
   ready: boolean;
   presenterTimer: PresenterTimer;
   presenterOpen: boolean;
+  /** Letter shortcuts in the console (A, E, R, G). The reviewer can turn them off (WCAG 2.1.4). */
+  shortcuts: boolean;
 
   trigger(scenarioId: ScenarioId): ActionResult;
   spawn(count: number, scenarioId: ScenarioId): ActionResult;
@@ -86,6 +88,7 @@ export interface DemoStore {
   chatReset(): ActionResult;
   timer(action: "start" | "stop" | "reset"): void;
   setPresenterOpen(open: boolean): void;
+  setShortcuts(on: boolean): void;
   reset(): ActionResult;
 }
 
@@ -213,6 +216,7 @@ export const useDemo = create<DemoStore>()(
         ready: false,
         presenterTimer: {},
         presenterOpen: false,
+        shortcuts: true,
 
         trigger: (scenarioId) => dispatch({ type: "trigger", scenarioId }),
         spawn: (count, scenarioId) =>
@@ -254,6 +258,7 @@ export const useDemo = create<DemoStore>()(
             return { presenterTimer: { startedAt: startedAt ?? now } };
           }),
         setPresenterOpen: (open) => set({ presenterOpen: open }),
+        setShortcuts: (on) => set({ shortcuts: on }),
         reset: () => dispatch({ type: "reset" }),
       };
     },
@@ -267,6 +272,7 @@ export const useDemo = create<DemoStore>()(
       partialize: (s) => ({
         ...(backend ? {} : { data: s.data }),
         presenterTimer: s.presenterTimer,
+        shortcuts: s.shortcuts,
       }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<DemoStore>;
@@ -274,6 +280,7 @@ export const useDemo = create<DemoStore>()(
           ...current,
           ...(backend || !s.data ? {} : { data: s.data }),
           presenterTimer: s.presenterTimer ?? current.presenterTimer,
+          shortcuts: s.shortcuts ?? current.shortcuts,
         };
       },
       // Older shapes are dropped; hydrateDemo() then starts a fresh demo.

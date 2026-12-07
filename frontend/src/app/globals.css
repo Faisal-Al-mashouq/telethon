@@ -68,6 +68,8 @@
 
   /* States. The plain token is a fill that carries white text; -fg is for text. */
   --color-danger: light-dark(#c4322a, #d8483d);
+  /* A fill under white text: passes 4.5:1 in dark too, where --color-danger is lighter. */
+  --color-danger-solid: light-dark(#c4322a, #b3261e);
   --color-danger-soft: light-dark(
     rgb(179 38 30 / 0.08),
     rgb(242 146 138 / 0.12)
@@ -83,7 +85,7 @@
     rgb(226 182 96 / 0.12)
   );
   --color-warning-line: light-dark(rgb(138 90 0 / 0.3), rgb(226 182 96 / 0.35));
-  --color-warning-fg: light-dark(#8a5a00, #e2b660);
+  --color-warning-fg: light-dark(#7a5000, #e2b660);
   --color-success: light-dark(#1f8a4c, #2f9e5f);
   --color-success-soft: light-dark(
     rgb(28 115 64 / 0.08),

@@ -129,6 +129,7 @@
     "history": "النشاط",
     "noHistory": "لا إجراءات بشرية بعد.",
     "shortcuts": "الاختصارات",
+    "shortcutsToggle": "اختصارات لوحة المفاتيح",
     "investigatingNote": "يمكنك اتخاذ القرار بعد أن ينهي L1 التحقيق.",
     "rejectedBy": "السبب: {reason}",
     "armed": "اضغط ⁦A⁩ مرة أخرى للاعتماد والإرسال",

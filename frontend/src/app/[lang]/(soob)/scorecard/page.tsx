@@ -1,3 +1,12 @@
-export default function Page() {
-  return <div className="p-8 text-fg-muted">(soob)/scorecard</div>;
+import { Suspense } from "react";
+import { ScorecardScreen } from "@/features/scorecard/ScorecardScreen";
+
+export const metadata = { title: "Scorecard" };
+
+export default function ScorecardPage() {
+  return (
+    <Suspense>
+      <ScorecardScreen />
+    </Suspense>
+  );
 }

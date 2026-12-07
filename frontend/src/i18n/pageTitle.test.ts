@@ -23,6 +23,8 @@ describe("pageTitle", () => {
       "mcp",
       "scorecard",
       "chat",
+      "overview",
+      "agents",
     ] as const;
     for (const page of pages) {
       const en = await pageTitle(page)(params("en"));

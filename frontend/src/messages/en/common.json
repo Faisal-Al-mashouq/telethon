@@ -5,11 +5,13 @@
     "skip": "Skip to content"
   },
   "nav": {
+    "overview": "Overview",
     "console": "Review",
     "incidents": "Incidents",
     "aggregator": "Aggregator portal",
     "chat": "Customer chat",
     "scorecard": "Scorecard",
+    "agents": "Agents",
     "primary": "Main",
     "reviewer": "Signed in as {name}",
     "pendingReview": "{count} waiting"
@@ -105,7 +107,9 @@
     "aggregatorCase": "Case",
     "mcp": "MCP agent",
     "scorecard": "Scorecard",
-    "chat": "Support chat"
+    "chat": "Support chat",
+    "overview": "Overview",
+    "agents": "L0 and L1 agents"
   },
   "appearance": {
     "title": "Appearance",

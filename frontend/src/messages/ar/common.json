@@ -5,11 +5,13 @@
     "skip": "تخطَّ إلى المحتوى"
   },
   "nav": {
+    "overview": "نظرة عامة",
     "console": "المراجعة",
     "incidents": "الحوادث",
     "aggregator": "بوابة المجمِّع",
     "chat": "محادثة العميل",
     "scorecard": "بطاقة الأداء",
+    "agents": "الوكلاء",
     "primary": "الرئيسية",
     "reviewer": "مسجّل الدخول باسم {name}",
     "pendingReview": "{count} بالانتظار"
@@ -109,7 +111,9 @@
     "aggregatorCase": "حالة",
     "mcp": "وكيل MCP",
     "scorecard": "بطاقة الأداء",
-    "chat": "محادثة الدعم"
+    "chat": "محادثة الدعم",
+    "overview": "نظرة عامة",
+    "agents": "وكيلا L0 وL1"
   },
   "appearance": {
     "title": "المظهر",

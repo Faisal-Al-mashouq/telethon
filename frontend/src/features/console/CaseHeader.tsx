@@ -3,6 +3,7 @@
 import { Layers } from "lucide-react";
 import { RelayTrack } from "@/components/domain/RelayTrack";
 import { SlaTimer } from "@/components/domain/SlaTimer";
+import { CustomerCount } from "@/components/domain/CustomerCount";
 import { Chip } from "@/components/ui/Chip";
 import { people } from "@/data/fixtures";
 import { scenarios } from "@/data/scenarios";
@@ -49,9 +50,7 @@ export function CaseHeader({
               />
               <span dir="ltr">{kase.incidentId}</span>
             </Chip>
-            <Chip tone="neutral">
-              {tc("customers", { count: group.length })}
-            </Chip>
+            <CustomerCount count={group.length} scope={kase.id} />
           </>
         )}
         <span aria-hidden="true">·</span>

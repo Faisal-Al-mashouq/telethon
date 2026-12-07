@@ -23,4 +23,21 @@ describe("InvestigatingSteps", () => {
     expect(steps[2]).toHaveAttribute("data-state", "running");
     expect(steps[4]).toHaveAttribute("data-state", "waiting");
   });
+
+  it("ticks a step over as it finishes, not the ones already done on arrival", () => {
+    const d = triggerScenario(createInitialData(T0), 5, T0);
+    const c = Object.values(d.cases).find((x) => x.openedAt === T0)!;
+    const icon = (i: number) =>
+      screen.getAllByRole("listitem")[i].firstElementChild;
+    const { rerender } = renderIn(
+      "en",
+      <InvestigatingSteps kase={c} now={c.investigationStartedAt + 4000} />,
+    );
+    expect(icon(0)).not.toHaveClass("animate-tick");
+    rerender(
+      <InvestigatingSteps kase={c} now={c.investigationStartedAt + 60_000} />,
+    );
+    expect(icon(0)).not.toHaveClass("animate-tick");
+    expect(icon(2)).toHaveClass("animate-tick");
+  });
 });

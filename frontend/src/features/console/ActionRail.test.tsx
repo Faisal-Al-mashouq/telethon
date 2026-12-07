@@ -275,4 +275,15 @@ describe("ActionRail", () => {
       useDemo.getState().data.cases["CR-24814"].verdictEditedBy,
     ).toBeUndefined();
   });
+
+  it("brings the outcome in after a decision, but shows a decided case still", async () => {
+    const { unmount } = renderIn("en", <Live id="CR-24818" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(screen.getByRole("status")).toHaveClass("animate-enter-quick");
+    unmount();
+    renderIn("en", <Live id="CR-24818" />);
+    expect(screen.getByRole("status")).not.toHaveClass("animate-enter-quick");
+  });
 });

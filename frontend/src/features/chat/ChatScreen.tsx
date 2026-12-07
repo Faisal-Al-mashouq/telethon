@@ -112,6 +112,10 @@ export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
   );
 }
 
+function itemKey(item: ThreadItem): string {
+  return item.kind === "update" ? item.update.id : item.message.id;
+}
+
 function Conversation({
   replyDelayMs,
   fresh,
@@ -145,6 +149,12 @@ function Conversation({
   const awaiting = !fresh && l0Reply(session, orders, locale) !== null;
   const searching = awaiting && session.step === "code";
   const lastId = last?.id;
+  // What was on screen when the chat opened sits still; anything that arrives after rises in.
+  const [onScreen] = useState(
+    () => new Set([...items.map(itemKey), ...(awaiting ? ["typing"] : [])]),
+  );
+  const enter = (key: string) =>
+    onScreen.has(key) ? undefined : "animate-enter [--enter-rise:8px]";
 
   // L0 answers the customer's latest message after a short, human pause. Driven by the stored
   // conversation, so a reload mid-wait still gets its reply.
@@ -252,20 +262,22 @@ function Conversation({
         className="min-h-0 flex-1 overflow-y-auto scroll-smooth px-3 py-4 focus-visible:-outline-offset-2"
       >
         <div className="flex flex-col gap-3">
-          {items.map((item) =>
-            item.kind === "update" ? (
-              <UpdateBubble key={item.update.id} update={item.update} />
-            ) : (
-              <MessageBubble
-                key={item.message.id}
-                message={item.message}
-                orders={orders}
-              >
-                {widget(item.message) || null}
-              </MessageBubble>
-            ),
+          {items.map((item) => (
+            <div key={itemKey(item)} className={enter(itemKey(item))}>
+              {item.kind === "update" ? (
+                <UpdateBubble update={item.update} />
+              ) : (
+                <MessageBubble message={item.message} orders={orders}>
+                  {widget(item.message) || null}
+                </MessageBubble>
+              )}
+            </div>
+          ))}
+          {awaiting && (
+            <div className={enter("typing")}>
+              <TypingBubble searching={searching} />
+            </div>
           )}
-          {awaiting && <TypingBubble searching={searching} />}
         </div>
       </div>
       <div className="shrink-0 border-t border-line bg-surface px-3 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

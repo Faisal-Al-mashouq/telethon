@@ -92,4 +92,37 @@ describe("ConsoleScreen", () => {
     renderIn("en", <ConsoleScreen />);
     expect(screen.getByText("We couldn't find that.")).toBeInTheDocument();
   });
+
+  it("brings the verdict in when L1 finishes while you watch, but not when you arrive", () => {
+    const setStage = (stage: "investigating" | "review") => {
+      const { data } = useDemo.getState();
+      const c = data.cases["CR-24826"];
+      // Started in the future, so L1 is still working whatever the clock says.
+      const investigationStartedAt = Date.now() + 3_600_000;
+      useDemo.setState({
+        data: {
+          ...data,
+          cases: {
+            ...data.cases,
+            "CR-24826": { ...c, stage, investigationStartedAt },
+          },
+        },
+      });
+    };
+    nav.search = "case=CR-24826";
+    renderIn("en", <ConsoleScreen />);
+    const card = () =>
+      screen.getByRole("heading", { name: "L1 verdict" }).closest("section");
+    expect(card()).not.toHaveClass("animate-enter");
+
+    act(() => setStage("investigating"));
+    expect(
+      screen.queryByRole("heading", { name: "L1 verdict" }),
+    ).not.toBeInTheDocument();
+    act(() => setStage("review"));
+    expect(card()).toHaveClass("animate-enter");
+    expect(
+      screen.getByRole("heading", { name: "Evidence" }).closest("section"),
+    ).toHaveClass("animate-enter");
+  });
 });

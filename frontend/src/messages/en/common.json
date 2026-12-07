@@ -47,7 +47,7 @@
   "sla": {
     "left": "{time} left",
     "overdue": "{time} over",
-    "stopped": "Stopped at {time}",
+    "stopped": "Stopped after {time}",
     "breached": "SLA breached",
     "critical": "Under 30 min",
     "warning": "Under 2 h",

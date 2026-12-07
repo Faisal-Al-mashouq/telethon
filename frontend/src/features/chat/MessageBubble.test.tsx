@@ -79,6 +79,39 @@ describe("MessageBubble", () => {
 });
 
 describe("TypingBubble", () => {
+  it("keeps a widget out of the live log, so its controls aren't read out as news", () => {
+    renderIn(
+      "en",
+      <MessageBubble message={l0}>
+        <button type="button">Send code</button>
+      </MessageBubble>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Send code" }).parentElement,
+    ).toHaveAttribute("aria-live", "off");
+  });
+
+  it("wraps a long unbroken update inside the bubble", () => {
+    renderIn(
+      "en",
+      <UpdateBubble
+        update={{
+          id: "n1",
+          caseId: "CR-1",
+          customerId: "c1",
+          locale: "en",
+          kind: "ack",
+          body: "x".repeat(300),
+          at: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("x".repeat(300)).parentElement).toHaveClass(
+      "min-w-0",
+      "max-w-full",
+    );
+  });
+
   it("tells screen readers the assistant is typing", () => {
     renderIn("en", <TypingBubble />);
     expect(

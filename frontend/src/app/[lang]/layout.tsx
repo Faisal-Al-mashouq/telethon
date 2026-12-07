@@ -14,6 +14,9 @@ const latin = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
+  // The metric-matched fallback is Arial, which has Arabic glyphs: it would catch Arabic text on
+  // English pages before IBM Plex Sans Arabic in the stack ever got the chance.
+  adjustFontFallback: false,
 });
 const arabic = IBM_Plex_Sans_Arabic({
   variable: "--font-arabic",

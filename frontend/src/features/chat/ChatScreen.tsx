@@ -105,7 +105,9 @@ export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
         }
         onStartOver={startOver}
       />
-      {body}
+      <main id="main" className="flex min-h-0 flex-1 flex-col">
+        {body}
+      </main>
     </div>
   );
 }

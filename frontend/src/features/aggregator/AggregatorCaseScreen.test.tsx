@@ -105,7 +105,7 @@ describe("AggregatorCaseScreen", () => {
       "data-tone",
       "success",
     );
-    expect(screen.getByText(/^Stopped at/)).toBeInTheDocument();
+    expect(screen.getByText(/^Stopped after/)).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Response time used" }),
     ).toHaveAttribute("data-risk", "stopped");
@@ -116,7 +116,7 @@ describe("AggregatorCaseScreen", () => {
 
   it("shows a fixed case without the form", () => {
     renderIn("en", <AggregatorCaseScreen id="AC-1031" />);
-    expect(screen.getByText("Stopped at 1h 14m")).toBeInTheDocument();
+    expect(screen.getByText("Stopped after 1h 14m")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 

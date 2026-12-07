@@ -257,7 +257,7 @@ function QueueRow({
             {tc("customers", { count: entry.customerCount })}
           </Chip>
         ) : (
-          <span className="font-mono text-[11px] text-fg-subtle" dir="ltr">
+          <span className="font-mono text-xs text-fg-subtle" dir="ltr">
             {entry.leadCaseId}
           </span>
         )}

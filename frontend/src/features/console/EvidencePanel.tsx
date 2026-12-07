@@ -81,10 +81,7 @@ function Block({
         >
           {t("evidence.openLogfire")}
           <span className="sr-only">: {title}</span>
-          <ExternalLink
-            aria-hidden="true"
-            className="size-3.5 rtl:-scale-x-100"
-          />
+          <ExternalLink aria-hidden="true" className="size-3.5" />
         </a>
       </div>
       {children}

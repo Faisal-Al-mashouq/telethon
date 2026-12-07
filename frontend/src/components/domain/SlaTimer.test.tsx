@@ -33,7 +33,7 @@ describe("SlaTimer", () => {
         stoppedAt={NOW - 10 * MIN}
       />,
     );
-    expect(screen.getByText("Stopped at 20m")).toBeInTheDocument();
+    expect(screen.getByText("Stopped after 20m")).toBeInTheDocument();
   });
 
   it("speaks Arabic units", () => {

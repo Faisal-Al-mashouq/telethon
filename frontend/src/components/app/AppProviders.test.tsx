@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
 import { AppProviders } from "./AppProviders";
@@ -21,5 +22,25 @@ describe("AppProviders", () => {
     expect(
       screen.getByRole("button", { name: "إظهار أدوات المقدّم" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows toasts at the bottom, clear of the case header and the decision rail", async () => {
+    render(
+      <AppProviders locale="en">
+        <p>screen</p>
+      </AppProviders>,
+    );
+    act(() => {
+      toast("Approved and sent");
+    });
+    const item = await screen.findByText("Approved and sent");
+    expect(item.closest("[data-y-position]")).toHaveAttribute(
+      "data-y-position",
+      "bottom",
+    );
+    expect(item.closest("[data-x-position]")).toHaveAttribute(
+      "data-x-position",
+      "center",
+    );
   });
 });

@@ -149,3 +149,28 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
   they work the same on an Arabic layout.
 - **Long lists cap at 50 rows** with "Show more", for affected customers and the MCP log.
 - **AI confidence tops out at 99%.** A rounded 100% would read as certainty.
+
+## Review round 2 calls
+
+- **The incident holds the approval.** Who approved is read from the incident's timeline, not
+  from whichever case leads it. Every case covered by that approval names the same person, even
+  if its first reporter joined late.
+- **The neutral "fixed" message after a reroute.** When a human changes the owner, there is no
+  tuned scenario copy for the new routing. The customer gets "the problem is fixed" in their
+  language, without naming anyone. The rail previews both messages before approval.
+- **After a decision, focus goes to its outcome.** The button you pressed is gone, so focus moves
+  to the outcome heading ("Approved and sent"). It moves only if focus was in the rail or lost,
+  never pulling focus from elsewhere.
+- **Rejected stays "Finding the cause" for customers.** A rejection sends the work back to a
+  person; nothing new is true for the customer yet.
+- **Arabic always renders in Plex Arabic.** `:lang(ar)` applies the font on the element, so an
+  Arabic quote inside an English page gets the right face. The Latin Plex skips Next's Arial
+  fallback metrics, which carried Arabic glyphs.
+- **Chat widgets aren't announced twice.** The message log is a live region; the status tracker
+  and update cards under a bubble are `aria-live="off"`. The bubble text carries the news.
+- **Customers' own names are masked in their statements**, whole words only, as the first letter
+  plus dots.
+- **Toasts sit at the bottom centre.** The decision is confirmed in the rail itself, so the toast
+  is an echo and should stay out of the case header and the rail.
+- **Timer copy says how long it ran.** "Stopped after 18m", so the time reads as a duration, not
+  a clock time.

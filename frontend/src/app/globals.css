@@ -23,7 +23,7 @@
   --color-line: oklch(0.912 0.006 250);
   --color-line-strong: oklch(0.85 0.009 250);
   /* Text fields: their border is the only edge, so it needs 3:1 against the surface. */
-  --color-line-input: oklch(0.64 0.012 250);
+  --color-line-input: oklch(0.62 0.012 250);
 
   /* Text: all three pass 4.5:1 on surface and canvas */
   --color-fg: oklch(0.25 0.02 258);
@@ -90,6 +90,8 @@
     0 12px 32px -10px oklch(0.22 0.03 256 / 0.22),
     0 2px 6px oklch(0.22 0.03 256 / 0.06);
   --shadow-ring-accent: 0 0 0 3px oklch(0.48 0.09 200 / 0.18);
+  /* Approve armed by a first press of A: a wide soft halo, distinct from the 2px focus outline. */
+  --shadow-armed: 0 0 0 4px oklch(0.48 0.09 200 / 0.28);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -107,7 +109,7 @@
 }
 
 /* Arabic script needs taller lines, and the Arabic face leads the stack. */
-:root:lang(ar) {
+:lang(ar) {
   --font-sans:
     var(--font-arabic), var(--font-latin), ui-sans-serif, system-ui, sans-serif;
   --lh-xs: 1.125rem;
@@ -120,6 +122,11 @@
 }
 
 @layer base {
+  /* Arabic fragments on English pages (previews, quotes) take the Arabic face too. In the base
+     layer so utilities like font-mono still win. */
+  :lang(ar) {
+    font-family: var(--font-sans);
+  }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

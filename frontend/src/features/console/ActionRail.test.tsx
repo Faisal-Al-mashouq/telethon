@@ -215,4 +215,64 @@ describe("ActionRail", () => {
     });
     expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("with_owner");
   });
+
+  it("moves focus to the outcome after approving from the keyboard", async () => {
+    renderIn("en", <Live id="CR-24818" />);
+    screen.getByRole("button", { name: /Approve and send/ }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText("Approved and sent")).toHaveFocus();
+  });
+
+  it("moves focus to the outcome after a rejection", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Reject/ }));
+    await userEvent.type(
+      screen.getByLabelText("Why is the verdict wrong?"),
+      "Retry succeeded",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject verdict" }),
+    );
+    expect(screen.getByText("Verdict rejected")).toHaveFocus();
+  });
+
+  it("moves focus to the outcome after marking a Soob case fixed", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mark fixed and tell customers" }),
+    );
+    expect(screen.getByText(/^Fixed/)).toHaveFocus();
+  });
+
+  it("previews the fixed message too, so the reviewer sees both updates", () => {
+    renderIn("en", <Live id="CR-24814" />);
+    const preview = screen.getByRole("figure", {
+      name: "What customers will read",
+    });
+    expect(within(preview).getByText("Now")).toBeInTheDocument();
+    expect(within(preview).getByText("When it's fixed")).toBeInTheDocument();
+  });
+
+  it("doesn't log an edit when nothing changed", async () => {
+    renderIn("en", <Live id="CR-24814" />);
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    const c = useDemo.getState().data.cases["CR-24814"];
+    expect(c.verdictEditedBy).toBeUndefined();
+    expect(c.actions.some((a) => a.kind === "edited")).toBe(false);
+  });
+
+  it("asks for a description instead of sending an empty one", async () => {
+    renderIn("en", <Live id="CR-24814" />);
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.clear(screen.getByLabelText(/description/i));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Describe the fault");
+    expect(
+      useDemo.getState().data.cases["CR-24814"].verdictEditedBy,
+    ).toBeUndefined();
+  });
 });

@@ -27,9 +27,9 @@ export function TraceWaterfall({ spans }: { spans: TraceSpan[] }) {
       <div dir="ltr" className="rounded-md border border-line">
         <div
           aria-hidden="true"
-          className="grid grid-cols-[13rem_minmax(0,1fr)_4.5rem] border-b border-line bg-sunk px-3 py-1 font-mono text-[11px] text-fg-subtle"
+          className="grid grid-cols-[13rem_minmax(0,1fr)_4.5rem] border-b border-line bg-sunk px-3 py-1 text-xs text-fg-subtle"
         >
-          <span>span</span>
+          <span>{t("evidence.colSpan")}</span>
           <span className="relative h-4">
             {ticks.map((ms, i) => (
               <span
@@ -45,11 +45,11 @@ export function TraceWaterfall({ spans }: { spans: TraceSpan[] }) {
                         : "translateX(-50%)",
                 }}
               >
-                {Math.round(ms)}ms
+                <span className="font-mono">{Math.round(ms)}ms</span>
               </span>
             ))}
           </span>
-          <span className="text-end">dur</span>
+          <span className="text-end">{t("evidence.colDuration")}</span>
         </div>
         <ol
           dir="ltr"

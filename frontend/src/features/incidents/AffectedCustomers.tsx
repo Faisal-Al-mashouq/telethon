@@ -63,8 +63,6 @@ export function AffectedCustomers({
       </div>
       <div
         tabIndex={0}
-        role="region"
-        aria-labelledby="customers-heading"
         className="max-h-[26rem] overflow-auto border-t border-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <table
@@ -114,6 +112,7 @@ export function AffectedCustomers({
                       value={name}
                       revealedBy={by}
                       onReveal={() => reveal(c.id)}
+                      revealLabel={t("customers.reveal")}
                     />
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-fg">

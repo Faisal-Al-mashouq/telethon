@@ -114,7 +114,8 @@
     "showMore": {
       "one": "Show {count} more customer",
       "other": "Show {count} more customers"
-    }
+    },
+    "reveal": "Reveal name and phone (logged)"
   },
   "updates": {
     "heading": "Customer updates",

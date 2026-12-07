@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createInitialData } from "./engine";
+import { createInitialData, triggerScenario } from "./engine";
 import { customerAck, customerFixed } from "./customerMessages";
 import { scenarios } from "./scenarios";
 
@@ -34,5 +34,27 @@ describe("customerFixed", () => {
   it("describes the outcome, whoever fixed it", () => {
     const c = createInitialData(T0).cases["CR-24814"];
     expect(customerFixed(c)).toEqual(scenarios[c.scenarioId].customerUpdate);
+  });
+
+  it("names no owner once a human routes the case away from the one L1 found", () => {
+    const d = triggerScenario(createInitialData(T0), 5, T0);
+    const nova = Object.values(d.cases).find((c) => c.scenarioId === 5)!;
+    expect(customerFixed(nova).en).toMatch(/Nova/);
+    for (const verdict of [
+      { owner: "soob" as const },
+      { owner: "aggregator" as const, aggregatorId: "sahab" },
+    ]) {
+      const fixed = customerFixed({
+        ...nova,
+        verdict: {
+          ...nova.verdict,
+          ...verdict,
+          aggregatorId: verdict.aggregatorId,
+        },
+      });
+      expect(fixed.en).not.toMatch(/Nova/);
+      expect(fixed.ar).not.toMatch(/نوفا/);
+      expect(fixed.en).toMatch(/fixed/i);
+    }
   });
 });

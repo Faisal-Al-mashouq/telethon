@@ -33,7 +33,11 @@ export function customerAck(c: Routed): Localized {
   };
 }
 
-/** The update sent when the fix lands. It describes the outcome, so it holds whoever fixed it. */
-export function customerFixed(c: Pick<Case, "scenarioId">): Localized {
-  return scenarios[c.scenarioId].customerUpdate;
+/** The update sent when the fix lands. After a reroute it names no one, so it can't contradict the ack. */
+export function customerFixed(c: Routed): Localized {
+  if (routedAsFound(c)) return scenarios[c.scenarioId].customerUpdate;
+  return {
+    en: "Good news: the problem is fixed, and everything should work now. If it doesn't, reply here and we'll pick it up.",
+    ar: "أخبار سارّة: تم إصلاح المشكلة، ويُفترض أن كل شيء يعمل الآن. إن استمر الخلل فراسلنا هنا وسنتابع.",
+  };
 }

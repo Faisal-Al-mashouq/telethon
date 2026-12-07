@@ -31,7 +31,7 @@ import {
   people,
   scenarioAggregator,
 } from "@/data/fixtures";
-import { customerAck } from "@/data/customerMessages";
+import { customerAck, customerFixed } from "@/data/customerMessages";
 import { caseGroup, stageAt } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
@@ -86,6 +86,9 @@ export function ActionRail({
   const rejectRef = useRef<HTMLButtonElement>(null);
   const reassignRef = useRef<HTMLButtonElement>(null);
   const previewId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const outcomeRef = useRef<HTMLHeadingElement>(null);
+  const shownStage = useRef<string | null>(null);
   const shortcuts = useDemo((s) => s.shortcuts);
   const stage = stageAt(kase, now);
   const group = caseGroup(data, kase);
@@ -124,6 +127,21 @@ export function ActionRail({
     opener?.focus();
   };
 
+  // A decision unmounts the buttons that had focus. Hand focus to the outcome, unless the reviewer
+  // has already moved on to the queue.
+  useEffect(() => {
+    const previous = shownStage.current;
+    shownStage.current = stage;
+    if (previous === null || previous === stage) return;
+    const active = document.activeElement;
+    if (
+      !active ||
+      active === document.body ||
+      sectionRef.current?.contains(active)
+    )
+      outcomeRef.current?.focus();
+  }, [stage]);
+
   useEffect(() => {
     if (!armed) return;
     const id = window.setTimeout(() => setArmed(false), ARM_MS);
@@ -160,6 +178,7 @@ export function ActionRail({
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="decision-heading"
       className="flex min-h-0 flex-1 flex-col"
     >
@@ -185,17 +204,19 @@ export function ActionRail({
               disabled={!canApprove}
               onClick={doApprove}
               aria-keyshortcuts={shortcuts ? "a" : undefined}
-              className={cn(
-                "w-full",
-                armed && "outline-2 outline-offset-2 outline-accent",
-              )}
+              className={cn("w-full", armed && "shadow-armed")}
             >
               <CircleCheck aria-hidden="true" />
               {t("actions.approve")}
               {shortcuts && (
                 <Kbd
                   aria-hidden="true"
-                  className="ms-auto border-white/30 bg-white/15 text-white"
+                  className={cn(
+                    "ms-auto",
+                    armed
+                      ? "border-white bg-white text-accent-fg"
+                      : "border-white/30 bg-white/15 text-white",
+                  )}
                 >
                   A
                 </Kbd>
@@ -240,9 +261,12 @@ export function ActionRail({
                 >
                   {t("actions.preview")}
                 </figcaption>
-                <blockquote className="text-sm text-pretty text-fg">
+                <PreviewLine label={t("actions.previewNow")}>
                   {l(customerAck(kase))}
-                </blockquote>
+                </PreviewLine>
+                <PreviewLine label={t("actions.previewFixed")}>
+                  {l(customerFixed(kase))}
+                </PreviewLine>
                 <p className="text-xs text-fg-subtle">
                   {t("actions.previewNote")}
                 </p>
@@ -292,6 +316,7 @@ export function ActionRail({
             tone="success"
             icon={<CircleCheck />}
             title={t("actions.approvedTitle")}
+            focusRef={outcomeRef}
           >
             <p className="flex flex-wrap items-center gap-1.5">
               {t("actions.sentTo")}
@@ -322,6 +347,7 @@ export function ActionRail({
             tone="success"
             icon={<Wrench />}
             title={t("actions.fixedTitle")}
+            focusRef={outcomeRef}
           >
             <p>{t("actions.notified", { customers })}</p>
             <OutcomeLinks kase={kase} />
@@ -332,6 +358,7 @@ export function ActionRail({
             tone="danger"
             icon={<CircleX />}
             title={t("actions.rejectedTitle")}
+            focusRef={outcomeRef}
           >
             {kase.actions.findLast((a) => a.kind === "rejected")?.note && (
               <p>
@@ -347,6 +374,23 @@ export function ActionRail({
 
       <History kase={kase} />
     </section>
+  );
+}
+
+function PreviewLine({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-0.5">
+      <p className="text-xs text-fg-subtle">{label}</p>
+      <blockquote className="text-sm text-pretty break-words text-fg">
+        {children}
+      </blockquote>
+    </div>
   );
 }
 
@@ -408,7 +452,7 @@ function Panel({
 }
 
 const fieldClass =
-  "w-full rounded-md border border-line-input bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 outline-none focus-visible:border-accent focus-visible:shadow-ring-accent";
+  "w-full rounded-md border border-line-input bg-surface px-2.5 py-1.5 text-base text-fg shadow-e1 focus-visible:border-accent";
 
 function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   const t = useT("console");
@@ -423,17 +467,28 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
   );
   const original = l(verdict.description);
   const [description, setDescription] = useState(original);
+  const [missing, setMissing] = useState(false);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (owner === "unknown") return;
-    edit(kase.id, {
-      owner,
-      aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
-      description:
-        description.trim() !== original ? description.trim() : undefined,
-    });
-    toast.success(t("toast.edited"));
+    const text = description.trim();
+    if (!text) {
+      setMissing(true);
+      return;
+    }
+    const unchanged =
+      owner === verdict.owner &&
+      (owner === "soob" || aggregatorId === verdict.aggregatorId) &&
+      text === original;
+    if (!unchanged) {
+      edit(kase.id, {
+        owner,
+        aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
+        description: text !== original ? text : undefined,
+      });
+      toast.success(t("toast.edited"));
+    }
     onDone();
   };
 
@@ -496,9 +551,23 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
           id={`${id}-desc`}
           rows={4}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className={cn(fieldClass, "resize-y")}
+          aria-invalid={missing || undefined}
+          aria-describedby={missing ? `${id}-desc-err` : undefined}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            if (e.target.value.trim()) setMissing(false);
+          }}
+          className={cn(fieldClass, "resize-y", missing && "border-danger")}
         />
+        {missing && (
+          <p
+            id={`${id}-desc-err`}
+            role="alert"
+            className="text-sm text-danger-fg"
+          >
+            {t("actions.descriptionRequired")}
+          </p>
+        )}
       </div>
       <FormActions
         onCancel={onDone}
@@ -635,11 +704,13 @@ function Outcome({
   tone,
   icon,
   title,
+  focusRef,
   children,
 }: {
   tone: "success" | "danger";
   icon: ReactNode;
   title: string;
+  focusRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
@@ -652,7 +723,9 @@ function Outcome({
           : "border-danger-line bg-danger-soft",
       )}
     >
-      <p
+      <h3
+        ref={focusRef}
+        tabIndex={-1}
         className={cn(
           "flex items-center gap-2 font-semibold [&_svg]:size-4",
           tone === "success" ? "text-success-fg" : "text-danger-fg",
@@ -660,7 +733,7 @@ function Outcome({
       >
         {icon}
         {title}
-      </p>
+      </h3>
       <div className="space-y-1.5 text-fg">{children}</div>
     </div>
   );

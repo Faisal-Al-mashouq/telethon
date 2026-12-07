@@ -10,7 +10,19 @@
     "incident": "Incident",
     "investigating": "L1 investigating",
     "lowConfidence": "Low confidence",
-    "count": "{count} open"
+    "count": "{count} open",
+    "searchLabel": "Search cases",
+    "searchPlaceholder": "Name, phone, case or incident",
+    "assignee": "Assignee",
+    "owner": "Owner",
+    "channel": "Channel",
+    "pastSla": "Past SLA",
+    "clear": "Clear filters",
+    "noMatchTitle": "No cases match",
+    "noMatchBody": "Try another name, number or filter.",
+    "filteredCount": "{shown} of {total}",
+    "any": "Any",
+    "clearShort": "Clear"
   },
   "header": {
     "opened": "Opened {time}",
@@ -144,7 +156,7 @@
     "fixed": "Marked fixed. Customers told."
   },
   "select": {
-    "title": "Pick a case to review",
-    "body": "The most urgent case is at the top of the queue."
+    "title": "No case selected",
+    "body": "Pick a case from the queue to review it."
   }
 }

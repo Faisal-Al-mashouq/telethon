@@ -17,7 +17,39 @@ beforeEach(() => {
 });
 
 describe("ConsoleScreen", () => {
-  it("opens the most urgent case when none is picked", () => {
+  it("shows no case until one is picked, and opens it through the router", async () => {
+    renderIn("en", <ConsoleScreen />);
+    expect(screen.getByText("No case selected")).toBeInTheDocument();
+    expect(
+      screen.getByText("Pick a case from the queue to review it."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Approve and send/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { selected: true }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("option")[0]);
+    expect(nav.replace).toHaveBeenCalledWith("/en/console?case=CR-24814", {
+      scroll: false,
+    });
+  });
+
+  it("ignores the decision shortcuts while no case is open", () => {
+    renderIn("en", <ConsoleScreen />);
+    const before = useDemo.getState().data;
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    expect(useDemo.getState().data).toBe(before);
+  });
+
+  it("opens a picked case with its verdict and evidence", () => {
+    nav.search = "case=CR-24814";
     renderIn("en", <ConsoleScreen />);
     expect(
       screen.getByRole("heading", { level: 1, name: /port-in/i }),
@@ -30,7 +62,8 @@ describe("ConsoleScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the decided case on screen and focuses its outcome when none was picked", async () => {
+  it("keeps the decided case on screen and focuses its outcome", async () => {
+    nav.search = "case=CR-24814";
     renderIn("en", <ConsoleScreen />);
     screen.getByRole("button", { name: /Approve and send/ }).focus();
     await userEvent.keyboard("{Enter}");
@@ -41,6 +74,7 @@ describe("ConsoleScreen", () => {
   });
 
   it("doesn't let a held A run down the queue", () => {
+    nav.search = "case=CR-24814";
     renderIn("en", <ConsoleScreen />);
     const pending = () =>
       Object.values(useDemo.getState().data.cases).filter(
@@ -89,7 +123,7 @@ describe("ConsoleScreen", () => {
     useDemo.setState({ data: { ...data, cases: {}, incidents: {} } });
     renderIn("en", <ConsoleScreen />);
     expect(screen.getByText("Queue is clear")).toBeInTheDocument();
-    expect(screen.queryByText("Pick a case to review")).not.toBeInTheDocument();
+    expect(screen.queryByText("No case selected")).not.toBeInTheDocument();
   });
 
   it("shows a loading skeleton until the demo is loaded", () => {
@@ -149,5 +183,15 @@ describe("ConsoleScreen", () => {
     expect(
       screen.getByRole("heading", { name: "Evidence" }).closest("section"),
     ).toHaveClass("animate-enter");
+  });
+
+  it("sets the verdict a little apart from the customer", () => {
+    nav.search = "case=CR-24811";
+    renderIn("en", <ConsoleScreen />);
+    const findings = screen
+      .getByRole("heading", { name: "L1 verdict" })
+      .closest("section")?.parentElement;
+    expect(findings).toHaveAttribute("data-slot", "findings");
+    expect(findings).toHaveClass("pt-4");
   });
 });

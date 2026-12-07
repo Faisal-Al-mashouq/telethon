@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   approve,
   createInitialData,
+  reassign,
   spawnCustomers,
   triggerScenario,
 } from "./engine";
@@ -11,7 +12,10 @@ import {
   caseGroup,
   customerStatus,
   decidedQueue,
+  filterQueue,
   investigationProgress,
+  isFiltering,
+  noFilter,
   reviewQueue,
   revealedBy,
   scorecard,
@@ -87,6 +91,71 @@ describe("reviewQueue", () => {
       leadCaseId: "CR-24811",
       stage: "with_owner",
     });
+  });
+});
+
+describe("filterQueue", () => {
+  const d = createInitialData(T0);
+  const ids = (filter: Partial<typeof noFilter>, data = d, now = T0) =>
+    filterQueue(
+      data,
+      reviewQueue(data, now),
+      { ...noFilter, ...filter },
+      now,
+    ).map((e) => e.leadCaseId);
+
+  it("keeps everything with no filter", () => {
+    expect(isFiltering(noFilter)).toBe(false);
+    expect(ids({})).toHaveLength(6);
+  });
+
+  it("finds a customer by phone however it is typed", () => {
+    for (const query of [
+      "0507734520",
+      "+966507734520",
+      "+966 50 773 4520",
+      "507 734",
+      "٠٥٠٧٧٣٤٥٢٠",
+    ])
+      expect(ids({ query }), query).toEqual(["CR-24827"]);
+  });
+
+  it("finds a case by customer name in either language, title, case or incident id", () => {
+    expect(ids({ query: "fahad" })).toEqual(["CR-24827"]);
+    expect(ids({ query: "فهد" })).toEqual(["CR-24827"]);
+    expect(ids({ query: "port-in" })).toEqual(["CR-24814"]);
+    expect(ids({ query: "cr-24811" })).toEqual(["CR-24811"]);
+    expect(ids({ query: "inc-0409" })).toEqual(["CR-24818"]);
+  });
+
+  it("matches an incident through any of its cases", () => {
+    expect(ids({ query: "CR-24820" })).toEqual(["CR-24818"]);
+    expect(ids({ query: "nothing like this" })).toEqual([]);
+  });
+
+  it("filters by fault owner, channel and assignee", () => {
+    expect(ids({ owner: "customer" })).toEqual(["CR-24827"]);
+    expect(ids({ channel: "voice" })).toEqual([
+      "CR-24811",
+      "CR-24818",
+      "CR-24826",
+    ]);
+    expect(ids({ assignee: "majed" })).toEqual([]);
+    const moved = reassign(d, "CR-24811", "majed", "layla", T0);
+    expect(ids({ assignee: "majed" }, moved)).toEqual(["CR-24811"]);
+  });
+
+  it("keeps only work past its SLA when asked", () => {
+    const late = createInitialData(T0);
+    late.cases["CR-24829"].slaDueAt = T0 - 1;
+    expect(isFiltering({ ...noFilter, pastSla: true })).toBe(true);
+    expect(ids({ pastSla: true }, late)).toContain("CR-24829");
+    expect(ids({ pastSla: true }, late)).not.toContain("CR-24827");
+  });
+
+  it("combines filters", () => {
+    expect(ids({ channel: "chat", query: "fahad" })).toEqual(["CR-24827"]);
+    expect(ids({ channel: "voice", query: "fahad" })).toEqual([]);
   });
 });
 

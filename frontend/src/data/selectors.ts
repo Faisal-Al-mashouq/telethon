@@ -3,7 +3,14 @@
 import { aggregatorHistory, aggregatorIds, aiHistory } from "./fixtures";
 import { investigationSeconds, scenarios } from "./scenarios";
 import type { DemoData } from "./state";
-import type { AggregatorCase, Case, CaseStage, ScenarioId } from "./types";
+import type {
+  AggregatorCase,
+  Case,
+  CaseStage,
+  Channel,
+  OwnerKind,
+  ScenarioId,
+} from "./types";
 
 const SEC = 1000;
 
@@ -103,6 +110,105 @@ export function decidedQueue(d: DemoData): QueueEntry[] {
   const decidedAt = (e: QueueEntry) =>
     d.cases[e.leadCaseId].actions.at(-1)?.at ?? e.openedAt;
   return entries.sort((a, b) => decidedAt(b) - decidedAt(a));
+}
+
+/** What the reviewer narrowed the queue to. Empty strings mean "any". */
+export interface QueueFilter {
+  query: string;
+  assignee: string;
+  owner: OwnerKind | "";
+  channel: Channel | "";
+  pastSla: boolean;
+}
+
+export const noFilter: QueueFilter = {
+  query: "",
+  assignee: "",
+  owner: "",
+  channel: "",
+  pastSla: false,
+};
+
+export function isFiltering(f: QueueFilter): boolean {
+  return (
+    f.query.trim() !== "" ||
+    f.assignee !== "" ||
+    f.owner !== "" ||
+    f.channel !== "" ||
+    f.pastSla
+  );
+}
+
+const EASTERN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+/** Western digits only, with Arabic-Indic and Persian digits converted. */
+function digitsOf(text: string): string {
+  return text
+    .replace(EASTERN_DIGITS, (ch) => String((ch.charCodeAt(0) & 0xf) % 10))
+    .replace(/\D/g, "");
+}
+
+/** A Saudi number without its country code or trunk zero: "+966507734520" -> "507734520". */
+function nationalDigits(text: string): string {
+  return digitsOf(text)
+    .replace(/^(?:00)?966/, "")
+    .replace(/^0/, "");
+}
+
+function matchesQuery(d: DemoData, c: Case, query: string): boolean {
+  const text = query.trim().toLowerCase();
+  if (!text) return true;
+  const customer = d.customers[c.customerId];
+  const title = scenarios[c.scenarioId].title;
+  const haystack = [
+    c.id,
+    c.incidentId ?? "",
+    title.en,
+    title.ar,
+    customer?.name.en ?? "",
+    customer?.name.ar ?? "",
+  ]
+    .join("\n")
+    .toLowerCase();
+  if (haystack.includes(text)) return true;
+  const digits = nationalDigits(query);
+  // Only a phone-like query: letters mean it was meant for the text fields.
+  return (
+    digits.length >= 3 &&
+    !/\p{L}/u.test(query) &&
+    !!customer &&
+    nationalDigits(customer.phone).includes(digits)
+  );
+}
+
+function pastSla(c: Case, now: number): boolean {
+  const decision = c.actions.find(
+    (a) => a.kind === "approved" || a.kind === "rejected",
+  );
+  return (decision?.at ?? now) > c.slaDueAt;
+}
+
+/**
+ * The entries whose case (or any case of their incident) matches the search and every filter.
+ * Matching reads personal data, but only the case title ever shows, so nothing masked leaks.
+ */
+export function filterQueue(
+  d: DemoData,
+  entries: QueueEntry[],
+  f: QueueFilter,
+  now: number,
+): QueueEntry[] {
+  if (!isFiltering(f)) return entries;
+  return entries.filter((entry) => {
+    const lead = d.cases[entry.leadCaseId];
+    if (!lead) return false;
+    const group = caseGroup(d, lead);
+    if (f.owner && lead.verdict.owner !== f.owner) return false;
+    if (f.assignee && lead.assignee !== f.assignee) return false;
+    if (f.channel && !group.some((c) => c.channel === f.channel)) return false;
+    if (f.pastSla && !group.some((c) => pastSla(c, now))) return false;
+    return group.some((c) => matchesQuery(d, c, f.query));
+  });
 }
 
 /** The four steps a customer sees. */

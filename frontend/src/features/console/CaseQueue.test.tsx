@@ -52,8 +52,8 @@ describe("CaseQueue", () => {
     expect(lowConfidence).not.toHaveTextContent("CR-24814");
     expect(lowConfidence).not.toHaveTextContent("Low confidence");
     expect(
-      within(lowConfidence).getByRole("img", { name: /^Written by AI/ }),
-    ).toHaveAttribute("data-level", "low");
+      within(lowConfidence).getByRole("img", { name: "Written by AI" }),
+    ).toBeInTheDocument();
   });
 
   it("badges an incident with how many customers it affects", () => {
@@ -72,15 +72,14 @@ describe("CaseQueue", () => {
     expect(bundle).toHaveTextContent("Owner unknown");
   });
 
-  it("shows L1's confidence next to every owner verdict", () => {
+  it("tags every owner verdict as AI but keeps its confidence inside the case", () => {
     setup();
     const list = screen.getByRole("listbox", { name: "Cases to review" });
     for (const option of within(list).getAllByRole("option")) {
       expect(
-        within(option).getByRole("img", {
-          name: /^Written by AI, \d+% confidence$/,
-        }),
+        within(option).getByRole("img", { name: "Written by AI" }),
       ).toBeInTheDocument();
+      expect(option.textContent).not.toMatch(/\d+\s*%/);
     }
   });
 
@@ -143,5 +142,127 @@ describe("CaseQueue", () => {
     for (const c of Object.values(data.cases)) c.stage = "fixed";
     setup("", data);
     expect(screen.getByText("Queue is clear")).toBeInTheDocument();
+  });
+
+  it("marks no row when no case is picked", () => {
+    setup("");
+    expect(
+      screen.queryByRole("option", { selected: true }),
+    ).not.toBeInTheDocument();
+  });
+
+  describe("search and filters", () => {
+    const toReview = () =>
+      within(
+        screen.getByRole("listbox", { name: "Cases to review" }),
+      ).getAllByRole("option");
+
+    it("finds a customer by phone without showing the number or name", async () => {
+      setup();
+      const search = screen.getByRole("searchbox", { name: "Search cases" });
+      for (const query of ["0507734520", "+966507734520", "507 734"]) {
+        await userEvent.clear(search);
+        await userEvent.type(search, query);
+        expect(toReview()).toHaveLength(1);
+        const [row] = toReview();
+        expect(row).toHaveAttribute("data-case", "CR-24827");
+        expect(row.textContent).not.toMatch(/507|Fahad|فهد/);
+      }
+    });
+
+    it("shows how many of the queue are left in the heading", async () => {
+      setup();
+      await userEvent.type(
+        screen.getByRole("searchbox", { name: "Search cases" }),
+        "fahad",
+      );
+      expect(
+        screen.getByRole("heading", { name: /To review/ }),
+      ).toHaveTextContent("1 of 6");
+    });
+
+    it("filters both lists by owner, channel and assignee", async () => {
+      setup();
+      const pick = async (filter: RegExp, option: string) => {
+        await userEvent.click(screen.getByRole("button", { name: filter }));
+        await userEvent.click(
+          screen.getByRole("menuitemradio", { name: option }),
+        );
+      };
+      await pick(/^Owner/, "Customer");
+      expect(toReview().map((o) => o.dataset.case)).toEqual(["CR-24827"]);
+      expect(screen.getByRole("button", { name: /^Owner/ })).toHaveTextContent(
+        "Customer",
+      );
+      await pick(/^Owner/, "Any");
+      await pick(/^Channel/, "Voice");
+      expect(toReview().map((o) => o.dataset.case)).toEqual([
+        "CR-24811",
+        "CR-24818",
+        "CR-24826",
+      ]);
+      const decided = screen.getByRole("listbox", { name: "Decided today" });
+      expect(
+        within(decided)
+          .getAllByRole("option")
+          .map((o) => o.dataset.case),
+      ).toEqual(["CR-24772"]);
+      await userEvent.click(screen.getByRole("button", { name: /^Assignee/ }));
+      expect(
+        screen.getByRole("menuitemradio", { name: "Majed Al-Otaibi" }),
+      ).toBeInTheDocument();
+    });
+
+    it("offers a clear button beside the count only while something is filtered", async () => {
+      setup();
+      expect(
+        screen.queryByRole("button", { name: "Clear filters" }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: /^Channel/ }));
+      await userEvent.click(
+        screen.getByRole("menuitemradio", { name: "Chat" }),
+      );
+      const clear = screen.getByRole("button", { name: "Clear filters" });
+      expect(
+        screen.getByRole("heading", { name: /To review/ }).parentElement,
+      ).toContainElement(clear);
+      await userEvent.click(clear);
+      expect(toReview()).toHaveLength(6);
+      expect(
+        screen.getByRole("button", { name: /^Channel/ }),
+      ).toHaveAccessibleName("Channel");
+    });
+
+    it("toggles Past SLA as a pressed button", async () => {
+      setup();
+      const past = screen.getByRole("button", { name: "Past SLA" });
+      expect(past).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(past);
+      expect(past).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("says when nothing matches and clears every filter", async () => {
+      setup();
+      await userEvent.type(
+        screen.getByRole("searchbox", { name: "Search cases" }),
+        "zzzz",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Past SLA" }));
+      expect(screen.getByText("No cases match")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("listbox", { name: "Decided today" }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Clear filters" }),
+      );
+      expect(
+        screen.getByRole("searchbox", { name: "Search cases" }),
+      ).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Past SLA" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect(toReview()).toHaveLength(6);
+    });
   });
 });

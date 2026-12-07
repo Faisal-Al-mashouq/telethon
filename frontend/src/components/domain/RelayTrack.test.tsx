@@ -26,4 +26,24 @@ describe("RelayTrack", () => {
       "done",
     );
   });
+
+  it("rings the current hop: a circle for a level, a pill for the owner", () => {
+    const { rerender } = renderIn("en", <RelayTrack stage="review" />);
+    const mark = (label: string) => screen.getByText(label);
+    expect(mark("L2")).toHaveAttribute("data-highlight", "circle");
+    expect(mark("L2")).toHaveClass("rounded-full", "aspect-square");
+    for (const other of ["L0", "L1", "Owner"])
+      expect(mark(other)).not.toHaveAttribute("data-highlight");
+    rerender(<RelayTrack stage="with_owner" />);
+    expect(mark("Owner")).toHaveAttribute("data-highlight", "pill");
+    expect(mark("Owner")).not.toHaveClass("aspect-square");
+    expect(mark("L2")).not.toHaveAttribute("data-highlight");
+  });
+
+  it("highlights nothing once every hop is done", () => {
+    renderIn("en", <RelayTrack stage="fixed" />);
+    expect(
+      screen.getByRole("list").querySelector("[data-highlight]"),
+    ).toBeNull();
+  });
 });

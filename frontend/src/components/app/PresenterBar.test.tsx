@@ -82,4 +82,29 @@ describe("PresenterBar", () => {
       "/ar/aggregator",
     );
   });
+
+  it("opens the newest incident, so the grouping moment is one click away", async () => {
+    renderIn("en", <PresenterBar />);
+    expect(screen.getByRole("link", { name: "Incident" })).toHaveAttribute(
+      "href",
+      "/en/incidents/INC-0409",
+    );
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /^New case:/ })[4],
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Spawn 20 customers" }),
+    );
+
+    const incidents = Object.values(useDemo.getState().data.incidents);
+    const newest = incidents.reduce((a, b) =>
+      b.createdAt > a.createdAt ? b : a,
+    );
+    expect(newest.id).not.toBe("INC-0409");
+    expect(screen.getByRole("link", { name: "Incident" })).toHaveAttribute(
+      "href",
+      `/en/incidents/${newest.id}`,
+    );
+  });
 });

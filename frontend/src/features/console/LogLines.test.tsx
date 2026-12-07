@@ -11,6 +11,6 @@ describe("LogLines", () => {
     expect(rows).toHaveLength(4);
     expect(rows[2]).toHaveAttribute("data-level", "error");
     expect(rows[2]).toHaveTextContent("Error");
-    expect(rows[2]).toHaveTextContent("profileNotReleased");
+    expect(rows[2]).toHaveTextContent("profile_state=CONFIRMED");
   });
 });

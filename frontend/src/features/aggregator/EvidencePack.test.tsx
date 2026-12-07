@@ -45,8 +45,8 @@ describe("EvidencePack", () => {
 
   it("includes the failing trace and their own log lines, but no Soob-internal links", () => {
     renderIn("en", <EvidencePack pack={packFor(5)} />);
-    expect(screen.getByText("smdp.authenticate_client")).toBeInTheDocument();
-    expect(screen.getAllByText(/nova-smdp/).length).toBeGreaterThan(0);
+    expect(screen.getByText("nova.get_esim_status")).toBeInTheDocument();
+    expect(screen.getAllByText(/nova-api/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 

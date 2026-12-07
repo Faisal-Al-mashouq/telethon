@@ -81,3 +81,18 @@ describe("Arabic copy", () => {
       });
   });
 });
+
+describe("scenario 5 evidence", () => {
+  // Soob is a broker. It sees its own services and its calls to Nova's API,
+  // never the inside of Nova's eSIM server or the phone's own download.
+  it("holds only what Soob can see from its side", () => {
+    const { trace, logs } = scenarios[5].evidence;
+    expect(
+      logs.map((l) => l.service).filter((s) => !s.startsWith("soob-")),
+    ).toEqual([]);
+    expect(
+      trace.filter((s) => s.side === "aggregator").map((s) => s.service),
+    ).toEqual(["nova-api", "nova-api"]);
+    expect(JSON.stringify(scenarios[5])).not.toMatch(/ES9\+|ES2\+|8\.2\.6/);
+  });
+});

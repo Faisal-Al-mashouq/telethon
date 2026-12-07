@@ -88,14 +88,8 @@ describe("evidencePack", () => {
   it("keeps only the log lines from the aggregator's services, or above info", () => {
     const { d, acId } = withLiveNovaCase();
     const { logs } = evidencePack(d, d.aggregatorCases[acId]).evidence;
-    expect(logs.map((l) => l.service)).toEqual([
-      "nova-smdp",
-      "nova-smdp",
-      "soob-esim",
-    ]);
-    expect(logs.some((l) => l.message.startsWith("activation code"))).toBe(
-      false,
-    );
+    expect(logs.map((l) => l.service)).toEqual(["soob-esim", "soob-esim"]);
+    expect(logs.some((l) => l.message.includes("activation code"))).toBe(false);
   });
 
   it("says when a Soob reviewer edited the AI's verdict", () => {

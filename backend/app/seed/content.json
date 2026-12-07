@@ -746,8 +746,8 @@
         {
           "at": 3,
           "label": {
-            "en": "Found the failing span on Nova's SM-DP+ server",
-            "ar": "رصد المرحلة الفاشلة على خادم ⁦SM-DP+⁩ لدى نوفا"
+            "en": "Found where it stops: Nova's API reports the profile as not released",
+            "ar": "رصد نقطة التوقف: واجهة نوفا تفيد بأن ملف الشريحة غير مُصدَر"
           }
         },
         {
@@ -760,8 +760,8 @@
         {
           "at": 9,
           "label": {
-            "en": "Matched error 8.2.6 across 23 recent activations",
-            "ar": "مطابقة الخطأ 8.2.6 في 23 تفعيلًا حديثًا"
+            "en": "Matched the same state on 23 Nova eSIM orders since 09:40",
+            "ar": "مطابقة الحالة نفسها في 23 طلب شريحة إلكترونية من نوفا منذ 09:40"
           }
         },
         {
@@ -777,12 +777,12 @@
         "aggregatorId": "nova",
         "confidence": 0.92,
         "title": {
-          "en": "Nova's SM-DP+ server is rejecting eSIM profile downloads",
-          "ar": "خادم ⁦SM-DP+⁩ لدى نوفا يرفض تنزيل ملفات الشرائح الإلكترونية"
+          "en": "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+",
+          "ar": "ملفات الشرائح الإلكترونية المطلوبة من نوفا منذ 09:40 غير مُصدَرة على خادم ⁦SM-DP+⁩ لديها"
         },
         "description": {
-          "en": "Soob issued the activation code correctly. When the phone contacts Nova Mobile's SM-DP+ server to download the profile, the server answers with error 8.2.6 (profile not released) for every eSIM ordered since 09:40. Soob's services are healthy. Nova needs to release the stuck profiles on their SM-DP+.",
-          "ar": "أصدرت صوب رمز التفعيل بشكل صحيح. عندما يتصل الجوال بخادم ⁦SM-DP+⁩ لدى نوفا موبايل لتنزيل الملف، يرد الخادم بالخطأ 8.2.6 (الملف غير مُصدَر) لكل شريحة إلكترونية طُلبت منذ 09:40. خدمات صوب سليمة، وعلى نوفا إصدار الملفات العالقة على خادم ⁦SM-DP+⁩ لديها."
+          "en": "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, and Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
+          "ar": "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، وخدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم ⁦SM-DP+⁩ لديها."
         }
       },
       "evidence": {
@@ -810,70 +810,60 @@
           },
           {
             "id": "c",
-            "name": "esim.issue_activation_code",
-            "service": "soob-esim",
-            "side": "soob",
+            "name": "nova.create_esim_order",
+            "service": "nova-api",
+            "side": "aggregator",
             "startMs": 90,
-            "durationMs": 320,
+            "durationMs": 620,
             "status": "ok",
             "depth": 1
           },
           {
             "id": "d",
-            "name": "smdp.download_order",
-            "service": "nova-smdp",
-            "side": "aggregator",
-            "startMs": 420,
-            "durationMs": 560,
+            "name": "esim.deliver_activation_code",
+            "service": "soob-esim",
+            "side": "soob",
+            "startMs": 730,
+            "durationMs": 240,
             "status": "ok",
             "depth": 1
           },
           {
             "id": "e",
-            "name": "smdp.confirm_order",
-            "service": "nova-smdp",
-            "side": "aggregator",
-            "startMs": 990,
-            "durationMs": 220,
-            "status": "ok",
-            "depth": 1
-          },
-          {
-            "id": "f",
-            "name": "smdp.authenticate_client",
-            "service": "nova-smdp",
+            "name": "nova.get_esim_status",
+            "service": "nova-api",
             "side": "aggregator",
             "startMs": 1290,
             "durationMs": 1060,
             "status": "error",
-            "depth": 2,
-            "note": "8.2.6 profile not released"
+            "depth": 1,
+            "note": "profile not released"
           }
         ],
         "logs": [
           {
-            "offsetMs": 405,
+            "offsetMs": 715,
             "level": "info",
             "service": "soob-esim",
-            "message": "activation code issued LPA:1$smdp.nova-mobile.sa$••••-7C1A"
+            "message": "Nova API POST /esim/orders 201, activation code LPA:1$smdp.nova-mobile.sa$••••-7C1A"
           },
           {
             "offsetMs": 975,
             "level": "info",
-            "service": "nova-smdp",
-            "message": "ES2+ DownloadOrder ok iccid=8996605••••••1187"
+            "service": "soob-esim",
+            "message": "QR code sent to the customer by email and in My orders"
           },
           {
             "offsetMs": 2345,
             "level": "error",
-            "service": "nova-smdp",
-            "message": "ES9+ AuthenticateClient failed: 8.2.6 profileNotReleased (state=Allocated)"
+            "service": "soob-esim",
+            "message": "Nova API GET /esim/orders/••••1187 200 profile_state=CONFIRMED, expected RELEASED"
           },
           {
             "offsetMs": 2370,
             "level": "warn",
             "service": "soob-esim",
-            "message": "device install failure 8.2.6 on 23 profiles since 09:40"
+            "message": "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed"
           }
         ],
         "metric": {
@@ -916,8 +906,8 @@
         "ar": "تم الإصلاح: أصدرت نوفا موبايل شريحتك الإلكترونية. افتح الإعدادات ثم الخدمة الخلوية وسيكتمل التنزيل. رقمك وباقتك كما هما."
       },
       "fixNote": {
-        "en": "Released 23 profiles stuck in Allocated state after the 09:40 certificate rotation. Downloads succeed again.",
-        "ar": "أُصدرت 23 ملفًا كانت عالقة في حالة Allocated بعد تدوير الشهادات عند 09:40، والتنزيل يعمل الآن."
+        "en": "Released 23 profiles stuck in Confirmed state after the 09:40 certificate rotation. Downloads succeed again.",
+        "ar": "أُصدرت 23 ملفًا كانت عالقة في حالة Confirmed بعد تدوير الشهادات عند 09:40، والتنزيل يعمل الآن."
       }
     },
     "6": {

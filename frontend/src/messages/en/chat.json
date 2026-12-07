@@ -1,1 +1,116 @@
-{}
+{
+  "title": "Support chat",
+  "header": {
+    "name": "Soob support",
+    "status": "Replies in seconds",
+    "call": "Call",
+    "callLabel": "Call instead",
+    "startOver": "Start over",
+    "startOverLabel": "Start a new conversation"
+  },
+  "log": {
+    "label": "Conversation",
+    "you": "You",
+    "assistant": "Soob assistant",
+    "update": "Case update",
+    "typing": "The assistant is typing",
+    "searching": "Looking up your orders…"
+  },
+  "l0": {
+    "greeting": "Hi, I'm Soob's assistant. Tell me what's wrong in your own words, in Arabic or English. You don't need an order number.",
+    "askPhone": "Sorry about that. Let's find your order first. What's the mobile number on your Soob account?",
+    "codeSent": "I've sent a 6-digit code by SMS to {phone}. Enter it here so I know it's you.",
+    "verified": "Thanks, you're verified.",
+    "foundOne": "This order matches what you described. Is it the one?",
+    "notSure": "I found more than one recent order and I'm not sure which one you mean. Which one is it?",
+    "escalatedEn": "Thanks. I checked it and can't fix this from here, so I've passed it to our specialist team with everything they need. You won't have to explain it again. I'll post every update here, in English.",
+    "escalatedAr": "Thanks. I checked it and can't fix this from here, so I've passed it to our specialist team with everything they need. You won't have to explain it again. I'll post every update here, in Arabic.",
+    "noted": "Noted. I've added that to your case so the team sees it.",
+    "fromCall": "Here's where your case from the call stands. I'll post every update here."
+  },
+  "customer": {
+    "codeEntered": "Entered the code"
+  },
+  "suggest": {
+    "label": "Common problems",
+    "esim": "My eSIM won't activate",
+    "payment": "Paid, but no order",
+    "bundle": "Bundle not working"
+  },
+  "composer": {
+    "label": "Message",
+    "placeholder": "Describe the problem…",
+    "placeholderLater": "Write a message…",
+    "send": "Send",
+    "placeholderWidget": "Answer above to continue"
+  },
+  "phone": {
+    "label": "Mobile number",
+    "country": "Saudi Arabia",
+    "placeholder": "5X XXX XXXX",
+    "submit": "Send code",
+    "invalid": "Enter a Saudi mobile number: 9 digits starting with 5.",
+    "demo": "Demo number: {phone}",
+    "useDemo": "Use it"
+  },
+  "code": {
+    "label": "6-digit code",
+    "wrong": "That code doesn't match. Check the SMS and try again.",
+    "demo": "Demo only. Your code is {code}",
+    "resendIn": "Resend code in {time}",
+    "resend": "Resend code",
+    "resent": "We sent a new code."
+  },
+  "orders": {
+    "label": "Your recent orders",
+    "best": "Best match",
+    "reason": "You mentioned “{words}”",
+    "pick": "This one",
+    "pickLabel": "Choose {order}"
+  },
+  "tracker": {
+    "heading": "Your case",
+    "updates": "Updates in {language}",
+    "steps": {
+      "received": "Received",
+      "diagnosing": "Finding the cause",
+      "with_provider": "With your provider",
+      "fixed": "Fixed"
+    },
+    "detail": {
+      "received": "We have your report and everything you told me.",
+      "diagnosing": "Our specialist team is checking what went wrong.",
+      "with_provider": "The cause is found and your provider is fixing it.",
+      "fixed": "It's fixed. See the update below."
+    },
+    "state": {
+      "done": "done",
+      "current": "current step",
+      "upcoming": "not yet"
+    }
+  },
+  "language": {
+    "en": "English",
+    "ar": "Arabic"
+  },
+  "voice": {
+    "title": "Voice call",
+    "connecting": "Connecting…",
+    "speaking": {
+      "l0": "Assistant is speaking",
+      "customer": "Listening to you",
+      "idle": "Listening"
+    },
+    "transcript": "Live transcript",
+    "mute": "Mute",
+    "muted": "You're muted",
+    "end": "End call",
+    "ended": "Call ended",
+    "back": "Back to chat",
+    "demo": "Simulated call for the demo."
+  },
+  "footer": "AI assistant. A Soob specialist checks every case it passes on.",
+  "states": {
+    "loading": "Loading the chat…"
+  }
+}

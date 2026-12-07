@@ -46,7 +46,19 @@ export function ScorecardScreen() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        aside={
+          <p
+            role="note"
+            className="rounded-md border border-warning-line bg-warning-soft px-3 py-1.5 text-xs text-warning-fg"
+          >
+            <span className="font-semibold">{t("sample")}.</span>{" "}
+            {t("sampleBody")}
+          </p>
+        }
+      />
       <AggregatorTable rows={score.rows} />
       <AiMetrics
         l0Containment={score.l0Containment}

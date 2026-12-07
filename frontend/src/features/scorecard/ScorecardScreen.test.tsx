@@ -43,6 +43,13 @@ describe("ScorecardScreen", () => {
     ).toHaveTextContent("%");
   });
 
+  it("says the 30-day history is sample data", () => {
+    renderIn("en", <ScorecardScreen />);
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Sample data. The 30-day history is seeded for this demo; only today's cases are live.",
+    );
+  });
+
   it("updates live when an aggregator closes a case", () => {
     renderIn("en", <ScorecardScreen />);
     const closedBefore = within(novaRow())

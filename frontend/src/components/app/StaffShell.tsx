@@ -11,6 +11,7 @@ import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
+import { AppearanceMenu } from "./AppearanceMenu";
 import { LocaleToggle } from "./LocaleToggle";
 import { RelayMark } from "./RelayMark";
 
@@ -90,7 +91,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
                 {section === "console" &&
                   pending !== undefined &&
                   pending > 0 && (
-                    <span className="tabular absolute end-1.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-none font-semibold text-white">
+                    <span className="tabular absolute end-1.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-none font-semibold text-on-accent">
                       {pending}
                     </span>
                   )}
@@ -99,6 +100,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="mt-auto flex flex-col items-center gap-3">
+          <AppearanceMenu />
           <LocaleToggle className="h-auto w-14 flex-col gap-1 px-0 py-2 text-[11px] leading-none" />
           <span
             className="grid size-8 place-items-center rounded-full bg-surface text-xs font-semibold text-fg-muted shadow-e1"

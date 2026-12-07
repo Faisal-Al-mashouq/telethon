@@ -103,7 +103,7 @@ function Step({
           done
             ? step.kind === "rejected"
               ? "bg-danger text-white"
-              : "bg-accent text-white"
+              : "bg-accent text-on-accent"
             : "border border-dashed border-line-strong bg-surface",
         )}
       >

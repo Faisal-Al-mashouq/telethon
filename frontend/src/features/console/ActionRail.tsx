@@ -217,8 +217,8 @@ export function ActionRail({
                     className={cn(
                       "ms-auto",
                       armed
-                        ? "bg-white text-accent-fg"
-                        : "bg-white/20 text-white",
+                        ? "bg-on-accent text-accent"
+                        : "bg-on-accent/20 text-on-accent",
                     )}
                   >
                     A

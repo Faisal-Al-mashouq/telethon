@@ -54,7 +54,7 @@ function Row({
 const bubble = {
   l0: "rounded-xl rounded-ss-sm border border-line bg-surface px-3.5 py-2.5 text-md text-fg shadow-e1",
   customer:
-    "rounded-xl rounded-se-sm bg-accent px-3.5 py-2.5 text-md text-white",
+    "rounded-xl rounded-se-sm bg-accent px-3.5 py-2.5 text-md text-on-accent",
 };
 
 export function MessageBubble({

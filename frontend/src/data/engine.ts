@@ -267,6 +267,8 @@ function addCase(d: DemoData, input: NewCaseInput, now: number): string {
 
 /** L1 groups a new case with open cases that share its root cause. */
 function group(d: DemoData, c: Case, now: number) {
+  // A fault on a customer's own phone is theirs alone, however many share the pattern.
+  if (c.verdict.owner === "customer") return;
   const open = Object.values(d.incidents).find(
     (i) =>
       i.scenarioId === c.scenarioId &&
@@ -610,6 +612,7 @@ export function approve(
       );
     }
   } else {
+    // Soob's own team, or the customer, whose ack already carries the steps.
     incident?.timeline.push({
       kind: "sent",
       at: now,
@@ -633,7 +636,8 @@ export function editVerdict(
   for (const { id } of group) {
     const c = d.cases[id];
     if (patch.owner) c.verdict.owner = patch.owner;
-    if (patch.owner === "soob") delete c.verdict.aggregatorId;
+    if (patch.owner && patch.owner !== "aggregator")
+      delete c.verdict.aggregatorId;
     if (patch.aggregatorId) c.verdict.aggregatorId = patch.aggregatorId;
     if (patch.description !== undefined)
       c.verdict.description = sameText(patch.description);
@@ -769,7 +773,10 @@ export function postFix(
   return d;
 }
 
-/** A Soob engineer closes a Soob-owned case (or incident) after the fix ships. */
+/**
+ * Closes a case Soob's side can vouch for: a Soob engineer after their fix ships, or the
+ * reviewer once a customer confirms their own fix worked.
+ */
 export function markFixed(
   data: DemoData,
   caseId: string,
@@ -777,7 +784,8 @@ export function markFixed(
   now: number,
 ): DemoData {
   const c = data.cases[caseId];
-  if (!c || c.stage !== "with_owner" || c.verdict.owner !== "soob") return data;
+  if (!c || c.stage !== "with_owner") return data;
+  if (c.verdict.owner !== "soob" && c.verdict.owner !== "customer") return data;
   const d = clone(data);
   closeCases(
     d,

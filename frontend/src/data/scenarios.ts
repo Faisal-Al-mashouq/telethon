@@ -1,6 +1,6 @@
 import type { Scenario, ScenarioId } from "./types";
 
-// Six seeded demo scenarios. All data is synthetic. Trace, log and metric content is written to
+// Seven seeded demo scenarios. All data is synthetic. Trace, log and metric content is written to
 // look like what L1 would pull from Logfire; IDs inside it are partly masked on purpose.
 
 const s1: Scenario = {
@@ -927,6 +927,174 @@ const s6: Scenario = {
   },
 };
 
+const s7: Scenario = {
+  id: 7,
+  title: {
+    en: "Data bundle active, but no internet",
+    ar: "باقة البيانات مفعّلة ولا يوجد إنترنت",
+  },
+  customerStatement: {
+    en: "I bought the 25 GB bundle this morning and it shows as active, but the internet doesn't work at all on my phone.",
+    ar: "اشتريت باقة 25 جيجا الصبح وتطلع مفعّلة، بس النت ما يشتغل أبدًا في جوالي.",
+  },
+  investigation: [
+    {
+      at: 0,
+      label: {
+        en: "Checked the bundle on the customer's line",
+        ar: "فحص الباقة على خط العميل",
+      },
+    },
+    {
+      at: 2.5,
+      label: {
+        en: "Bundle active at Sahab, nothing used yet",
+        ar: "الباقة مفعّلة لدى سحاب، ولم يُستهلك منها شيء",
+      },
+    },
+    {
+      at: 5,
+      label: {
+        en: "Phone is on the network; calls and SMS work",
+        ar: "الجوال متصل بالشبكة، والمكالمات والرسائل تعمل",
+      },
+    },
+    {
+      at: 8,
+      label: {
+        en: "No data request from the phone since the bundle started",
+        ar: "لم يطلب الجوال أي اتصال بيانات منذ تفعيل الباقة",
+      },
+    },
+    { at: 10, label: { en: "Verdict ready", ar: "الحكم جاهز" } },
+  ],
+  verdict: {
+    owner: "customer",
+    confidence: 0.88,
+    title: {
+      en: "Mobile data is set to the phone's other SIM",
+      ar: "بيانات الجوال مضبوطة على الشريحة الأخرى",
+    },
+    description: {
+      en: "The bundle is active on Sahab's network and the phone is registered: calls and SMS go through. But the phone hasn't asked for a single data session on this line since 08:12. The Soob app reports a dual-SIM phone with mobile data set to the other SIM. Nothing is broken at Soob or Sahab; the customer needs to switch mobile data to this line.",
+      ar: "الباقة مفعّلة على شبكة سحاب والجوال مسجّل، والمكالمات والرسائل تعمل. لكن الجوال لم يطلب أي اتصال بيانات على هذا الخط منذ 08:12. ويُظهر تطبيق صوب أن الجوال ثنائي الشريحة وبيانات الجوال مضبوطة على الشريحة الأخرى. لا يوجد خلل لدى صوب أو سحاب، وعلى العميل تحويل بيانات الجوال إلى هذا الخط.",
+    },
+  },
+  evidence: {
+    traceId: "9b31d0e4c7a25f18",
+    trace: [
+      {
+        id: "a",
+        name: "data.diagnose",
+        service: "soob-api",
+        side: "soob",
+        startMs: 0,
+        durationMs: 1420,
+        status: "ok",
+        depth: 0,
+      },
+      {
+        id: "b",
+        name: "bundle.status",
+        service: "soob-orders",
+        side: "soob",
+        startMs: 30,
+        durationMs: 80,
+        status: "ok",
+        depth: 1,
+        note: "active · 0 MB used",
+      },
+      {
+        id: "c",
+        name: "provisioning.check",
+        service: "sahab-provisioning",
+        side: "aggregator",
+        startMs: 140,
+        durationMs: 410,
+        status: "ok",
+        depth: 1,
+      },
+      {
+        id: "d",
+        name: "network.registration",
+        service: "sahab-core",
+        side: "aggregator",
+        startMs: 580,
+        durationMs: 360,
+        status: "ok",
+        depth: 1,
+      },
+      {
+        id: "e",
+        name: "pgw.session_history",
+        service: "sahab-pgw",
+        side: "aggregator",
+        startMs: 970,
+        durationMs: 430,
+        status: "ok",
+        depth: 1,
+        note: "0 data sessions since 08:12",
+      },
+    ],
+    logs: [
+      {
+        offsetMs: 105,
+        level: "info",
+        service: "soob-orders",
+        message: "bundle SAHAB-DATA-25 active since 08:12, usage 0 MB",
+      },
+      {
+        offsetMs: 545,
+        level: "info",
+        service: "sahab-provisioning",
+        message: "data service enabled, APN internet.sahab.sa, quota 25600 MB",
+      },
+      {
+        offsetMs: 935,
+        level: "info",
+        service: "sahab-core",
+        message: "registered LTE, last SMS delivered 10:41, imei ••••••••3311",
+      },
+      {
+        offsetMs: 1395,
+        level: "warn",
+        service: "sahab-pgw",
+        message: "no create-session requests from msisdn 9665••••7734 in 26h",
+      },
+      {
+        offsetMs: 1410,
+        level: "info",
+        service: "soob-api",
+        message:
+          "app telemetry: dual SIM, cellular data on SIM 2 (this line is SIM 1)",
+      },
+    ],
+    metric: {
+      label: {
+        en: "Data sessions on the customer's cell per minute",
+        ar: "اتصالات البيانات في برج العميل في الدقيقة",
+      },
+      unit: "/min",
+      points: [
+        148, 152, 146, 155, 151, 149, 157, 153, 150, 148, 154, 156, 151, 149,
+        152, 155, 150, 153, 151, 154,
+      ],
+    },
+  },
+  customerAck: {
+    en: "Good news: your bundle is active and our network is fine. Your phone is using its other SIM for internet. To fix it, open Settings, then Mobile Data, and choose this line. It should work within a minute. Reply here if it doesn't.",
+    ar: "أبشرك: باقتك مفعّلة وشبكتنا سليمة. جوالك يستخدم الشريحة الأخرى للإنترنت. للإصلاح افتح الإعدادات ثم بيانات الجوال واختر هذا الخط، ويُفترض أن يعمل خلال دقيقة. راسلنا هنا إن لم يعمل.",
+  },
+  customerUpdate: {
+    en: "Glad it's working now. Your 25 GB bundle is untouched and runs for 30 days from this morning.",
+    ar: "يسعدنا أنه يعمل الآن. باقتك 25 جيجا كاملة وصالحة 30 يومًا من صباح اليوم.",
+  },
+  fixNote: {
+    en: "The customer switched mobile data to the Sahab line; data sessions started at once.",
+    ar: "حوّل العميل بيانات الجوال إلى خط سحاب، وبدأت اتصالات البيانات فورًا.",
+  },
+};
+
 export const scenarios: Record<ScenarioId, Scenario> = {
   1: s1,
   2: s2,
@@ -934,9 +1102,10 @@ export const scenarios: Record<ScenarioId, Scenario> = {
   4: s4,
   5: s5,
   6: s6,
+  7: s7,
 };
 
-export const scenarioIds: ScenarioId[] = [1, 2, 3, 4, 5, 6];
+export const scenarioIds: ScenarioId[] = [1, 2, 3, 4, 5, 6, 7];
 
 /** Seconds until L1 finishes this scenario's investigation. */
 export function investigationSeconds(id: ScenarioId): number {

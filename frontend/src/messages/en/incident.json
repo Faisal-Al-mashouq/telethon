@@ -64,7 +64,8 @@
       "agent": "Agent",
       "system": "Automatic"
     },
-    "ownerUnknown": "the owner"
+    "ownerUnknown": "the owner",
+    "ownerCustomer": "the customer"
   },
   "owner": {
     "heading": "Fix owner",
@@ -85,6 +86,10 @@
     "soobBody": "Routed to {team} on approval. No aggregator is involved.",
     "soobWaiting": "With {team}. Customers are updated when they mark it fixed.",
     "soobFixed": "Fixed by {team}.",
+    "customerTitle": "The customer fixes it",
+    "customerBody": "Soob's systems and the partner's are healthy. On approval, customers get the steps to fix it on their side.",
+    "customerWaiting": "Customers got the steps to fix it on their side. Close it once they confirm it works.",
+    "customerFixed": "The customer confirmed the fix worked.",
     "rejectedTitle": "Not sent",
     "rejectedBody": "A reviewer rejected L1's verdict, so nothing went to an owner."
   },

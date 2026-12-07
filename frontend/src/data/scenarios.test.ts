@@ -32,6 +32,11 @@ describe.each(scenarioIds)("scenario %i", (id) => {
 
   it("highlights exactly one failing span, on the side its verdict blames", () => {
     const failing = s.evidence.trace.filter((span) => span.status === "error");
+    // A fault on the customer's own phone leaves every span on our side and the partner's healthy.
+    if (s.verdict.owner === "customer") {
+      expect(failing).toHaveLength(0);
+      return;
+    }
     expect(failing).toHaveLength(1);
     if (s.verdict.owner !== "unknown")
       expect(failing[0].side).toBe(s.verdict.owner);

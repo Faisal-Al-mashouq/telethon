@@ -60,6 +60,7 @@ describe("reviewQueue", () => {
       "CR-24811",
       "CR-24818",
       "CR-24826",
+      "CR-24827",
       "CR-24829",
     ]);
     expect(q.find((e) => e.incidentId === "INC-0409")).toMatchObject({

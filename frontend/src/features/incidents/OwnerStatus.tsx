@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Hourglass,
   Ban,
+  Smartphone,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -85,6 +86,18 @@ export function OwnerStatus({
     body = (
       <Notice icon={<Wrench />} title={t("owner.soobTitle")}>
         {t(key, { team: name })}
+      </Notice>
+    );
+  } else if (verdict.owner === "customer") {
+    const key =
+      stage === "fixed"
+        ? "owner.customerFixed"
+        : stage === "with_owner"
+          ? "owner.customerWaiting"
+          : "owner.customerBody";
+    body = (
+      <Notice icon={<Smartphone />} title={t("owner.customerTitle")}>
+        {t(key)}
       </Notice>
     );
   } else {

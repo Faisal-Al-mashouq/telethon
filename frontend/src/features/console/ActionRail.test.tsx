@@ -212,6 +212,39 @@ describe("ActionRail", () => {
     expect(c.actions.at(-1)).toMatchObject({ kind: "fix_posted", by: "layla" });
   });
 
+  it("says a customer-side fix goes to the customer, not a partner", () => {
+    renderIn("en", <Live id="CR-24827" />);
+    expect(
+      screen.getByText(
+        /Sends 1 customer the steps to fix it on their side\. Nothing goes to a partner\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("closes a customer-side case once the customer confirms the fix worked", async () => {
+    renderIn("en", <Live id="CR-24827" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(screen.getByText("Customer")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Customer confirmed it works" }),
+    );
+    const c = useDemo.getState().data.cases["CR-24827"];
+    expect(c.stage).toBe("fixed");
+    expect(c.actions.at(-1)).toMatchObject({ kind: "fix_posted", by: "layla" });
+  });
+
+  it("lets the reviewer put the fault on the customer's side", async () => {
+    renderIn("en", <Live id="CR-24814" />);
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Customer" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    const { verdict } = useDemo.getState().data.cases["CR-24814"];
+    expect(verdict.owner).toBe("customer");
+    expect(verdict.aggregatorId).toBeUndefined();
+  });
+
   it("shows whose approval covered a case that joined after it", () => {
     const { data } = useDemo.getState();
     const c = data.cases["CR-24811"];

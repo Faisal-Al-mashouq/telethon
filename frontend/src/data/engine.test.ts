@@ -43,7 +43,7 @@ describe("createInitialData", () => {
   it("seeds a review queue sorted by SLA risk with one grouped incident", () => {
     const d = createInitialData(T0);
     const queue = reviewQueue(d, T0);
-    expect(queue.map((e) => e.scenarioId)).toEqual([6, 1, 4, 2, 3]);
+    expect(queue.map((e) => e.scenarioId)).toEqual([6, 1, 4, 2, 7, 3]);
     const incident = queue.find((e) => e.kind === "incident");
     expect(incident?.customerCount).toBe(3);
     expect(incident?.incidentId).toBe("INC-0409");
@@ -453,6 +453,63 @@ describe("aggregator bridge", () => {
     expect(
       d.notifications.filter((n) => n.caseId === "CR-24811").map((n) => n.kind),
     ).toEqual(["ack", "fixed"]);
+  });
+});
+
+describe("customer-side faults", () => {
+  const CUSTOMER_CASE = "CR-24827";
+
+  it("seeds a case L1 traced to the customer's own phone", () => {
+    const c = createInitialData(T0).cases[CUSTOMER_CASE];
+    expect(c.scenarioId).toBe(7);
+    expect(c.verdict.owner).toBe("customer");
+    expect(c.verdict.aggregatorId).toBeUndefined();
+  });
+
+  it("sends the customer the steps to fix it, and nothing to a partner", () => {
+    const start = createInitialData(T0);
+    const d = approve(start, CUSTOMER_CASE, "layla", T0);
+    expect(d.cases[CUSTOMER_CASE].stage).toBe("with_owner");
+    expect(d.cases[CUSTOMER_CASE].actions.at(-1)).toMatchObject({
+      kind: "approved",
+      by: "layla",
+    });
+    expect(Object.keys(d.aggregatorCases)).toEqual(
+      Object.keys(start.aggregatorCases),
+    );
+    const ack = d.notifications.find(
+      (n) => n.caseId === CUSTOMER_CASE && n.kind === "ack",
+    )!;
+    expect(ack.body).toMatch(/Mobile Data|بيانات الجوال/);
+  });
+
+  it("closes once the reviewer confirms the customer's fix worked", () => {
+    let d = approve(createInitialData(T0), CUSTOMER_CASE, "layla", T0);
+    d = markFixed(d, CUSTOMER_CASE, "layla", T0 + MIN);
+    expect(d.cases[CUSTOMER_CASE].stage).toBe("fixed");
+    expect(
+      d.notifications
+        .filter((n) => n.caseId === CUSTOMER_CASE)
+        .map((n) => n.kind),
+    ).toEqual(["ack", "fixed"]);
+  });
+
+  it("lets a human route a case to the customer, dropping the partner", () => {
+    let d = createInitialData(T0);
+    d = editVerdict(d, "CR-24814", { owner: "customer" }, "layla", T0);
+    expect(d.cases["CR-24814"].verdict.owner).toBe("customer");
+    expect(d.cases["CR-24814"].verdict.aggregatorId).toBeUndefined();
+    d = approve(d, "CR-24814", "layla", T0);
+    expect(d.cases["CR-24814"].stage).toBe("with_owner");
+    expect(d.cases["CR-24814"].aggregatorCaseId).toBeUndefined();
+  });
+
+  it("doesn't group customer-side faults into an incident", () => {
+    let d = createInitialData(T0);
+    d = spawnCustomers(d, 3, 7, T0);
+    expect(
+      Object.values(d.cases).filter((c) => c.scenarioId === 7 && c.incidentId),
+    ).toEqual([]);
   });
 });
 

@@ -11,7 +11,7 @@ function routedAsFound(c: Routed) {
   const found = scenarios[c.scenarioId].verdict;
   return (
     c.verdict.owner === found.owner &&
-    (c.verdict.owner === "soob" ||
+    (c.verdict.owner !== "aggregator" ||
       c.verdict.aggregatorId === found.aggregatorId)
   );
 }
@@ -22,6 +22,11 @@ export function customerAck(c: Routed): Localized {
   const aggregator = c.verdict.aggregatorId
     ? aggregators[c.verdict.aggregatorId]
     : undefined;
+  if (c.verdict.owner === "customer")
+    return {
+      en: "We checked our systems and our partner's, and both are working. The problem is a setting on your side. One of our team will message you shortly with the steps to fix it.",
+      ar: "فحصنا أنظمتنا وأنظمة شريكنا وكلها تعمل، والمشكلة في إعداد من جهتك. سيراسلك أحد أعضاء فريقنا قريبًا بخطوات الإصلاح.",
+    };
   if (c.verdict.owner === "aggregator" && aggregator)
     return {
       en: `We found the problem: it's on ${aggregator.name.en}'s side. We've sent them the details and we're tracking their fix. We'll message you as soon as it's done.`,

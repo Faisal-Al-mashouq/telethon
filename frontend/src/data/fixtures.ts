@@ -130,6 +130,7 @@ export const scenarioAggregator: Record<ScenarioId, string> = {
   4: "rawabi",
   5: "nova",
   6: "sahab",
+  7: "sahab",
 };
 
 /** What each scenario's order looks like to a customer: plain words, never an ID. */
@@ -184,6 +185,14 @@ export const scenarioProduct: Record<
     product: { en: "Sahab Port-in", ar: "سحاب نقل رقم" },
     plainLabel: { en: "Moving your number to Sahab", ar: "نقل رقمك إلى سحاب" },
     plainDetail: { en: "Requested on Thursday", ar: "طُلب يوم الخميس" },
+  },
+  7: {
+    product: { en: "Sahab Data 25 GB", ar: "سحاب بيانات 25 جيجا" },
+    plainLabel: { en: "25 GB data bundle", ar: "باقة بيانات 25 جيجا" },
+    plainDetail: {
+      en: "Bought this morning · SAR 95",
+      ar: "اشتريتها صباح اليوم · 95 ريال",
+    },
   },
 };
 
@@ -269,6 +278,13 @@ export const baselineCustomers: Customer[] = [
     phone: "+966561184403",
     language: "ar",
     city: cities[4],
+  },
+  {
+    id: "c11",
+    name: { en: "Fahad Al-Zahrani", ar: "فهد الزهراني" },
+    phone: "+966507734520",
+    language: "ar",
+    city: cities[7],
   },
 ];
 
@@ -382,6 +398,14 @@ export const seedCases: SeedCase[] = [
     customerId: "c06",
     channel: "voice",
     openedMinutesAgo: 64,
+    stage: "review",
+  },
+  {
+    id: "CR-24827",
+    scenarioId: 7,
+    customerId: "c11",
+    channel: "chat",
+    openedMinutesAgo: 41,
     stage: "review",
   },
   {

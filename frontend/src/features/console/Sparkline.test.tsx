@@ -17,4 +17,11 @@ describe("Sparkline", () => {
     expect(peak).not.toHaveAttribute("dir", "ltr");
     expect(peak.textContent).toContain("\u20667/h\u2069");
   });
+
+  it("shows a steady metric as healthy, with no spike", () => {
+    renderIn("en", <Sparkline series={scenarios[7].evidence.metric} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(/steady/i);
+    expect(screen.queryByText(/Spike began/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Peak/)).not.toBeInTheDocument();
+  });
 });

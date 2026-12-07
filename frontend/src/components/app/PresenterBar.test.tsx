@@ -18,11 +18,11 @@ beforeEach(() => {
 });
 
 describe("PresenterBar", () => {
-  it("offers six scenario triggers that each open a new case", async () => {
+  it("offers seven scenario triggers that each open a new case", async () => {
     renderIn("en", <PresenterBar />);
     const before = Object.keys(useDemo.getState().data.cases).length;
     const triggers = screen.getAllByRole("button", { name: /^New case:/ });
-    expect(triggers).toHaveLength(6);
+    expect(triggers).toHaveLength(7);
     await userEvent.click(triggers[3]);
     expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(before + 1);
   });

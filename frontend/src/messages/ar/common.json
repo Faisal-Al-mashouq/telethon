@@ -31,7 +31,8 @@
   "owner": {
     "soob": "صوب",
     "aggregator": "المجمِّع",
-    "unknown": "غير معروف"
+    "unknown": "غير معروف",
+    "customer": "العميل"
   },
   "stage": {
     "investigating": "L1 يحقق",

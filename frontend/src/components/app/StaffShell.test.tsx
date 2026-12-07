@@ -20,7 +20,7 @@ describe("StaffShell", () => {
     renderIn("en", <StaffShell>body</StaffShell>);
     const review = screen.getByRole("link", { name: /Review/ });
     expect(review).toHaveAttribute("aria-current", "page");
-    expect(review).toHaveTextContent("5");
+    expect(review).toHaveTextContent("6");
     expect(screen.getByRole("main")).toHaveTextContent("body");
   });
 

@@ -87,7 +87,7 @@ export function agentActivity(
     .sort((a, b) => b.at - a.at);
 }
 
-const KEY_ALPHABET =
+const DEMO_CHARSET =
   "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /** A made-up key for the demo, derived from the aggregator id so no key-like literal lives in source. */
@@ -97,7 +97,7 @@ export function demoApiKey(aggregatorId: string): string {
   for (let i = 0; i < 28; i++) {
     const c = aggregatorId.charCodeAt(i % aggregatorId.length) + i;
     h = Math.imul(h ^ c, 16777619) >>> 0;
-    out += KEY_ALPHABET[h % KEY_ALPHABET.length];
+    out += DEMO_CHARSET[h % DEMO_CHARSET.length];
   }
   return `crk_demo_${out}`;
 }

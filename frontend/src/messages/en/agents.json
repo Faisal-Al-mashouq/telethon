@@ -1,3 +1,153 @@
 {
-  "title": "Agents"
+  "title": "Agents",
+  "subtitle": "What L0 and L1 know, the tools they use and the limits they work within.",
+  "demo": "Demo configuration",
+  "picker": {
+    "label": "Agents",
+    "online": "Online",
+    "tagline": {
+      "l0": "Chat and calls",
+      "l1": "Finds who owns the fault"
+    },
+    "l2": "L2 reviewer",
+    "l2Role": "Approves every verdict",
+    "human": "Person",
+    "note": "Nothing reaches a customer or an aggregator until a person approves it."
+  },
+  "overview": {
+    "model": "Model",
+    "period": "Last 30 days",
+    "conversations": "Conversations",
+    "containment": "Solved without a person",
+    "handoffs": "Cases opened for L1",
+    "verdicts": "Verdicts",
+    "accuracy": "Approved as written",
+    "confidence": "Average confidence"
+  },
+  "tabs": {
+    "label": "Agent details",
+    "knowledge": "Knowledge",
+    "tools": "Tools",
+    "settings": "Settings"
+  },
+  "knowledge": {
+    "caption": "What the agent reads before it answers.",
+    "source": "Source",
+    "type": "Type",
+    "size": "Size",
+    "synced": "Last synced",
+    "state": "Status",
+    "items": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
+    "kind": {
+      "catalogue": "Catalogue",
+      "faq": "FAQ",
+      "policy": "Policy",
+      "playbook": "Playbook",
+      "runbook": "Runbooks",
+      "errorCodes": "Error codes",
+      "systemMap": "System map",
+      "feedback": "Reviewer feedback"
+    },
+    "status": {
+      "synced": "Synced",
+      "syncing": "Syncing",
+      "stale": "Out of date"
+    },
+    "learns": "L1 learns from every edit and rejection a reviewer makes."
+  },
+  "tools": {
+    "caption": "What the agent may call. Turning a tool off takes effect on its next case.",
+    "access": {
+      "read": "Read",
+      "write": "Write"
+    },
+    "allow": "Allow {tool}",
+    "locked": "Always on",
+    "lockedReason": "Customers can always reach a person.",
+    "partner": "Aggregators' own agents connect on their side, over MCP."
+  },
+  "settings": {
+    "caption": "Limits the agent works within.",
+    "reset": "Reset to defaults",
+    "locked": "Locked on",
+    "saved": "Saved on this device for the demo.",
+    "value": {
+      "turns": {
+        "one": "{count} turn",
+        "other": "{count} turns"
+      },
+      "cases": {
+        "one": "{count} case",
+        "other": "{count} cases"
+      },
+      "seconds": "{count} s"
+    },
+    "languages": {
+      "label": "Languages",
+      "hint": "Customers can talk to L0 in these."
+    },
+    "languageName": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "handoffConfidence": {
+      "label": "Hand off below",
+      "hint": "Below this confidence in its own answer, L0 passes the customer to a person."
+    },
+    "maxTurns": {
+      "label": "Turns before a person",
+      "hint": "If L0 hasn't solved it by then, a person takes over."
+    },
+    "voice": {
+      "label": "Voice calls",
+      "hint": "Answer calls as well as chat."
+    },
+    "hideOrderIds": {
+      "label": "Never show order IDs",
+      "hint": "Customers see a plain description of their order, never its ID."
+    },
+    "ownerConfidence": {
+      "label": "Name an owner from",
+      "hint": "Below this confidence the verdict says Unknown and a reviewer decides."
+    },
+    "owners": {
+      "label": "Owners L1 may name",
+      "hint": "Unknown is always allowed: it's the answer when L1 isn't sure."
+    },
+    "owner": {
+      "soob": "Soob",
+      "aggregator": "Aggregator",
+      "customer": "Customer",
+      "unknown": "Unknown"
+    },
+    "groupAfter": {
+      "label": "Suggest an incident after",
+      "hint": "Similar open cases before L1 proposes grouping them."
+    },
+    "timeBudget": {
+      "label": "Time per investigation",
+      "hint": "After this, L1 hands over what it found so far."
+    },
+    "humanApproval": {
+      "label": "A person approves every verdict",
+      "hint": "L1 proposes; a reviewer decides. This can't be turned off."
+    }
+  },
+  "history": {
+    "heading": "Change history",
+    "empty": "No changes yet.",
+    "set": "{setting}: {value}",
+    "toolOn": "Turned on {tool}",
+    "toolOff": "Turned off {tool}",
+    "reset": "Reset to defaults",
+    "on": "On",
+    "off": "Off"
+  },
+  "empty": {
+    "title": "No agents connected",
+    "body": "Once L0 and L1 are connected, their knowledge, tools and settings show here."
+  }
 }

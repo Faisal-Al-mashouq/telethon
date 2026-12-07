@@ -7,15 +7,28 @@ import pytest
 from fastapi import FastAPI, Request
 
 from app.domain.commands import (
+    MAX_CASES,
     ApproveCommand,
+    EditCommand,
     ResetCommand,
     RevealCommand,
     SetAgentAutoCommand,
+    SpawnCommand,
     TriggerCommand,
+    VerdictPatch,
 )
 from app.domain.content import investigation_ms
 from app.domain.types import DemoData
-from app.store import DemoStore, UnknownReference, Versioned, get_store, run_ticker
+from app.store import (
+    CommandConflict,
+    DemoFull,
+    DemoStore,
+    InvalidCommand,
+    UnknownReference,
+    Versioned,
+    get_store,
+    run_ticker,
+)
 
 T0 = 1_760_000_000_000
 
@@ -60,6 +73,40 @@ def test_run_refuses_an_unknown_id_and_changes_nothing() -> None:
         store.run(ApproveCommand(case_id="CR-missing"))
 
     assert store.snapshot() is before
+
+
+def test_a_decision_the_case_has_moved_past_is_a_conflict() -> None:
+    store = DemoStore(now=FakeClock())
+    first = store.execute(ApproveCommand(case_id="CR-24814"))
+
+    with pytest.raises(CommandConflict, match="already with its owner"):
+        store.execute(ApproveCommand(case_id="CR-24814"))
+
+    assert store.current() == first
+
+
+def test_an_edit_that_leaves_an_aggregator_case_unrouted_is_invalid() -> None:
+    store = DemoStore(now=FakeClock())
+    before = store.snapshot()
+
+    with pytest.raises(InvalidCommand, match="CR-24811 has no aggregator"):
+        store.execute(EditCommand(case_id="CR-24811", patch=VerdictPatch(owner="aggregator")))
+
+    assert store.snapshot() is before
+
+
+def test_the_demo_refuses_cases_past_its_ceiling_until_a_reset() -> None:
+    store = DemoStore(now=FakeClock())
+    while len(store.snapshot().cases) + 50 <= MAX_CASES:
+        store.execute(SpawnCommand(count=50, scenario_id=1))
+    full = store.current()
+
+    with pytest.raises(DemoFull, match=f"at most {MAX_CASES} cases"):
+        store.execute(SpawnCommand(count=50, scenario_id=1))
+
+    assert store.current() == full
+    store.execute(ResetCommand())
+    assert len(store.snapshot().cases) < MAX_CASES
 
 
 def test_tick_reports_whether_anything_changed() -> None:

@@ -207,6 +207,17 @@ def test_record_mcp_call_logs_an_incoming_call() -> None:
     assert entry.id == f"mcp{after.counters.seq}"
 
 
+def test_record_mcp_call_keeps_only_the_newest_entries() -> None:
+    d = with_rawabi_case()
+    summary = Localized(en="Listed open cases", ar="عرض الحالات المفتوحة")
+
+    for i in range(250):
+        d = engine.record_mcp_call(d, "list_open_cases", None, summary, T0 + i)
+
+    assert len(d.mcp_log) == 200
+    assert [e.at for e in d.mcp_log] == [T0 + i for i in range(50, 250)]
+
+
 def test_customer_status_follows_the_case_in_four_plain_steps() -> None:
     d = engine.trigger_scenario(engine.create_initial_data(T0), 5, T0)
     case = next(reversed(d.cases.values()))
@@ -222,3 +233,41 @@ def test_customer_status_follows_the_case_in_four_plain_steps() -> None:
     assert ac_id is not None
     d = engine.post_fix(d, ac_id, by="nova-ops", note="done", now=done + MIN)
     assert engine.customer_status(d.cases[case.id], done + MIN) == "fixed"
+
+
+# ---------------------------------------------------------------- no-ops keep the same object
+
+
+def escalated() -> DemoData:
+    return engine.escalate_from_chat(
+        engine.create_initial_data(T0),
+        order_id="ORD-77812",
+        text="My eSIM won't activate",
+        locale="en",
+        channel="chat",
+        now=T0,
+    )
+
+
+def test_setting_the_chat_step_it_is_already_on_changes_nothing() -> None:
+    d = engine.create_initial_data(T0)
+
+    assert engine.chat_set_step(d, d.chat.step) is d
+    assert engine.chat_set_step(d, "phone") is not d
+
+
+def test_resetting_a_chat_that_has_not_started_changes_nothing() -> None:
+    d = engine.create_initial_data(T0)
+
+    assert engine.chat_reset(d) is d
+    assert engine.chat_reset(escalated()) is not d
+
+
+def test_escalating_a_chat_that_is_already_escalated_changes_nothing() -> None:
+    d = escalated()
+
+    again = engine.escalate_from_chat(
+        d, order_id="ORD-77812", text="Again", locale="ar", channel="voice", now=T0 + 1
+    )
+
+    assert again is d

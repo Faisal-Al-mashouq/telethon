@@ -173,6 +173,25 @@ def test_production_allows_a_loopback_http_origin(origin: str) -> None:
     assert load_settings({**PROD, "FRONTEND_ORIGIN": origin}).frontend_origin == origin
 
 
+@pytest.mark.parametrize(
+    ("unset", "message"),
+    [
+        ("FRONTEND_ORIGIN", "FRONTEND_ORIGIN must be set in production"),
+        ("AGGREGATOR_TOKENS", "AGGREGATOR_TOKENS must name at least one aggregator in production"),
+    ],
+)
+def test_production_needs_an_origin_and_a_token_set_explicitly(unset: str, message: str) -> None:
+    with pytest.raises(SettingsError, match=message):
+        load_settings({**PROD, unset: ""})
+    with pytest.raises(SettingsError, match=message):
+        load_settings({k: v for k, v in PROD.items() if k != unset})
+
+
+def test_production_needs_a_token_however_settings_are_built() -> None:
+    with pytest.raises(SettingsError, match="AGGREGATOR_TOKENS must name at least one"):
+        Settings(environment="production", frontend_origin="https://caserelay.example.com")
+
+
 def test_production_rules_hold_however_settings_are_built() -> None:
     with pytest.raises(SettingsError, match="placeholder"):
         Settings(environment="production", aggregator_tokens={"change-me-nova": "nova"})

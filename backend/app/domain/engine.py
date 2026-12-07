@@ -498,10 +498,10 @@ def spawn_customers(data: DemoData, count: int, scenario_id: ScenarioId, now: in
 def escalate_from_chat(
     data: DemoData, *, order_id: str, text: str, locale: Locale, channel: Channel, now: int
 ) -> DemoData:
+    # engine.ts returns an equal copy here; returning `data` keeps the revision (PLAN.md §6).
+    if data.chat.case_id:
+        return data
     d = _clone(data)
-    # Quirk kept from engine.ts: an already escalated chat still returns a copy, not `data`.
-    if d.chat.case_id:
-        return d
     scenario_id = CHAT_ORDER_SCENARIO.get(order_id, 5)
     chat_customer_id = content().chat_customer.id
     customer = d.customers[chat_customer_id].model_copy(update={"language": locale})
@@ -534,14 +534,19 @@ def chat_append(data: DemoData, messages: Sequence[ChatMessageInput], now: int) 
 
 
 def chat_set_step(data: DemoData, step: ChatStep) -> DemoData:
+    if data.chat.step == step:
+        return data
     d = _clone(data)
     d.chat.step = step
     return d
 
 
 def chat_reset(data: DemoData) -> DemoData:
+    fresh = initial_chat()
+    if data.chat == fresh:
+        return data
     d = _clone(data)
-    d.chat = initial_chat()
+    d.chat = fresh
     return d
 
 
@@ -602,6 +607,10 @@ def _reminder_message(d: DemoData, ac: AggregatorCase, at: int) -> ThreadMessage
     )
 
 
+# How many MCP log entries `record_mcp_call` keeps. The console shows the most recent few.
+MCP_LOG_LIMIT = 200
+
+
 def _log_mcp(
     d: DemoData,
     tool: McpTool,
@@ -629,7 +638,12 @@ def record_mcp_call(
     summary: Localized,
     now: int,
 ) -> DemoData:
-    """Logs a call an aggregator's own agent made on CaseRelay's MCP tools."""
+    """Logs a call an aggregator's own agent made on CaseRelay's MCP tools, keeping the newest
+    MCP_LOG_LIMIT entries.
+
+    Only the HTTP API calls this, so it is the one place the log can grow without a person
+    acting. engine.ts has no cap, and `_log_mcp` doesn't cap either, so the story stays exact:
+    the engine's own entries are bounded by MAX_CASES (PLAN.md §10)."""
     d = _clone(data)
     d.mcp_log.append(
         McpActivity(
@@ -641,6 +655,7 @@ def record_mcp_call(
             summary=summary.model_copy(),
         )
     )
+    d.mcp_log = d.mcp_log[-MCP_LOG_LIMIT:]
     return d
 
 

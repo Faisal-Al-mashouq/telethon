@@ -320,7 +320,17 @@ def test_a_fixed_case_cannot_be_fixed_again(
 
 
 @pytest.mark.parametrize(
-    "body", [{}, {"note": ""}, {"note": "   "}, {"note": {"en": "x"}}, {"note": 3}]
+    "body",
+    [
+        {},
+        {"note": ""},
+        {"note": "   "},
+        {"note": {"en": "x"}},
+        {"note": 3},
+        {"note": "x" * 2001},
+        {"note": {"en": "x", "ar": " "}},
+        {"note": {"en": "x", "ar": "x" * 2001}},
+    ],
 )
 def test_a_fix_needs_a_note(client: TestClient, rawabi_case: str, body: dict[str, Any]) -> None:
     response = client.post(
@@ -381,6 +391,86 @@ def test_an_agent_fix_is_logged_once(client: TestClient, store: DemoStore, nova_
     assert response.json()["thread"][-1]["author"] == "nova-agent"
     log = store.snapshot().mcp_log[logged_before:]
     assert [(a.tool, a.aggregator_case_id) for a in log] == [("post_fix", nova_case)]
+
+
+def test_a_fix_by_an_aggregator_with_no_ops_person_still_succeeds(
+    client: TestClient, rawabi_case: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    people = {k: v for k, v in content().people.items() if k != "rawabi-ops"}
+    monkeypatch.setattr(content(), "people", people)
+
+    response = client.post(
+        f"/api/aggregator/cases/{rawabi_case}/fix", headers=bearer(RAWABI), json={"note": "Done."}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["thread"][-1]["author"] == "rawabi-ops"
+
+
+READS = [
+    "/api/aggregator/cases",
+    "/api/aggregator/cases/AC-1034",
+    "/api/aggregator/cases/AC-1034/evidence",
+]
+
+
+@pytest.mark.parametrize("url", READS)
+def test_the_same_read_within_30s_is_logged_once(
+    client: TestClient, store: DemoStore, clock: Any, url: str
+) -> None:
+    first = client.get(url, headers=bearer(RAWABI))
+    after_first = store.snapshot()
+    clock.advance(29_999)
+
+    again = client.get(url, headers=bearer(RAWABI))
+
+    assert again.status_code == 200
+    assert again.json() == first.json()
+    assert store.snapshot() is after_first
+
+
+@pytest.mark.parametrize("url", READS)
+def test_the_same_read_is_logged_again_after_30s(
+    client: TestClient, store: DemoStore, clock: Any, url: str
+) -> None:
+    client.get(url, headers=bearer(RAWABI))
+    logged = len(store.snapshot().mcp_log)
+    clock.advance(30_000)
+
+    client.get(url, headers=bearer(RAWABI))
+
+    assert len(store.snapshot().mcp_log) == logged + 1
+
+
+def test_a_different_read_is_logged_straight_away(client: TestClient, store: DemoStore) -> None:
+    auth = bearer(RAWABI)
+    logged = len(store.snapshot().mcp_log)
+
+    client.get("/api/aggregator/cases/AC-1034", headers=auth)
+    client.get("/api/aggregator/cases/AC-1034/evidence", headers=auth)
+    client.get("/api/aggregator/cases", headers=auth)
+    client.get("/api/aggregator/cases", headers=bearer(NOVA))
+    send_rawabi_case(client)
+    client.get("/api/aggregator/cases", headers=auth)  # one more new case: a different answer
+
+    tools = [(a.tool, a.aggregator_case_id) for a in store.snapshot().mcp_log[logged:]]
+    assert tools == [
+        ("get_case", "AC-1034"),
+        ("get_evidence", "AC-1034"),
+        ("list_open_cases", "AC-1034"),
+        ("list_open_cases", "AC-1031"),
+        ("list_open_cases", RAWABI_CASE),
+    ]
+
+
+def test_a_read_after_a_reset_is_logged_again(client: TestClient, store: DemoStore) -> None:
+    client.get("/api/aggregator/cases/AC-1034", headers=bearer(RAWABI))
+    client.post("/api/commands", json={"type": "reset"})
+    logged = len(store.snapshot().mcp_log)
+
+    client.get("/api/aggregator/cases/AC-1034", headers=bearer(RAWABI))
+
+    assert len(store.snapshot().mcp_log) == logged + 1
 
 
 def test_a_call_is_broadcast_to_the_streams(client: TestClient, store: DemoStore) -> None:

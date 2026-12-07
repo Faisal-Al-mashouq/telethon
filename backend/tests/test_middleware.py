@@ -2,13 +2,15 @@ import logging
 from collections.abc import AsyncGenerator, AsyncIterable
 from contextlib import asynccontextmanager
 
+import anyio
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
+from starlette.types import Message, Receive, Scope, Send
 
 from app.logs import fields_of
-from app.middleware import SECURITY_HEADERS, CatchAll, RequestLog, SecurityHeaders
+from app.middleware import SECURITY_HEADERS, BodyLimit, CatchAll, RequestLog, SecurityHeaders
 
 
 def build() -> FastAPI:
@@ -124,3 +126,76 @@ def test_the_lifespan_passes_straight_through() -> None:
         pass
 
     assert seen == ["started"]
+
+
+# ---------------------------------------------------------------- BodyLimit
+
+
+def limited(max_bytes: int = 10) -> TestClient:
+    app = FastAPI()
+
+    @app.post("/api/echo")
+    def echo(text: str = Body(embed=True)) -> dict[str, str]:
+        return {"text": text}
+
+    app.add_middleware(BodyLimit, max_bytes=max_bytes)
+    return TestClient(app)
+
+
+def test_a_body_within_the_limit_reaches_the_route() -> None:
+    response = limited(max_bytes=100).post("/api/echo", json={"text": "hi"})
+
+    assert response.status_code == 200
+    assert response.json() == {"text": "hi"}
+
+
+@pytest.mark.parametrize("chunked", [False, True], ids=["content-length", "chunked"])
+def test_a_body_over_the_limit_is_a_json_413(chunked: bool) -> None:
+    body = b'{"text": "' + b"x" * 2048 + b'"}'
+
+    response = limited(max_bytes=1024).post(
+        "/api/echo",
+        content=iter([body]) if chunked else body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body over the 1 KiB limit"}
+
+
+def test_a_declared_length_over_the_limit_never_reaches_the_route() -> None:
+    reached: list[bool] = []
+    app = FastAPI()
+
+    @app.post("/api/anything")
+    def anything() -> None:
+        reached.append(True)
+
+    app.add_middleware(BodyLimit, max_bytes=4)
+
+    response = TestClient(app).post("/api/anything", content=b"12345")
+
+    assert response.status_code == 413
+    assert reached == []
+
+
+def test_a_body_over_the_limit_after_the_response_started_reads_as_a_disconnect() -> None:
+    """A stream starts without reading the body, then listens for the client leaving. Past the
+    limit it hears a disconnect: a 413 can't be sent now, and raising would look like a crash."""
+    received: list[Message] = []
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        received.append(await receive())
+        await send({"type": "http.response.body", "body": b""})
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": b"12345", "more_body": True}
+
+    async def send(message: Message) -> None:
+        pass
+
+    scope: Scope = {"type": "http", "method": "GET", "path": "/api/stream", "headers": []}
+    anyio.run(BodyLimit(app, max_bytes=4), scope, receive, send)
+
+    assert received == [{"type": "http.disconnect"}]

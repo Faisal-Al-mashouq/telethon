@@ -88,3 +88,10 @@ def test_make_order_uses_the_scenarios_aggregator_and_product() -> None:
         },
         "purchasedMinutesAgo": 600,
     }
+
+
+def test_every_aggregator_has_an_ops_person() -> None:
+    """A fix posted by hand is recorded as `<id>-ops`, and postFix only accepts those ids."""
+    people = content().people
+    for aggregator_id in content().aggregators:
+        assert f"{aggregator_id}-ops" in people, aggregator_id

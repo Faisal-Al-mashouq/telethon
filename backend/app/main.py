@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
 
 from app.logs import configure_logging
-from app.middleware import CatchAll, RequestLog, SecurityHeaders, internal_error
+from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
 from app.persistence import StateFile, StateWriter
 from app.routes import aggregator, customer, demo
 from app.settings import Settings, get_settings
@@ -28,7 +28,7 @@ MAX_BODY_BYTES = 64 * 1024
 
 class CaseRelayAPI(FastAPI):
     """FastAPI with security headers and error logging around the whole stack, so they also cover
-    the responses FastAPI sends before user middleware runs (a 413 for a body over the limit)."""
+    the responses FastAPI sends before user middleware runs."""
 
     def build_middleware_stack(self) -> ASGIApp:
         return RequestLog(SecurityHeaders(super().build_middleware_stack()))
@@ -82,7 +82,6 @@ def create_app(settings: Settings | None = None, store: DemoStore | None = None)
     app = CaseRelayAPI(
         title="CaseRelay",
         lifespan=lifespan,
-        max_body_size=MAX_BODY_BYTES,
         exception_handlers={Exception: internal_error},
         docs_url=None if hide_docs else "/docs",
         redoc_url=None if hide_docs else "/redoc",
@@ -90,7 +89,9 @@ def create_app(settings: Settings | None = None, store: DemoStore | None = None)
     )
     app.state.settings = settings
     app.state.store = store
-    app.add_middleware(CatchAll)  # added first so CORS wraps it, and a 500 can still be read
+    # Added before CORS, so CORS wraps them and the front end can still read a 413 or a 500.
+    app.add_middleware(CatchAll)
+    app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],

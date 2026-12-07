@@ -22,7 +22,14 @@ import anyio
 from fastapi import Depends, Request
 
 from app.domain import engine
-from app.domain.commands import Command, run_command, unknown_reference
+from app.domain.commands import (
+    Command,
+    invalid_in,
+    over_capacity,
+    run_command,
+    unknown_reference,
+    why_unchanged,
+)
 from app.domain.types import DemoData
 
 logger = logging.getLogger(__name__)
@@ -43,6 +50,18 @@ class Versioned(NamedTuple):
 
 class UnknownReference(LookupError):
     """A command names a case, aggregator case or order the demo doesn't have."""
+
+
+class InvalidCommand(ValueError):
+    """A command is well formed but can't apply to the state as it is."""
+
+
+class CommandConflict(Exception):
+    """A decision the state has moved past, or one that would take the demo past its limits."""
+
+
+class DemoFull(CommandConflict):
+    """A command would take the demo past MAX_CASES: only a reset makes room."""
 
 
 class Subscription:
@@ -131,10 +150,16 @@ class DemoStore:
         state it leaves, with its revision (unchanged when the command changed nothing)."""
 
         def step(d: DemoData, now: int) -> tuple[DemoData, None]:
-            missing = unknown_reference(d, cmd)
-            if missing:
+            if missing := unknown_reference(d, cmd):
                 raise UnknownReference(missing)
-            return run_command(d, cmd, now), None
+            if invalid := invalid_in(d, cmd):
+                raise InvalidCommand(invalid)
+            after = run_command(d, cmd, now)
+            if after is d and (unchanged := why_unchanged(d, cmd, now)):
+                raise CommandConflict(unchanged)
+            if full := over_capacity(d, after):
+                raise DemoFull(full)
+            return after, None
 
         return self._update(step)[1]
 

@@ -115,7 +115,7 @@ This is the main correctness check: the Python engine is right exactly when it r
 |---|---|---|
 | GET | `/api/health` | Liveness. |
 | GET | `/api/state` | The full `DemoData` snapshot, with its revision in `X-State-Revision`. |
-| POST | `/api/commands` | Body: one `Command` (discriminated on `type`). Applies it and returns the new snapshot, with its revision in `X-State-Revision`. 404 for an unknown case, 422 for invalid input. |
+| POST | `/api/commands` | Body: one `Command` (discriminated on `type`). Applies it and returns the new snapshot, with its revision in `X-State-Revision`. Refusals below. |
 | GET | `/api/stream` | SSE. Sends a `snapshot` event on connect and after every change, each with its revision as `id`, plus a keep-alive comment. The first event carries `retry: 2000`. The stream ends after `STREAM_MAX_SECONDS` and the browser reconnects. |
 | GET | `/api/aggregator/cases` | MCP `list_open_cases`, using the bearer token's aggregator. |
 | GET | `/api/aggregator/cases/{id}` | `get_case`, with masked customer data. |
@@ -125,6 +125,29 @@ This is the main correctness check: the Python engine is right exactly when it r
 | GET | `/api/customer/tracker` | The chat customer's status and updates, with no order IDs. |
 
 Every MCP call is written to `mcpLog`, the same as the simulated agent, so the MCP page shows real calls.
+Two exceptions keep a polling agent from growing the state: a read (`list_open_cases`, `get_case`,
+`get_evidence`) that repeats one already in the log from the last 30 seconds (same tool, case and
+summary) is answered but not logged again, and changes nothing, so no snapshot is broadcast. And
+the API's own calls keep only the newest 200 log entries. `engine.ts` has no cap; the engine's own
+entries (`notify_new_case`, an agent's fix) stay uncapped so the story replays exactly, and are
+bounded by the case ceiling.
+
+**Command refusals.** Every refusal is `{"detail": "..."}` and changes nothing, revision included.
+
+| Status | When |
+|---|---|
+| 404 | The command names a case, aggregator case or order the demo doesn't have. |
+| 422 | Invalid input (FastAPI's list of errors), or an `edit` that routes a case to `aggregator` without naming one when the case has none (it could never be approved). |
+| 409 | A decision the case has moved past, so the engine changed nothing: `approve`, `edit` or `reject` on a case not in review (or `approve` with no owner to send it to), `markFixed` on a case not with Soob or the customer, `postFix` on a fixed case. Also any command that would take the demo past 500 cases: that body adds `"code": "demo_full"`, since only a reset helps. |
+
+`setAgentAuto` with its current value, `reveal`, and the chat commands that are already in place
+(`chatStep` to the current step, `chatReset` on a fresh chat, `escalate` once the chat has a case)
+stay a 200 that keeps the revision.
+
+**Input limits.** Free text (`escalate` text, reject reason, edit description, fix note in either
+language, chat message text) is at most 2000 characters, and the escalation text, reject reason and
+fix notes must not be blank. A `chatAppend` carries at most 20 messages; a `spawn` at most 50 cases.
+`postFix.by` must be an aggregator's ops person (`<aggregator>-ops`).
 
 **State revision.** The store counts its states: 1 for the state the server started from, one more
 for every change (any command or tick that changes the data, `reset` included). A command that
@@ -132,7 +155,10 @@ changes nothing keeps the revision. The number is read under the store's lock to
 it describes, so a header or event `id` always matches its body. CORS exposes `X-State-Revision` to
 the browser. Without `STATE_FILE`, a restart starts again at 1; with it, the count carries on.
 
-**Request limits and errors.** Bodies over 64 KiB get a 413. Every response carries
+**Request limits and errors.** Bodies over 64 KiB get a 413 `{"detail": "Request body over the
+64 KiB limit"}`, whether the size is declared in `Content-Length` or found while reading a chunked
+body. It carries the CORS headers, so the front end can read it, and is logged at info, never as an
+error. Every response carries
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`, and
 `/api` responses carry `Cache-Control: no-store` (the stream keeps its own `no-cache`). An unhandled
 error is logged with its traceback and answered with a 500 `{"detail": "Internal server error"}`.
@@ -144,8 +170,8 @@ All configuration is read once, in `app/settings.py`, and listed in `.env.exampl
 | Variable | Side | Purpose |
 |---|---|---|
 | `ENVIRONMENT` | Backend | `development` (default) or `production`. See §10 for what production enforces. |
-| `FRONTEND_ORIGIN` | Backend | CORS origin. Default `http://localhost:3100`. |
-| `AGGREGATOR_TOKENS` | Backend | `nova:<token>,rawabi:<token>`. Placeholder values only in `.env.example`. |
+| `FRONTEND_ORIGIN` | Backend | CORS origin. Default `http://localhost:3100` in development; production needs it set. |
+| `AGGREGATOR_TOKENS` | Backend | `nova:<token>,rawabi:<token>`. Placeholder values only in `.env.example`. Production needs at least one. |
 | `TICK_SECONDS` | Backend | Ticker interval. Default 1. |
 | `LOG_LEVEL` | Backend | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
 | `STATE_FILE` | Backend | Path of a JSON file that keeps the demo's state across restarts. Unset (default): memory only. |
@@ -185,19 +211,20 @@ Ctrl+C waits for that tab. With it, both finish in about a second and a half.
 
 ## 9. Done when
 
-- [ ] Backend: `uv run ruff check .`, `ruff format --check .`, `ty check`, `pytest` and `pip-audit` are all clean.
-- [ ] Front end: `npm test`, `lint`, `format:check` and `typecheck` are all clean.
-- [ ] `scripts/check_component_tests.py` reports OK.
-- [ ] `story.json` replays exactly in Python.
-- [ ] No response from the customer routes contains an order ID. Aggregator routes only return that aggregator's cases, with masked PII.
-- [ ] With `NEXT_PUBLIC_CASERELAY_API_URL` set, the Scenario 5 walk passes against the backend.
-- [ ] An isolated reviewer has rerun everything and its findings are fixed.
-- [ ] CLAUDE.md's stack table and commands are updated, and `.env.example` lists the new variables.
+- [x] Backend: `uv run ruff check .`, `ruff format --check .`, `ty check`, `pytest` and `pip-audit` are all clean.
+- [x] Front end: `npm test`, `lint`, `format:check` and `typecheck` are all clean.
+- [x] `scripts/check_component_tests.py` reports OK.
+- [x] `story.json` replays exactly in Python.
+- [x] No response from the customer routes contains an order ID. Aggregator routes only return that aggregator's cases, with masked PII.
+- [x] With `NEXT_PUBLIC_CASERELAY_API_URL` set, the Scenario 5 walk passes against the backend.
+- [x] An isolated reviewer has rerun everything and its findings are fixed.
+- [x] CLAUDE.md's stack table and commands are updated, and `.env.example` lists the new variables.
 
 ## 10. Running in production
 
 **Image.** `backend/Dockerfile` builds a two-stage image: uv (pinned) installs the locked runtime
-dependencies, then the app runs from a pinned `python:3.13-slim` base as a non-root user. Only
+dependencies, then the app runs from a `python:3.13.x-slim-bookworm` base as a non-root user. Both are
+pinned by version tag, not by digest; Dependabot's docker entry proposes updates weekly. Only
 `pyproject.toml`, `uv.lock` and `app/` go in (see `.dockerignore`). It sets `ENVIRONMENT=production`,
 exposes port 8000 and checks `/api/health` with Python (no curl in the image).
 
@@ -228,11 +255,21 @@ that, and the browser reconnects to the next instance. Streams also end on their
 
 **Production rules** (`ENVIRONMENT=production`; the app refuses to start otherwise):
 
-- Every aggregator token must be at least 24 characters and must not contain `change-me`.
-- `FRONTEND_ORIGIN` must be `https://...`. Plain `http` is allowed only for an exact loopback host
-  (`localhost`, `127.0.0.1` or `[::1]`, any port), so the production build can be tried locally.
-  `http://localhost.example.com` is refused.
+- `AGGREGATOR_TOKENS` must name at least one aggregator. Every token must be at least 24
+  characters and must not contain `change-me`.
+- `FRONTEND_ORIGIN` must be set: the development default is never right for a deployed front end.
+  It must be `https://...`. Plain `http` is allowed only when it is set explicitly to an exact
+  loopback host (`localhost`, `127.0.0.1` or `[::1]`, any port), so the production build can be
+  tried locally; only that machine's browser can be that origin. `http://localhost.example.com` is
+  refused.
 - `/docs`, `/redoc` and `/openapi.json` are not served.
+
+**Bounded state.** Nothing a client can do grows the state without limit: the demo holds at most
+500 cases (about 1.75KB each in a snapshot, so under 1MB per stream event), and a command that
+would pass that is a 409 until someone resets. Repeated aggregator reads are coalesced and the API's
+MCP log entries are capped at 200 (§6). Text inputs and `chatAppend` batches are bounded. Chat
+messages and customer notifications still grow with each command a person sends, by at most one
+batch each; a reset clears them.
 
 **Behind a proxy.** The image passes `--proxy-headers`, but uvicorn only trusts `X-Forwarded-*` from
 the addresses in `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). Set it to the proxy's address. The proxy

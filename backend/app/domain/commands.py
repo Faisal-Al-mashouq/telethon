@@ -24,11 +24,43 @@ from app.domain.types import (
 
 # The front end's "Spawn" button sends 20; this leaves room without letting one call flood the demo.
 MAX_SPAWN = 50
+# The demo refuses a command that would take it past this many cases, until someone resets it.
+# A snapshot is about 1.75KB a case, so 500 keeps every stream event under 1MB.
+MAX_CASES = 500
+# The longest free text a person can send: a note, reason, description, message or complaint.
+MAX_TEXT = 2000
+# The most chat messages one chatAppend carries. A scripted chat turn sends at most a few.
+MAX_CHAT_MESSAGES = 20
 
 
 def _not_blank(value: str) -> str:
     if not value.strip():
         raise ValueError("must not be blank")
+    return value
+
+
+Text = Annotated[str, Field(max_length=MAX_TEXT)]
+NonBlankText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_not_blank)]
+
+
+def _bounded_note(note: Localized) -> Localized:
+    for text in (note.en, note.ar):
+        _not_blank(text)
+        if len(text) > MAX_TEXT:
+            raise ValueError(f"must be at most {MAX_TEXT} characters")
+    return note
+
+
+# A note in one language, or in both: each non-blank and within MAX_TEXT.
+LocalizedNote = Annotated[Localized, AfterValidator(_bounded_note)]
+Note = NonBlankText | LocalizedNote
+
+
+def _aggregator_ops(value: str) -> str:
+    """Only an aggregator's ops person posts a fix by hand; its agent posts through MCP."""
+    people = content().people
+    if value not in {f"{a}-ops" for a in content().aggregators} or value not in people:
+        raise ValueError(f"unknown aggregator ops person {value!r}")
     return value
 
 
@@ -58,7 +90,7 @@ class SpawnCommand(CamelModel):
 class EscalateCommand(CamelModel):
     type: Literal["escalate"] = "escalate"
     order_id: str
-    text: str
+    text: NonBlankText
     locale: Locale
     channel: Channel
 
@@ -71,7 +103,7 @@ class ApproveCommand(CamelModel):
 class VerdictPatch(CamelModel):
     owner: OwnerKind | None = None
     aggregator_id: Annotated[str | None, AfterValidator(_known_aggregator)] = None
-    description: str | None = None
+    description: Text | None = None
 
 
 class EditCommand(CamelModel):
@@ -83,7 +115,7 @@ class EditCommand(CamelModel):
 class RejectCommand(CamelModel):
     type: Literal["reject"] = "reject"
     case_id: str
-    reason: Annotated[str, AfterValidator(_not_blank)]
+    reason: NonBlankText
 
 
 class ReassignCommand(CamelModel):
@@ -105,8 +137,8 @@ class MarkFixedCommand(CamelModel):
 class PostFixCommand(CamelModel):
     type: Literal["postFix"] = "postFix"
     aggregator_case_id: str
-    by: str
-    note: str | Localized
+    by: Annotated[str, AfterValidator(_aggregator_ops)]
+    note: Note
 
 
 class SetAgentAutoCommand(CamelModel):
@@ -114,9 +146,13 @@ class SetAgentAutoCommand(CamelModel):
     on: bool
 
 
+class ChatInput(ChatMessageInput):
+    text: Text | None = None
+
+
 class ChatAppendCommand(CamelModel):
     type: Literal["chatAppend"] = "chatAppend"
-    messages: list[ChatMessageInput]
+    messages: Annotated[list[ChatInput], Field(max_length=MAX_CHAT_MESSAGES)]
 
 
 class ChatStepCommand(CamelModel):
@@ -229,5 +265,62 @@ def unknown_reference(data: DemoData, cmd: Command) -> str | None:
             return f"Unknown aggregator case {cmd.aggregator_case_id}"
         case EscalateCommand() if cmd.order_id not in data.orders:
             return f"Unknown order {cmd.order_id}"
+        case _:
+            return None
+
+
+def invalid_in(data: DemoData, cmd: Command) -> str | None:
+    """Explains a command that is well formed but can't apply to this state: the API answers 422.
+
+    An edit that routes a case to "aggregator" must leave it naming one, or the case could never
+    be approved."""
+    match cmd:
+        case EditCommand(patch=VerdictPatch(owner="aggregator", aggregator_id=None)) if (
+            data.cases[cmd.case_id].verdict.aggregator_id is None
+        ):
+            return f"Case {cmd.case_id} has no aggregator; name one with aggregatorId"
+        case _:
+            return None
+
+
+def over_capacity(before: DemoData, after: DemoData) -> str | None:
+    """Refuses a command that would take the demo past MAX_CASES cases: the API answers 409."""
+    if len(after.cases) > MAX_CASES and len(after.cases) > len(before.cases):
+        return f"The demo holds at most {MAX_CASES} cases; reset it to start again"
+    return None
+
+
+_STAGE_PHRASES = {
+    "investigating": "still being investigated",
+    "review": "awaiting review",
+    "with_owner": "already with its owner",
+    "fixed": "already fixed",
+    "rejected": "rejected",
+}
+
+
+def why_unchanged(data: DemoData, cmd: Command, now: int) -> str | None:
+    """Explains why a decision on a case changed nothing, so the API can answer 409 instead of a
+    silent 200. Call it only once the engine has returned `data` itself. Toggles, `reveal` and the
+    chat commands return None: doing them twice is fine."""
+    match cmd:
+        case ApproveCommand() | EditCommand() | RejectCommand():
+            c = data.cases[cmd.case_id]
+            stage = engine.stage_at(c, now)
+            if stage != "review":
+                return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not awaiting review"
+            if c.verdict.owner == "unknown":
+                return f"Case {c.id} has no owner to send it to; edit its verdict first"
+            return f"Case {c.id} has no aggregator to send it to; edit its verdict first"
+        case MarkFixedCommand():
+            c = data.cases[cmd.case_id]
+            stage = engine.stage_at(c, now)
+            if stage != "with_owner":
+                return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not with its owner"
+            return f"Case {c.id} is with an aggregator, which posts its own fix"
+        case PostFixCommand():
+            return f"Aggregator case {cmd.aggregator_case_id} is already fixed"
+        case ReassignCommand():
+            return f"Case {cmd.case_id} could not be reassigned"
         case _:
             return None

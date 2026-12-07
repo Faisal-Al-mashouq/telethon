@@ -27,8 +27,9 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 # Production tokens must be at least this long; the example file's `change-me` ones never pass.
 MIN_PRODUCTION_TOKEN = 24
 PLACEHOLDER = "change-me"
-# Origins a production server still accepts over plain http: a page served from the viewer's own
-# machine, such as the front end's production build run locally against the production image.
+# Origins a production server still accepts over plain http, when FRONTEND_ORIGIN names one
+# explicitly: a page served from the viewer's own machine, such as the front end's production
+# build run locally against the production image. Only that machine's browser can be that origin.
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -57,6 +58,11 @@ class Settings:
 
 def _check_production(s: Settings) -> None:
     """Refuses settings that are fine on a laptop but unsafe on a server. Never echoes a token."""
+    if not s.aggregator_tokens:
+        raise SettingsError(
+            "AGGREGATOR_TOKENS must name at least one aggregator in production; "
+            "without one the aggregator API refuses every call"
+        )
     for token, aggregator_id in s.aggregator_tokens.items():
         if PLACEHOLDER in token.lower():
             raise SettingsError(
@@ -156,6 +162,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     origin, tokens, tick = var("FRONTEND_ORIGIN"), var("AGGREGATOR_TOKENS"), var("TICK_SECONDS")
     environment, log_level, state_file = var("ENVIRONMENT"), var("LOG_LEVEL"), var("STATE_FILE")
     stream_max, workers = var("STREAM_MAX_SECONDS"), var("WEB_CONCURRENCY")
+    if not origin and environment.lower() == "production":
+        # The default is the local dev server's origin, which a deployed front end never is.
+        raise SettingsError("FRONTEND_ORIGIN must be set in production")
     return Settings(
         frontend_origin=_origin(origin) if origin else defaults.frontend_origin,
         aggregator_tokens=_aggregator_tokens(tokens) if tokens else {},

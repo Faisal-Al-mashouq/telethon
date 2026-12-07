@@ -203,6 +203,27 @@ def test_parses_every_command_type_from_its_wire_form() -> None:
         {"type": "escalate", "orderId": "ORD-1", "text": "x", "locale": "fr", "channel": "chat"},
         {"type": "chatStep", "step": "teleport"},
         {"type": "approve", "caseId": "CR-1", "by": "someone-else"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1", "by": "mallory", "note": "x"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1", "by": "nova-agent", "note": "x"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1", "by": "nova-ops", "note": "x" * 2001},
+        {
+            "type": "postFix",
+            "aggregatorCaseId": "AC-1",
+            "by": "nova-ops",
+            "note": {"en": "x" * 2001, "ar": "b"},
+        },
+        {"type": "escalate", "orderId": "ORD-1", "text": "  ", "locale": "en", "channel": "chat"},
+        {
+            "type": "escalate",
+            "orderId": "ORD-1",
+            "text": "x" * 2001,
+            "locale": "en",
+            "channel": "chat",
+        },
+        {"type": "reject", "caseId": "CR-1", "reason": "x" * 2001},
+        {"type": "edit", "caseId": "CR-1", "patch": {"description": "x" * 2001}},
+        {"type": "chatAppend", "messages": [{"from": "customer", "text": "x" * 2001}]},
+        {"type": "chatAppend", "messages": [{"from": "customer", "text": "hi"}] * 21},
     ],
 )
 def test_rejects_invalid_commands(raw: Json) -> None:

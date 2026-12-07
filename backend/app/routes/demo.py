@@ -6,6 +6,7 @@ from typing import Annotated
 
 import anyio
 from fastapi import APIRouter, Body, HTTPException, Response, status
+from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
@@ -13,7 +14,14 @@ from app.domain.commands import Command
 from app.domain.types import DemoData
 from app.logs import fields
 from app.settings import SettingsDep
-from app.store import StoreDep, UnknownReference, Versioned
+from app.store import (
+    CommandConflict,
+    DemoFull,
+    InvalidCommand,
+    StoreDep,
+    UnknownReference,
+    Versioned,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,13 +62,27 @@ def get_state(store: StoreDep, response: Response) -> DemoData:
     return _with_revision(response, store.current())
 
 
-@router.post("/commands", response_model_exclude_none=True)
-def run_command(cmd: Annotated[Command, Body()], store: StoreDep, response: Response) -> DemoData:
-    """Applies one command as the demo's reviewer, at the server's time, and returns the result."""
+@router.post("/commands", response_model=DemoData, response_model_exclude_none=True)
+def run_command(
+    cmd: Annotated[Command, Body()], store: StoreDep, response: Response
+) -> DemoData | JSONResponse:
+    """Applies one command as the demo's reviewer, at the server's time, and returns the result.
+
+    404: it names a case, aggregator case or order the demo doesn't have. 422: it can't apply to
+    the case as it stands. 409: a decision the case has moved past, or the demo is full (with
+    `"code": "demo_full"`, since only a reset helps). Running a toggle, `reveal` or a chat command
+    twice is a 200 that keeps the revision."""
     try:
         state = store.execute(cmd)
     except UnknownReference as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(e)) from None
+    except InvalidCommand as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from None
+    except DemoFull as e:
+        body = {"detail": str(e), "code": "demo_full"}
+        return JSONResponse(body, status_code=status.HTTP_409_CONFLICT)
+    except CommandConflict as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(e)) from None
     _log_command(cmd, state.revision)
     return _with_revision(response, state)
 

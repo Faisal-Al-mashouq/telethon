@@ -154,6 +154,15 @@ def test_an_unknown_id_is_a_404_with_a_detail(
         {"type": "spawn", "count": 500, "scenarioId": 1},
         {"type": "reassign", "caseId": "CR-24811", "assignee": "mallory"},
         {"type": "reveal", "caseId": "CR-24811", "by": "majed"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "mallory", "note": "x"},
+        {
+            "type": "escalate",
+            "orderId": "ORD-77812",
+            "text": " ",
+            "locale": "en",
+            "channel": "chat",
+        },
+        {"type": "chatAppend", "messages": [{"from": "customer", "text": "x" * 2001}]},
     ],
 )
 def test_invalid_input_is_a_422(client: TestClient, command: dict[str, Any]) -> None:
@@ -313,3 +322,142 @@ def test_a_stream_closes_itself_after_its_time_limit(store: DemoStore) -> None:
     assert not reader.is_alive(), "the stream was still open after 5 seconds"
     assert time.monotonic() - started >= 0.2
     assert [event["retry"] for event in seen] == ["2000"]
+
+
+# ---------------------------------------------------------------- refusals that need the state
+
+
+def revision(client: TestClient) -> str:
+    return client.get("/api/state").headers["X-State-Revision"]
+
+
+def test_approving_a_case_twice_is_a_conflict_the_second_time(
+    client: TestClient, store: DemoStore
+) -> None:
+    approve = {"type": "approve", "caseId": "CR-24814"}
+    assert client.post("/api/commands", json=approve).status_code == 200
+    before, rev = store.snapshot(), revision(client)
+
+    again = client.post("/api/commands", json=approve)
+
+    assert again.status_code == 409
+    assert again.json() == {
+        "detail": "Case CR-24814 is already with its owner, not awaiting review"
+    }
+    assert "X-State-Revision" not in again.headers
+    assert store.snapshot() is before
+    assert revision(client) == rev
+
+
+@pytest.mark.parametrize(
+    ("command", "detail"),
+    [
+        (
+            {"type": "approve", "caseId": "CR-24829"},
+            "Case CR-24829 has no owner to send it to; edit its verdict first",
+        ),
+        (
+            {"type": "edit", "caseId": "CR-24790", "patch": {"description": "x"}},
+            "Case CR-24790 is already with its owner, not awaiting review",
+        ),
+        (
+            {"type": "reject", "caseId": "CR-24772", "reason": "Duplicate"},
+            "Case CR-24772 is already fixed, not awaiting review",
+        ),
+        (
+            {"type": "markFixed", "caseId": "CR-24811"},
+            "Case CR-24811 is awaiting review, not with its owner",
+        ),
+        (
+            {"type": "markFixed", "caseId": "CR-24790"},
+            "Case CR-24790 is with an aggregator, which posts its own fix",
+        ),
+        (
+            {"type": "postFix", "aggregatorCaseId": "AC-1034", "by": "rawabi-ops", "note": "x"},
+            "Aggregator case AC-1034 is already fixed",
+        ),
+    ],
+)
+def test_a_decision_on_a_case_in_the_wrong_state_is_a_409(
+    client: TestClient, store: DemoStore, command: dict[str, Any], detail: str
+) -> None:
+    before = store.snapshot()
+
+    response = client.post("/api/commands", json=command)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": detail}
+    assert store.snapshot() is before
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        {"type": "setAgentAuto", "on": True},
+        {"type": "chatStep", "step": "describe"},
+        {"type": "chatReset"},
+    ],
+)
+def test_a_toggle_already_in_place_is_a_200_that_keeps_the_revision(
+    client: TestClient, command: dict[str, Any]
+) -> None:
+    response = client.post("/api/commands", json=command)
+
+    assert response.status_code == 200
+    assert response.headers["X-State-Revision"] == "1"
+
+
+def test_revealing_a_closed_case_is_still_recorded(client: TestClient) -> None:
+    response = client.post("/api/commands", json={"type": "reveal", "caseId": "CR-24772"})
+
+    assert response.status_code == 200
+    assert response.json()["cases"]["CR-24772"]["actions"][-1]["kind"] == "revealed"
+
+
+def test_routing_to_an_aggregator_without_naming_one_is_a_422(
+    client: TestClient, store: DemoStore
+) -> None:
+    before = store.snapshot()
+    edit = {"type": "edit", "caseId": "CR-24811", "patch": {"owner": "aggregator"}}
+
+    response = client.post("/api/commands", json=edit)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Case CR-24811 has no aggregator; name one with aggregatorId"
+    }
+    assert store.snapshot() is before
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"owner": "aggregator"},  # CR-24814 already names sahab, so it stays approvable
+        {"owner": "aggregator", "aggregatorId": "nova"},
+    ],
+)
+def test_routing_to_an_aggregator_the_case_can_be_sent_to_is_fine(
+    client: TestClient, patch: dict[str, Any]
+) -> None:
+    edit = {"type": "edit", "caseId": "CR-24814", "patch": patch}
+
+    assert client.post("/api/commands", json=edit).status_code == 200
+    approved = client.post("/api/commands", json={"type": "approve", "caseId": "CR-24814"})
+    assert approved.status_code == 200
+
+
+def test_spawning_past_the_case_ceiling_is_a_409(client: TestClient, store: DemoStore) -> None:
+    spawn = {"type": "spawn", "count": 50, "scenarioId": 1}
+    while len(store.snapshot().cases) + 50 <= 500:
+        assert client.post("/api/commands", json=spawn).status_code == 200
+    before = store.snapshot()
+
+    response = client.post("/api/commands", json=spawn)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "The demo holds at most 500 cases; reset it to start again",
+        "code": "demo_full",
+    }
+    assert store.snapshot() is before
+    assert client.post("/api/commands", json={"type": "reset"}).status_code == 200

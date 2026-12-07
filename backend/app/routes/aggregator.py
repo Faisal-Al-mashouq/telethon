@@ -2,7 +2,8 @@
 
 A bearer token from `AGGREGATOR_TOKENS` names the aggregator, and every route only sees that
 aggregator's cases: someone else's case answers exactly like a missing one. Customers' names and
-phones are masked. Every successful call is written to the MCP log, like the simulated agent's.
+phones are masked. Every successful call is written to the MCP log, like the simulated agent's,
+except a read that repeats one already logged in the last REPEAT_READ_MS.
 """
 
 import hmac
@@ -13,9 +14,9 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import StringConstraints
 
 from app.domain import engine
+from app.domain.commands import Note
 from app.domain.content import content
 from app.domain.types import (
     AggregatorCase,
@@ -120,11 +121,8 @@ class StatusUpdate(CamelModel):
     status: Literal["acknowledged", "fixing"]
 
 
-NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-
-
 class FixRequest(CamelModel):
-    note: NonBlank | Localized
+    note: Note
 
 
 # ---------------------------------------------------------------- reads
@@ -199,8 +197,33 @@ def _own_case(d: DemoData, owner: str, aggregator_case_id: str) -> AggregatorCas
     return ac
 
 
+# An agent that polls (every few seconds, say) would otherwise grow the log and push a snapshot to
+# every stream on each call. A read that repeats one logged this recently changes nothing.
+REPEAT_READ_MS = 30_000
+
+
 def _log(d: DemoData, tool: McpTool, ac_id: str | None, en: str, ar: str, now: int) -> DemoData:
     return engine.record_mcp_call(d, tool, ac_id, Localized(en=en, ar=ar), now)
+
+
+def _log_read(
+    d: DemoData, tool: McpTool, ac_id: str | None, en: str, ar: str, now: int
+) -> DemoData:
+    """`_log`, unless the log already shows this read in the last REPEAT_READ_MS.
+
+    "This read" is the same tool, case and summary, so a list whose answer has changed is logged
+    again. The log is the state's own, so a reset forgets every earlier read."""
+    for entry in reversed(d.mcp_log):
+        if entry.at <= now - REPEAT_READ_MS:
+            break
+        if (entry.direction, entry.tool, entry.aggregator_case_id, entry.summary.en) == (
+            "in",
+            tool,
+            ac_id,
+            en,
+        ):
+            return d
+    return _log(d, tool, ac_id, en, ar, now)
 
 
 def _caller(owner: str) -> str:
@@ -259,7 +282,8 @@ def list_open_cases(store: StoreDep, owner: AggregatorDep) -> list[CaseSummary]:
         new = sum(1 for ac in mine if ac.status == "new")
         first = listed[0].id if listed else None
         en, ar = f"Listed open cases ({new} new)", f"عرض الحالات المفتوحة ({new} جديدة)"
-        return _log(d, "list_open_cases", first, en, ar, now), [_summary(d, ac) for ac in listed]
+        logged = _log_read(d, "list_open_cases", first, en, ar, now)
+        return logged, [_summary(d, ac) for ac in listed]
 
     with _logged(owner, "list_open_cases"):
         return store.update(step)
@@ -271,7 +295,8 @@ def get_case(case_id: str, store: StoreDep, owner: AggregatorDep) -> CaseDetail:
 
     def step(d: DemoData, now: int) -> tuple[DemoData, CaseDetail]:
         ac = _own_case(d, owner, case_id)
-        logged = _log(d, "get_case", ac.id, f"Read case {ac.id}", f"قراءة الحالة {ac.id}", now)
+        en, ar = f"Read case {ac.id}", f"قراءة الحالة {ac.id}"
+        logged = _log_read(d, "get_case", ac.id, en, ar, now)
         return logged, _detail(d, ac)
 
     with _logged(owner, "get_case", case_id):
@@ -285,7 +310,7 @@ def get_evidence(case_id: str, store: StoreDep, owner: AggregatorDep) -> Evidenc
     def step(d: DemoData, now: int) -> tuple[DemoData, EvidencePack]:
         ac = _own_case(d, owner, case_id)
         en, ar = "Pulled the evidence pack", "سحب حزمة الأدلة"
-        return _log(d, "get_evidence", ac.id, en, ar, now), _evidence_pack(d, ac)
+        return _log_read(d, "get_evidence", ac.id, en, ar, now), _evidence_pack(d, ac)
 
     with _logged(owner, "get_evidence", case_id):
         return store.update(step)
@@ -321,7 +346,8 @@ def post_fix(case_id: str, body: FixRequest, store: StoreDep, owner: AggregatorD
         if fixed is d:
             raise _conflict(ac)
         # The engine already logs a fix its agent posts.
-        if content().people[by].kind != "agent":
+        person = content().people.get(by)
+        if person is None or person.kind != "agent":
             en, ar = f"Fix posted on {ac.id}", f"نُشر الإصلاح على {ac.id}"
             fixed = _log(fixed, "post_fix", ac.id, en, ar, now)
         return fixed, _detail(fixed, fixed.aggregator_cases[ac.id])

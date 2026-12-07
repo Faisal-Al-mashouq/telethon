@@ -2,7 +2,9 @@ import json
 import logging
 import threading
 from pathlib import Path
+from typing import Any
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -197,6 +199,41 @@ def test_a_body_over_64_kib_is_refused(client: TestClient) -> None:
     assert response.headers["x-content-type-options"] == "nosniff"
 
 
+OVER_THE_LIMIT = b"x" * (64 * 1024 + 1)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(OVER_THE_LIMIT, id="content-length"),
+        pytest.param(iter([OVER_THE_LIMIT[:40_000], OVER_THE_LIMIT[40_000:]]), id="chunked"),
+    ],
+)
+def test_an_oversized_body_is_a_json_413_the_front_end_can_read(
+    client: TestClient, body: Any
+) -> None:
+    headers = {"Origin": ORIGIN, "Content-Type": "application/json"}
+
+    response = client.post("/api/commands", content=body, headers=headers)
+
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body over the 64 KiB limit"}
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("chunked", [False, True], ids=["content-length", "chunked"])
+def test_an_oversized_body_logs_nothing_above_info(
+    client: TestClient, caplog: pytest.LogCaptureFixture, chunked: bool
+) -> None:
+    body = iter([OVER_THE_LIMIT]) if chunked else OVER_THE_LIMIT
+
+    with caplog.at_level(logging.DEBUG):
+        client.post("/api/commands", content=body, headers={"Content-Type": "application/json"})
+
+    assert [r.getMessage() for r in caplog.records if r.levelno > logging.INFO] == []
+
+
 def test_a_body_under_the_limit_is_read(client: TestClient) -> None:
     body = b'{"type": "chatReset"}' + b" " * 60_000
     json_type = {"Content-Type": "application/json"}
@@ -302,7 +339,10 @@ def test_a_full_story_run_logs_no_personal_data(caplog: pytest.LogCaptureFixture
                 response = client.post("/api/commands", json=step["command"])
                 if step["command"].get("text"):
                     sensitive.add(step["command"]["text"])
-                assert response.status_code == 200, response.text
+                # The story's one decision that changes nothing (approving a case with no owner)
+                # is a 409 over HTTP; every other step is a 200.
+                changed = step["delta"].get("replace") or step["delta"].get("records")
+                assert response.status_code == (200 if changed else 409), response.text
             remember(store.snapshot())
             if step.get("command", {}).get("type") == "approve":
                 exercise_the_aggregator_api(client)
@@ -323,3 +363,41 @@ def exercise_the_aggregator_api(client: TestClient) -> None:
             url = f"/api/aggregator/cases/{case['id']}"
             client.get(url, headers=bearer(token))
             client.get(f"{url}/evidence", headers=bearer(token))
+
+
+def test_an_oversized_body_on_the_stream_logs_nothing_above_info(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The stream never reads a body, but it listens for the client leaving, which reads one."""
+    app = create_app(Settings(stream_max_seconds=0.2), DemoStore())
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "GET",
+        "path": "/api/stream",
+        "raw_path": b"/api/stream",
+        "query_string": b"",
+        "root_path": "",
+        "scheme": "http",
+        "server": ("testserver", 80),
+        "client": ("testclient", 1),
+        "headers": [(b"host", b"testserver"), (b"transfer-encoding", b"chunked")],
+        "state": {},
+    }
+    chunks = [{"type": "http.request", "body": b"x" * 70_000, "more_body": True}]
+    sent: list[Any] = []
+
+    async def receive() -> Any:
+        if chunks:
+            return chunks.pop()
+        await anyio.sleep_forever()
+
+    async def send(message: Any) -> None:
+        sent.append(message)
+
+    with caplog.at_level(logging.DEBUG):
+        anyio.run(app, scope, receive, send)
+
+    assert sent[0]["status"] == 200
+    assert [r.getMessage() for r in caplog.records if r.levelno > logging.INFO] == []

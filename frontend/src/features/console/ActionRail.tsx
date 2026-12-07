@@ -200,7 +200,7 @@ export function ActionRail({
               aria-hidden="true"
               className="mt-0.5 size-3.5 shrink-0 text-accent-fg"
             />
-            {t("actions.gate")}
+            <span className="text-pretty">{t("actions.gate")}</span>
           </p>
         </div>
 

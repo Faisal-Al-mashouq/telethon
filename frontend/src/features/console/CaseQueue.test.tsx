@@ -39,6 +39,13 @@ describe("CaseQueue", () => {
     expect(options[0]).toHaveAttribute("aria-selected", "true");
   });
 
+  it("marks the selected row with its tint and full border, never a bar down one side", () => {
+    setup();
+    const selected = screen.getAllByRole("option")[0];
+    expect(selected).toHaveClass("border-accent-line", "bg-accent-soft");
+    expect(selected.querySelector(":scope > [aria-hidden='true']")).toBeNull();
+  });
+
   it("badges an incident with how many customers it affects", () => {
     setup();
     const incident = screen

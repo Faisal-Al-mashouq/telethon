@@ -1,1 +1,144 @@
-{}
+{
+  "title": "Incidents",
+  "list": {
+    "heading": "Incidents",
+    "intro": "Customers L1 grouped because they share one root cause. Open and most at risk first.",
+    "label": "Incidents",
+    "count": {
+      "one": "{count} incident",
+      "other": "{count} incidents"
+    },
+    "col": {
+      "incident": "Incident",
+      "customers": "Customers",
+      "owner": "Owner",
+      "stage": "Stage",
+      "clock": "Clock",
+      "opened": "Opened"
+    },
+    "reviewDue": "Review",
+    "ownerFix": "Owner fix",
+    "noClock": "No clock running",
+    "emptyTitle": "No incidents yet",
+    "emptyBody": "When L1 finds two or more customers with the same root cause, it groups them into an incident here."
+  },
+  "header": {
+    "all": "All incidents",
+    "openCase": "Open in console",
+    "opened": "Opened {time}",
+    "reviewSla": "Review due",
+    "ownerSla": "Owner fix due",
+    "owner": "Owner"
+  },
+  "timeline": {
+    "heading": "Timeline",
+    "pending": "Pending",
+    "event": {
+      "first_report": "First report",
+      "grouped": {
+        "one": "Grouped {count} customer",
+        "other": "Grouped {count} customers"
+      },
+      "approved": "Approved by L2",
+      "sent": "Sent to {owner}",
+      "acknowledged": "Owner picked it up",
+      "fixed": "Fix posted",
+      "notified": {
+        "one": "{count} customer updated",
+        "other": "{count} customers updated"
+      },
+      "rejected": "Rejected by L2"
+    },
+    "hint": {
+      "first_report": "A customer reports the fault to L0",
+      "grouped": "L1 groups reports that share a root cause",
+      "approved": "Waiting for a reviewer",
+      "sent": "Goes to {owner} on approval",
+      "acknowledged": "The owner picks up the case",
+      "fixed": "Waiting for {owner} to fix it",
+      "notified": "Each customer is told in their language",
+      "rejected": "Reviewer rejected the verdict"
+    },
+    "reason": "Reason: {reason}",
+    "actor": {
+      "agent": "Agent",
+      "system": "Automatic"
+    },
+    "ownerUnknown": "the owner"
+  },
+  "owner": {
+    "heading": "Fix owner",
+    "case": "Case {id}",
+    "status": "Status",
+    "clock": "Time to fix",
+    "sent": "Sent",
+    "reminders": "Reminders",
+    "remindersValue": "{count} of {total} sent",
+    "agent": "{agent} works this case over MCP",
+    "openPortal": "Open in portal",
+    "waitingTitle": "Waiting for L2 approval",
+    "waitingBody": "Nothing has left Soob. {owner} gets the case and evidence once a reviewer approves it.",
+    "slaTerms": "{owner} then has {hours} h to post a fix.",
+    "unknownTitle": "No owner yet",
+    "unknownBody": "L1 couldn't tell who owns this fault. A reviewer has to set the owner before anything is sent.",
+    "soobTitle": "Soob owns the fix",
+    "soobBody": "Routed to {team} on approval. No aggregator is involved.",
+    "soobWaiting": "With {team}. Customers are updated when they mark it fixed.",
+    "soobFixed": "Fixed by {team}.",
+    "rejectedTitle": "Not sent",
+    "rejectedBody": "A reviewer rejected L1's verdict, so nothing went to an owner."
+  },
+  "customers": {
+    "heading": "Affected customers",
+    "label": "Customers in this incident",
+    "masked": "Names and numbers stay masked until revealed. Each reveal is logged.",
+    "col": {
+      "customer": "Customer",
+      "phone": "Phone",
+      "city": "City",
+      "language": "Language",
+      "channel": "Channel",
+      "stage": "Stage",
+      "update": "Update",
+      "case": "Case"
+    },
+    "langName": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "update": {
+      "pending": "Not sent",
+      "ack": "Cause sent",
+      "fixed": "Fix sent"
+    }
+  },
+  "updates": {
+    "heading": "Customer updates",
+    "intro": "Exactly what each customer receives, in their own language.",
+    "ack": "Cause found",
+    "ackWhen": "Sent on approval",
+    "fixed": "Fixed",
+    "fixedWhen": "Sent when the fix is posted",
+    "preview": "Preview",
+    "sendsAfterApproval": "Sends after approval",
+    "sendsAfterFix": "Sends after the fix",
+    "sentTo": {
+      "one": "Sent to {count} customer",
+      "other": "Sent to {count} customers"
+    },
+    "notSent": "Not sent",
+    "lang": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "langCount": {
+      "one": "{count} customer",
+      "other": "{count} customers"
+    }
+  },
+  "notFound": {
+    "title": "No incident called {id}",
+    "body": "It may have been cleared when the demo was reset.",
+    "back": "All incidents"
+  }
+}

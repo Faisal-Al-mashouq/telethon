@@ -4,6 +4,7 @@ import {
   createInitialData,
   editVerdict,
   postFix,
+  returnCase,
   spawnCustomers,
   tick,
   triggerScenario,
@@ -133,6 +134,21 @@ describe("listingPause", () => {
       product: { en: NOVA_ESIM },
     });
     expect(new Set(pauses.map((p) => JSON.stringify(p))).size).toBe(1);
+  });
+});
+
+describe("listingPause after a return", () => {
+  it("lifts the pause when the aggregator returns the case: the proof is disputed", () => {
+    const { d, caseId } = approved(5);
+    const returned = returnCase(
+      d,
+      d.cases[caseId].aggregatorCaseId!,
+      { by: "nova-ops", reason: "These profiles were released at 09:35." },
+      REVIEW_AT + 60 * SEC,
+    );
+    expect(
+      listingPause(returned, returned.cases[caseId], REVIEW_AT + 61 * SEC),
+    ).toBeUndefined();
   });
 });
 

@@ -157,6 +157,13 @@
     "previewFixed": "When it's fixed",
     "descriptionRequired": "Describe the fault, so the owner knows what to fix."
   },
+  "listing": {
+    "approveNote": "Also pauses {product} on Soob until an install confirms the fix.",
+    "paused": "Paused on Soob since {time}",
+    "verifying": "Fix posted {time}. Still paused until the first install confirms it.",
+    "on_sale": "On sale again since {time}. One install confirmed the fix.",
+    "simulated": "Install confirmation is simulated in this demo."
+  },
   "kind": {
     "approved": "Approved",
     "edited": "Edited the verdict",

@@ -30,6 +30,39 @@ describe("ConsoleScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the decided case on screen and focuses its outcome when none was picked", async () => {
+    renderIn("en", <ConsoleScreen />);
+    screen.getByRole("button", { name: /Approve and send/ }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(
+      screen.getByRole("heading", { level: 1, name: /port-in/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Approved and sent")).toHaveFocus();
+  });
+
+  it("doesn't let a held A run down the queue", () => {
+    renderIn("en", <ConsoleScreen />);
+    const pending = () =>
+      Object.values(useDemo.getState().data.cases).filter(
+        (c) => c.stage === "with_owner",
+      ).length;
+    const before = pending();
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    for (let i = 0; i < 6; i++)
+      act(() => {
+        fireEvent.keyDown(window, { key: "a", code: "KeyA", repeat: true });
+      });
+    expect(pending()).toBe(before + 1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /port-in/i }),
+    ).toBeInTheDocument();
+  });
+
   it("opens the case named in the URL and selects another through the router", async () => {
     nav.search = "case=CR-24826";
     renderIn("en", <ConsoleScreen />);

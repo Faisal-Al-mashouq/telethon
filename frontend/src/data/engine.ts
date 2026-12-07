@@ -696,6 +696,7 @@ function closeCases(
   by: string,
   actor: "human" | "agent",
   now: number,
+  confidence?: number,
 ) {
   const closed: Case[] = [];
   for (const id of caseIds) {
@@ -711,7 +712,7 @@ function closeCases(
     ? d.incidents[closed[0].incidentId]
     : undefined;
   if (incident) {
-    incident.timeline.push({ kind: "fixed", at: now, by, actor });
+    incident.timeline.push({ kind: "fixed", at: now, by, actor, confidence });
     incident.timeline.push({
       kind: "notified",
       at: now,
@@ -757,7 +758,14 @@ export function postFix(
   const ids = ac.incidentId
     ? d.incidents[ac.incidentId].caseIds
     : [ac.sourceCaseId];
-  closeCases(d, ids, fix.by, isAgent ? "agent" : "human", now);
+  closeCases(
+    d,
+    ids,
+    fix.by,
+    isAgent ? "agent" : "human",
+    now,
+    isAgent ? fix.confidence : undefined,
+  );
   return d;
 }
 

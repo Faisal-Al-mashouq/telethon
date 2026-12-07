@@ -151,23 +151,30 @@ export function ActionRail({
     return () => window.clearTimeout(id);
   }, [armed]);
 
+  // Shortcuts mirror the buttons: Reassign works while L1 investigates, the rest once it is done.
+  // A held key repeats; only a fresh press counts, so holding A can never approve.
   useEffect(() => {
-    if (!deciding) return;
+    if (!deciding && stage !== "investigating") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
         setArmed(false);
-        close();
+        const target = e.target instanceof Node ? e.target : null;
+        if (
+          mode !== "idle" &&
+          (target === document.body || sectionRef.current?.contains(target))
+        )
+          close();
         return;
       }
-      if (!shortcuts || isTypingTarget(e.target)) return;
+      if (e.repeat || !shortcuts || isTypingTarget(e.target)) return;
       const key = shortcutKey(e);
-      if (key === "a") {
+      if (key === "a" && deciding) {
         if (armed) {
           setArmed(false);
           doApprove();
         } else if (canApprove) setArmed(true);
-      } else if (key === "e" || key === "r" || key === "g") {
+      } else if (key === "g" || ((key === "e" || key === "r") && deciding)) {
         setArmed(false);
         setMode(key === "e" ? "edit" : key === "r" ? "reject" : "reassign");
       } else return;
@@ -218,7 +225,7 @@ export function ActionRail({
                     "ms-auto",
                     armed
                       ? "border-white bg-white text-accent-fg"
-                      : "border-white/30 bg-white/15 text-white",
+                      : "border-white/40 bg-accent-hover text-white",
                   )}
                 >
                   A

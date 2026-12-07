@@ -183,3 +183,31 @@ paths.
 - **Other items moved to Phase 4 polish or known gaps:** error states drop the shell chrome;
   incidents table width at 1280 px; MCP endpoint truncation (it already has a title and a copy
   button); avatar initials in Latin in Arabic; presenter pill visible in chat.
+
+## Round 3
+
+Fresh reviewer on f5a30d2 (design/a11y plus a break-it pass). Screenshots: `scratchpad/round3/`, findings evidence in `scratchpad/round3-review/`.
+
+### Must-pass checks (as found)
+
+| # | Check | Result | Note |
+|---|---|---|---|
+| 1 | No RTL breaks | PASS | Arabic console and fixed incident mirror; SM-DP+ and phone numbers stay LTR. |
+| 2 | WCAG AA contrast | PASS | Lowest text pair 5.08; Approve's Kbd hint at 4.53 (tight, fixed below). |
+| 3 | Keyboard-operable console | FAIL | Default view (no `?case=`) lost focus on approve. |
+| 4 | No order IDs to customers | PASS | |
+| 5 | Every AI output shows confidence | FAIL (narrow) | Agent's fix on the incident timeline had no confidence. |
+| 6 | Nothing leaves Soob without approval | FAIL | Holding A autorepeated past the two-press guard and approved the queue. |
+
+### Fixed
+
+- **P0, held A approved cases.** Key autorepeat counted as both presses, and in the default view each approval handed the next case the next repeat (7 approvals in one hold). The rail now ignores `e.repeat`, and the console holds the case it opened on instead of following the queue. Tests: ActionRail "never approves while A is held down", ConsoleScreen "doesn't let a held A run down the queue". Confirmed live: a hold only arms.
+- **P1, default view lost focus on approve.** Same root cause: the decided case was swapped for the next one, remounting the rail. With the case held, focus reaches "Approved and sent". Test: ConsoleScreen "keeps the decided case on screen and focuses its outcome".
+- **P2, agent fix without confidence on the timeline.** `postFix` passes the agent's confidence to the timeline event; the timeline shows the AI tag beside the Agent chip. Tests in engine and IncidentTimeline.
+- **P2, G did nothing while L1 investigates.** Shortcuts now mirror the buttons: G works during investigation, A/E/R once it's done. Test added.
+- **P2, Escape stole focus from anywhere.** Escape only closes a panel when focus is in the rail (or nowhere). Test added.
+- **P2, Kbd hint contrast.** Solid `accent-hover` background, white text, well above 4.5:1 in rest and hover.
+
+### Must-pass checks (after fixes)
+
+All six pass. Not covered: screen-reader output, live Arabic chat at 390px, cross-tab localStorage races (known gap).

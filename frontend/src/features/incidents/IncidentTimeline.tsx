@@ -184,6 +184,9 @@ function Actor({
     return (
       <span className="inline-flex items-center gap-1.5 text-sm">
         <Chip tone="agg">{t("timeline.actor.agent")}</Chip>
+        {done.confidence !== undefined && (
+          <AiTag confidence={done.confidence} />
+        )}
         <span className="font-medium text-fg">{name}</span>
         <span aria-hidden="true" className="text-fg-muted">
           ·

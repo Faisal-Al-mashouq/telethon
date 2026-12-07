@@ -3,7 +3,6 @@
 import { Layers } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { AiTag } from "@/components/domain/AiTag";
-import { confidenceLevel } from "@/components/domain/ConfidenceMeter";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { Chip } from "@/components/ui/Chip";
@@ -42,18 +41,19 @@ export function CaseQueue({
   const t = useT("console");
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-baseline justify-between gap-2 px-4 pt-4 pb-2">
-        <h2 className="text-md font-semibold">
-          {t("queue.heading")}{" "}
-          <span className="tabular text-fg-subtle">{entries.length}</span>
-        </h2>
-        <span className="text-xs text-fg-subtle">{t("queue.sortedBy")}</span>
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <h2 className="px-5 pt-5 pb-3 text-lg font-semibold tracking-tight">
+        {t("queue.heading")}{" "}
+        <span className="tabular ms-1 text-sm font-medium text-fg-subtle">
+          {entries.length}
+        </span>
+      </h2>
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
         {entries.length === 0 ? (
-          <div className="mx-2 rounded-md border border-dashed border-line-strong px-4 py-6 text-center">
-            <p className="text-base font-semibold">{t("queue.emptyTitle")}</p>
-            <p className="mt-1 text-sm text-fg-muted">{t("queue.emptyBody")}</p>
+          <div className="px-3 py-10 text-center">
+            <p className="text-base font-medium">{t("queue.emptyTitle")}</p>
+            <p className="mx-auto mt-1 max-w-[16rem] text-sm text-fg-subtle">
+              {t("queue.emptyBody")}
+            </p>
           </div>
         ) : (
           <QueueList
@@ -67,8 +67,9 @@ export function CaseQueue({
         )}
         {decided.length > 0 && (
           <>
-            <h2 className="px-2 pt-5 pb-2 text-sm font-semibold text-fg-muted">
-              {t("queue.decided")}
+            <h2 className="px-3 pt-6 pb-2 text-xs font-medium text-fg-subtle">
+              {t("queue.decided")}{" "}
+              <span className="tabular ms-0.5">{decided.length}</span>
             </h2>
             <QueueList
               label={t("queue.decided")}
@@ -93,11 +94,8 @@ function ShortcutsFooter() {
   const on = useDemo((s) => s.shortcuts);
   const setOn = useDemo((s) => s.setShortcuts);
   return (
-    <div className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-fg-subtle">
+    <div className="flex items-center gap-2 px-5 py-3 text-xs text-fg-subtle">
       <span className="min-w-0 flex-1 truncate">{t("queue.keys")}</span>
-      <span aria-hidden="true" className="text-fg-muted">
-        {t("actions.shortcuts")}
-      </span>
       <Switch
         checked={on}
         onChange={setOn}
@@ -155,7 +153,7 @@ function QueueList({
       aria-activedescendant={index >= 0 ? `q-${selectedId}` : undefined}
       onKeyDown={onKeyDown}
       className={cn(
-        "group/list space-y-1 rounded-md",
+        "group/list space-y-0.5 rounded-lg",
         // The ring sits on the selected row; a list without one rings itself.
         index >= 0
           ? "focus-visible:outline-none"
@@ -199,10 +197,6 @@ function QueueRow({
   const lead = data.cases[entry.leadCaseId];
   const investigating = entry.stage === "investigating";
   const verdict = lead.verdict;
-  const low =
-    !investigating &&
-    verdict.owner !== "unknown" &&
-    confidenceLevel(verdict.confidence) === "low";
   const decidedAt = lead.actions.at(-1)?.at;
 
   return (
@@ -213,16 +207,16 @@ function QueueRow({
       data-case={entry.leadCaseId}
       onClick={() => onSelect(entry.leadCaseId)}
       className={cn(
-        "relative cursor-pointer rounded-md border px-3 py-2.5",
+        "relative cursor-pointer rounded-lg px-3 py-2.5 transition-colors duration-150",
         selected
-          ? "border-accent-line bg-accent-soft group-focus-visible/list:outline-2 group-focus-visible/list:outline-offset-1 group-focus-visible/list:outline-accent"
-          : "border-transparent hover:bg-sunk",
+          ? "bg-selected shadow-e1 group-focus-visible/list:outline-2 group-focus-visible/list:outline-offset-1 group-focus-visible/list:outline-accent"
+          : "hover:bg-sunk",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-baseline justify-between gap-3">
         <p
           className={cn(
-            "min-w-0 text-base leading-snug font-medium",
+            "min-w-0 truncate text-base font-medium",
             decided ? "text-fg-muted" : "text-fg",
           )}
         >
@@ -242,31 +236,19 @@ function QueueRow({
           />
         )}
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-        {entry.kind === "incident" ? (
-          <Chip tone="ink" className="gap-1">
-            <Layers
-              aria-hidden="true"
-              className="me-1 inline size-3 align-[-2px]"
-            />
-            {t("queue.incident")} ·{" "}
-            {tc("customers", { count: entry.customerCount })}
-          </Chip>
-        ) : (
-          <span className="font-mono text-xs text-fg-subtle" dir="ltr">
-            {entry.leadCaseId}
-          </span>
-        )}
+      <div className="mt-1 flex min-w-0 items-center gap-2.5 text-xs text-fg-subtle">
         {investigating ? (
-          <Chip tone="accent" className="gap-1">
+          <span className="inline-flex items-center gap-1.5 text-accent-fg">
             <span
               aria-hidden="true"
               className="size-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none"
             />
             {t("queue.investigating")}
-          </Chip>
+          </span>
         ) : decided ? (
           <Chip
+            plain
+            dot
             tone={
               entry.stage === "fixed"
                 ? "success"
@@ -280,14 +262,20 @@ function QueueRow({
         ) : (
           <>
             <OwnerChip
+              quiet
               owner={verdict.owner}
               aggregatorId={verdict.aggregatorId}
+              className="min-w-0"
             />
             <AiTag confidence={verdict.confidence} />
           </>
         )}
-        {low && !decided && (
-          <Chip tone="warning">{t("queue.lowConfidence")}</Chip>
+        {entry.kind === "incident" && (
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <Layers aria-hidden="true" className="size-3" />
+            <span className="sr-only">{t("queue.incident")}</span>
+            {tc("customers", { count: entry.customerCount })}
+          </span>
         )}
       </div>
     </div>

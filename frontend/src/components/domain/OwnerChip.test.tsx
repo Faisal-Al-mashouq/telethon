@@ -20,4 +20,11 @@ describe("OwnerChip", () => {
       screen.getByText("Owner unknown").closest("[data-tone]"),
     ).toHaveAttribute("data-tone", "warning");
   });
+
+  it("can sit in a list row as a plain dot and name, without a badge fill", () => {
+    renderIn("en", <OwnerChip owner="soob" quiet />);
+    const owner = screen.getByText("Soob").closest("[data-tone]");
+    expect(owner).toHaveAttribute("data-tone", "accent");
+    expect(owner!.className).not.toMatch(/bg-accent-soft/);
+  });
 });

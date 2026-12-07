@@ -83,14 +83,14 @@ export function ConsoleScreen() {
     return <ConsoleSkeleton label={tc("states.loading")} />;
   if (state === "error") {
     return (
-      <div className={`grid place-items-center ${paneHeight}`}>
+      <div className={`frame grid place-items-center ${paneHeight}`}>
         <StatePanel kind="error" onRetry={retry} />
       </div>
     );
   }
   if (state === "empty" || (entries.length === 0 && decided.length === 0)) {
     return (
-      <div className={`grid place-items-center ${paneHeight}`}>
+      <div className={`frame grid place-items-center ${paneHeight}`}>
         <StatePanel
           kind="empty"
           title={t("queue.emptyTitle")}
@@ -103,10 +103,10 @@ export function ConsoleScreen() {
   const stage = kase ? stageAt(kase, now) : undefined;
 
   return (
-    <div className={`grid grid-cols-[19rem_minmax(0,1fr)_20rem] ${paneHeight}`}>
+    <div className={`grid grid-cols-[20rem_minmax(0,1fr)] gap-2 ${paneHeight}`}>
       <aside
         aria-label={t("queue.label")}
-        className="relative flex min-h-0 flex-col border-e border-line bg-surface"
+        className="glass relative flex min-h-0 flex-col rounded-2xl"
       >
         <CaseQueue
           data={data}
@@ -118,26 +118,30 @@ export function ConsoleScreen() {
         />
       </aside>
 
-      <div className="relative min-h-0 overflow-y-auto">
-        {!kase ? (
-          <StatePanel
-            kind={selectedId ? "not-found" : "empty"}
-            title={selectedId ? undefined : t("select.title")}
-            body={selectedId ? undefined : t("select.body")}
-            className="h-full"
-          />
-        ) : (
-          <div className="mx-auto max-w-[56rem] space-y-4 px-6 py-5">
-            <CaseHeader data={data} kase={kase} now={now} />
-            <CustomerSummary data={data} kase={kase} />
-            <Findings kase={kase} now={now} stage={stage} />
-          </div>
-        )}
-      </div>
+      <div className="frame grid min-h-0 grid-cols-[minmax(0,1fr)_20rem] overflow-hidden">
+        <div className="relative min-h-0 overflow-y-auto">
+          {!kase ? (
+            <StatePanel
+              kind={selectedId ? "not-found" : "empty"}
+              title={selectedId ? undefined : t("select.title")}
+              body={selectedId ? undefined : t("select.body")}
+              className="h-full"
+            />
+          ) : (
+            <div className="mx-auto max-w-[46rem] space-y-10 px-10 pt-9 pb-16">
+              <CaseHeader data={data} kase={kase} now={now} />
+              <CustomerSummary data={data} kase={kase} />
+              <Findings kase={kase} now={now} stage={stage} />
+            </div>
+          )}
+        </div>
 
-      <aside className="relative flex min-h-0 flex-col overflow-y-auto border-s border-line bg-surface">
-        {kase && <ActionRail key={kase.id} data={data} kase={kase} now={now} />}
-      </aside>
+        <aside className="relative flex min-h-0 flex-col overflow-y-auto border-s border-line">
+          {kase && (
+            <ActionRail key={kase.id} data={data} kase={kase} now={now} />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -147,25 +151,25 @@ function ConsoleSkeleton({ label }: { label: string }) {
     <div
       role="status"
       aria-label={label}
-      className={`grid grid-cols-[19rem_minmax(0,1fr)_20rem] ${paneHeight}`}
+      className={`grid grid-cols-[20rem_minmax(0,1fr)] gap-2 ${paneHeight}`}
     >
-      <div className="space-y-2 border-e border-line bg-surface p-4">
+      <div className="glass space-y-2 rounded-2xl p-4">
         <Skeleton className="h-5 w-24" />
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={i} className="h-12 w-full" />
         ))}
       </div>
-      <div className="space-y-4 px-6 py-5">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-7 w-2/3" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-      <div className="space-y-3 border-s border-line bg-surface p-4">
-        <Skeleton className="h-5 w-20" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-16 w-full" />
+      <div className="frame grid grid-cols-[minmax(0,1fr)_20rem] overflow-hidden">
+        <div className="mx-auto w-full max-w-[46rem] space-y-6 px-10 pt-9">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-7 w-2/3" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+        <div className="space-y-3 border-s border-line p-6">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </div>
       </div>
     </div>
   );

@@ -47,8 +47,6 @@
     "owner": "Fault owner",
     "edited": "Edited by {name}",
     "unknownTitle": "L1 couldn't tell who owns this",
-    "unknownBody": "Read the evidence and set the owner with Edit. Nothing is sent until you decide.",
-    "lowTitle": "Low confidence",
     "lowBody": "L1 is unsure. Check the evidence before approving.",
     "original": "L1's original confidence"
   },

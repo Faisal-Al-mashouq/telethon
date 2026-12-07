@@ -21,6 +21,13 @@ describe("EvidencePanel", () => {
     expect(links[0]).toHaveAttribute("target", "_blank");
   });
 
+  it("keeps the evidence folded until the reviewer opens it", () => {
+    renderIn("en", <EvidencePanel evidence={scenarios[5].evidence} />);
+    const fold = screen.getByRole("group");
+    expect(fold.tagName).toBe("DETAILS");
+    expect(fold).not.toHaveAttribute("open");
+  });
+
   it("keeps the Arabic trace label right-to-left and the id in its own left-to-right run", () => {
     renderIn("ar", <EvidencePanel evidence={scenarios[5].evidence} />);
     const id = screen.getByText("4f9c2e7a1b0d8e63");

@@ -5,13 +5,23 @@ export type Tone =
   "neutral" | "accent" | "agg" | "danger" | "warning" | "success" | "ink";
 
 const tones: Record<Tone, string> = {
-  neutral: "border-line bg-sunk text-fg-muted",
-  accent: "border-accent-line bg-accent-soft text-accent-fg",
-  agg: "border-agg-line bg-agg-soft text-agg-fg",
-  danger: "border-danger-line bg-danger-soft text-danger-fg",
-  warning: "border-warning-line bg-warning-soft text-warning-fg",
-  success: "border-success-line bg-success-soft text-success-fg",
-  ink: "border-ink-line bg-ink-raised text-ink-fg",
+  neutral: "bg-sunk text-fg-muted",
+  accent: "bg-accent-soft text-accent-fg",
+  agg: "bg-agg-soft text-agg-fg",
+  danger: "bg-danger-soft text-danger-fg",
+  warning: "bg-warning-soft text-warning-fg",
+  success: "bg-success-soft text-success-fg",
+  ink: "bg-sunk text-fg",
+};
+
+const plainText: Record<Tone, string> = {
+  neutral: "text-fg-muted",
+  accent: "text-accent-fg",
+  agg: "text-agg-fg",
+  danger: "text-danger-fg",
+  warning: "text-warning-fg",
+  success: "text-success-fg",
+  ink: "text-fg",
 };
 
 const dots: Record<Tone, string> = {
@@ -21,19 +31,22 @@ const dots: Record<Tone, string> = {
   danger: "bg-danger",
   warning: "bg-warning",
   success: "bg-success",
-  ink: "bg-ink-fg-muted",
+  ink: "bg-fg-subtle",
 };
 
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: Tone;
   dot?: boolean;
   size?: "sm" | "md";
+  /** No fill: the tone lives in the dot and the text. For list rows and meta lines. */
+  plain?: boolean;
 }
 
 export function Chip({
   tone = "neutral",
   dot,
   size = "sm",
+  plain = false,
   className,
   children,
   ...props
@@ -42,9 +55,17 @@ export function Chip({
     <span
       data-tone={tone}
       className={cn(
-        "inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-sm border font-medium whitespace-nowrap",
-        size === "sm" ? "h-5 px-1.5 text-xs" : "h-6 px-2 text-sm",
-        tones[tone],
+        "inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-sm font-medium whitespace-nowrap",
+        plain
+          ? cn(
+              "gap-1.5",
+              size === "sm" ? "text-xs" : "text-sm",
+              plainText[tone],
+            )
+          : cn(
+              size === "sm" ? "h-5 px-1.5 text-xs" : "h-6 px-2 text-sm",
+              tones[tone],
+            ),
         className,
       )}
       {...props}

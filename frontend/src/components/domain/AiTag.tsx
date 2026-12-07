@@ -6,9 +6,9 @@ import { formatPercent } from "@/lib/format";
 import { confidenceLevel } from "./ConfidenceMeter";
 
 const levelStyles = {
-  high: "border-accent-line text-accent-fg",
-  medium: "border-warning-line text-warning-fg",
-  low: "border-danger-line text-danger-fg",
+  high: "text-fg-muted",
+  medium: "text-warning-fg",
+  low: "text-danger-fg",
 };
 
 /** Marks text an AI wrote, with its confidence. Every AI output carries one. */
@@ -33,19 +33,19 @@ export function AiTag({
       aria-label={label}
       data-level={level}
       className={cn(
-        "inline-flex h-5 shrink-0 items-stretch overflow-hidden rounded-sm border bg-surface text-xs font-semibold",
+        "inline-flex h-5 shrink-0 items-center gap-1 text-xs font-medium",
         levelStyles[level],
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className="flex items-center bg-current/10 px-1.5 tracking-wide"
+        className="flex h-4 items-center rounded-[5px] bg-current/10 px-1 text-[10px] font-semibold tracking-wide"
       >
-        <span className="text-current">{t("ai.tag")}</span>
+        {t("ai.tag")}
       </span>
       {pct && (
-        <span aria-hidden="true" className="tabular flex items-center px-1.5">
+        <span aria-hidden="true" className="tabular">
           {pct}
         </span>
       )}

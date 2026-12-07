@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  ArrowRight,
   ArrowRightLeft,
   CircleCheck,
   CircleX,
-  ExternalLink,
   Pencil,
   ShieldCheck,
   Wrench,
@@ -400,6 +400,8 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
                 name={`${id}-owner`}
                 value={o}
                 checked={owner === o}
+                // Focus lands on the current owner, or the first choice when L1 couldn't name one.
+                autoFocus={owner === o || (owner === "unknown" && o === "soob")}
                 onChange={() => setOwner(o)}
                 className="accent-accent"
               />
@@ -624,7 +626,7 @@ function OutcomeLinks({ kase }: { kase: Case }) {
           className="inline-flex items-center gap-1 font-medium text-accent-fg hover:underline"
         >
           {t("actions.openPortal")}
-          <ExternalLink
+          <ArrowRight
             aria-hidden="true"
             className="size-3.5 rtl:-scale-x-100"
           />
@@ -639,7 +641,7 @@ function History({ kase }: { kase: Case }) {
   const l = useL();
   const actions = [...kase.actions].reverse();
   return (
-    <div className="mt-auto border-t border-line p-4">
+    <div className="border-t border-line p-4">
       <h3 className="text-sm font-semibold text-fg-muted">
         {t("actions.history")}
       </h3>

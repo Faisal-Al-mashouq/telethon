@@ -62,7 +62,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
       >
         {t("app.skip")}
       </a>
-      <header className="sticky top-2 flex h-[calc(100dvh-var(--presenter-h)-1rem)] w-16 shrink-0 flex-col items-center self-start py-2">
+      <header className="sticky top-2 z-30 flex h-[calc(100dvh-var(--presenter-h)-1rem)] w-16 shrink-0 flex-col items-center self-start py-2">
         <Link
           href={`/${locale}/overview`}
           aria-label={t("app.name")}

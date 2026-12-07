@@ -181,7 +181,7 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
 - **Six motions, all short, all on the existing `--ease-out`:**
   1. L1 finishes: the verdict rises in (260ms, 6px), evidence follows 60ms later (4px). The investigating card itself doesn't exit; it is replaced.
   2. Each L1 step ticks over as it finishes: the check scales from 0.6 (180ms). Steps already done on arrival are still.
-  3. A decision replaces the action buttons with the outcome (200ms, 4px). Focus moves to the outcome at once, not after the motion.
+  3. ~~A decision brings the outcome in.~~ Removed in the remove-animations pass: decisions are often made with A A, and a keyboard action's result should be instant.
   4. The customer count chip flashes accent-soft (900ms, colour only) when grouping adds customers.
   5. The SLA timer flashes success-soft once when it stops.
   6. Chat bubbles that arrive after the thread is on screen rise 8px; the history on load is still.
@@ -192,3 +192,21 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
 
 - **The console holds the case it opened on.** With no `?case=`, it opens the most urgent case and keeps it until the reviewer moves (J/K, click). A new urgent case appears in the queue rather than replacing the screen. This trades auto-follow for a stable screen, which the decision focus and the two-press guard both need.
 - **Only a fresh key press counts as a shortcut.** Autorepeat is ignored for A, E, R and G.
+
+## Remove-animations pass
+
+Every existing animation went through the "You don't need animations" gate.
+
+- **Removed:**
+  - Queue row colour fade: selection moves with J/K, a keyboard action at 100+/day.
+  - Relay track colour fades: the console header isn't remounted per case, so J/K faded every hop.
+  - Decision outcome entrance: often triggered by the keyboard.
+  - SLA bar `width` transition: functional data. The 500ms easing smoothed each one-second tick and animated a layout property.
+  - Code-entry slot border fade: each digit typed moved it.
+- **Kept:**
+  - The button press scale (0.97) and send-button press (0.95): feedback.
+  - Spinner, investigating dot and typing dots: loading indicators that end.
+  - Fake caret: mimics a real caret.
+  - The call view's speaking bars: show who is talking.
+  - The system-driven entrances, tick and flashes from Phase 4.
+- **The colour flash stays at 900ms, over the 300ms UI budget, on purpose.** It moves nothing and blocks nothing, and it is there to catch an eye that was elsewhere when the count changed. At 250ms it would be missed.

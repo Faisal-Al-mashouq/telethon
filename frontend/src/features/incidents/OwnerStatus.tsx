@@ -160,7 +160,7 @@ function AggregatorClock({ ac, now }: { ac: AggregatorCase; now: number }) {
         >
           <div
             className={cn(
-              "absolute inset-y-0 start-0 rounded-full transition-[width] duration-500 motion-reduce:transition-none",
+              "absolute inset-y-0 start-0 rounded-full",
               risk === "stopped" && (late ? "bg-danger" : "bg-success"),
               risk === "ok" && "bg-accent",
               risk === "warning" && "bg-warning",

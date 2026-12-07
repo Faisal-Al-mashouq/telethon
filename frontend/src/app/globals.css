@@ -99,7 +99,6 @@
   /* Motion marks changes the system makes while someone watches (see useChangedWhileWatching).
      Entrances rise a few pixels; flashes are colour only and never move. */
   --animate-enter: enter 260ms var(--ease-out) both;
-  --animate-enter-quick: enter 200ms var(--ease-out) both;
   --animate-tick: tick 180ms var(--ease-out) both;
   --animate-flash: flash 900ms var(--ease-out);
 
@@ -214,14 +213,13 @@
 @media (prefers-reduced-motion: reduce) {
   /* The marked entrances and flashes keep their fade but lose the movement. Set on the elements,
      with !important, because each entrance sets its own rise. */
-  .animate-enter,
-  .animate-enter-quick {
+  .animate-enter {
     --enter-rise: 0px !important;
   }
   .animate-tick {
     --tick-from: 1 !important;
   }
-  *:not(.animate-enter, .animate-enter-quick, .animate-tick, .animate-flash),
+  *:not(.animate-enter, .animate-tick, .animate-flash),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;

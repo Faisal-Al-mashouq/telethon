@@ -327,14 +327,11 @@ describe("ActionRail", () => {
     ).toBeUndefined();
   });
 
-  it("brings the outcome in after a decision, but shows a decided case still", async () => {
-    const { unmount } = renderIn("en", <Live id="CR-24818" />);
-    await userEvent.click(
-      screen.getByRole("button", { name: /Approve and send/ }),
-    );
-    expect(screen.getByRole("status")).toHaveClass("animate-enter-quick");
-    unmount();
+  it("shows the outcome at once after a decision, since decisions are often made from the keyboard", async () => {
     renderIn("en", <Live id="CR-24818" />);
-    expect(screen.getByRole("status")).not.toHaveClass("animate-enter-quick");
+    await act(async () => {
+      await userEvent.keyboard("aa");
+    });
+    expect(screen.getByRole("status").className).not.toMatch(/animate-/);
   });
 });

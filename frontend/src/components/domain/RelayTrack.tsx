@@ -49,14 +49,14 @@ export function RelayTrack({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "h-px w-4 transition-colors duration-300",
+                  "h-px w-4",
                   i <= current ? "bg-accent" : "bg-line-strong",
                 )}
               />
             )}
             <span
               className={cn(
-                "flex h-5 items-center rounded-sm px-1.5 text-xs font-semibold transition-colors duration-300",
+                "flex h-5 items-center rounded-sm px-1.5 text-xs font-semibold",
                 state === "done" && "bg-accent-soft text-accent-fg",
                 state === "current" && "bg-accent text-white",
                 state === "todo" &&

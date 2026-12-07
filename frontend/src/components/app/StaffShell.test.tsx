@@ -24,6 +24,16 @@ describe("StaffShell", () => {
     expect(screen.getByRole("main")).toHaveTextContent("body");
   });
 
+  it("keeps the rail pinned while a long page scrolls", () => {
+    renderIn("en", <StaffShell>x</StaffShell>);
+    const rail = screen.getByRole("banner");
+    // jsdom has no layout, so check the contract: the rail sticks to the top
+    // and is one viewport tall, while the shell can grow past the viewport.
+    expect(rail).toHaveClass("sticky", "top-2", "self-start");
+    expect(rail.className).toMatch(/h-\[calc\(100dvh/);
+    expect(rail.parentElement?.className).toMatch(/min-h-\[calc\(100dvh/);
+  });
+
   it("always shows the language toggle", () => {
     renderIn("ar", <StaffShell>x</StaffShell>);
     expect(

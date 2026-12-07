@@ -55,14 +55,14 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const reviewer = people[CURRENT_REVIEWER];
 
   return (
-    <div className="flex h-[calc(100dvh-var(--presenter-h))] gap-2 p-2">
+    <div className="flex min-h-[calc(100dvh-var(--presenter-h))] gap-2 p-2">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow-e2"
       >
         {t("app.skip")}
       </a>
-      <header className="flex w-16 shrink-0 flex-col items-center py-2">
+      <header className="sticky top-2 flex h-[calc(100dvh-var(--presenter-h)-1rem)] w-16 shrink-0 flex-col items-center self-start py-2">
         <Link
           href={`/${locale}/overview`}
           aria-label={t("app.name")}

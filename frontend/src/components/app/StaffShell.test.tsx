@@ -30,4 +30,12 @@ describe("StaffShell", () => {
       screen.getByRole("link", { name: "التبديل إلى الإنجليزية" }),
     ).toBeInTheDocument();
   });
+
+  it("offers the appearance settings from the rail", () => {
+    renderIn("en", <StaffShell>x</StaffShell>);
+    expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
 });

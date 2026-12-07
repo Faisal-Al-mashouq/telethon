@@ -110,5 +110,34 @@
     "mcp": "وكيل MCP",
     "scorecard": "بطاقة الأداء",
     "chat": "محادثة الدعم"
+  },
+  "appearance": {
+    "title": "المظهر",
+    "theme": "السمة",
+    "system": "النظام",
+    "light": "فاتح",
+    "dark": "داكن",
+    "lightColours": "ألوان الوضع الفاتح",
+    "darkColours": "ألوان الوضع الداكن",
+    "surfaces": "الألواح",
+    "glass": "زجاجي",
+    "solid": "مصمت",
+    "density": "الكثافة",
+    "comfortable": "مريحة",
+    "compact": "مضغوطة",
+    "reset": "إعادة الضبط",
+    "saved": "محفوظ على هذا الجهاز",
+    "scheme": {
+      "relay": "الافتراضي",
+      "mono": "أحادي",
+      "orchid": "أوركيد",
+      "grove": "بستان",
+      "ocean": "محيط",
+      "ember": "جمر",
+      "iris": "سوسن",
+      "teal": "فيروزي",
+      "air": "نسيم",
+      "oasis": "واحة"
+    }
   }
 }

@@ -99,7 +99,7 @@ function StepIcon({ state, animate }: { state: StepState; animate: boolean }) {
       <span
         aria-hidden="true"
         className={cn(
-          "grid size-5 shrink-0 place-items-center rounded-full bg-accent text-white",
+          "grid size-5 shrink-0 place-items-center rounded-full bg-accent text-on-accent",
           animate && "animate-tick",
         )}
       >

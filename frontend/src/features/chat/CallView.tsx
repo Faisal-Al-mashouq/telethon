@@ -222,7 +222,7 @@ export function CallView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-accent px-4 text-md font-medium text-white hover:bg-accent-hover"
+              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-accent px-4 text-md font-medium text-on-accent hover:bg-accent-hover"
             >
               {t("voice.back")}
             </button>

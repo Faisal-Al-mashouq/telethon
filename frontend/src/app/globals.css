@@ -25,6 +25,7 @@
   --color-canvas: light-dark(#eceef3, #0a0c10);
   --color-surface: light-dark(#ffffff, #121419);
   --color-glass: light-dark(rgb(250 251 253 / 0.56), rgb(26 29 38 / 0.5));
+  --color-glass-solid: light-dark(#f6f7f9, #17191f);
   --color-glass-edge: light-dark(
     rgb(255 255 255 / 0.75),
     rgb(255 255 255 / 0.08)
@@ -56,6 +57,8 @@
     rgb(140 155 255 / 0.4)
   );
   --color-accent-fg: light-dark(#3446cc, #9aa8ff);
+  /* Text and icons on an accent fill. Most schemes take white; the bright ones take black. */
+  --color-on-accent: #ffffff;
 
   /* Aggregator ownership */
   --color-agg: light-dark(#7442a8, #a586d6);
@@ -132,10 +135,10 @@
     0 12px 32px -14px light-dark(rgb(20 24 33 / 0.16), rgb(0 0 0 / 0.6)),
     0 0 0 1px light-dark(rgb(20 24 33 / 0.05), rgb(255 255 255 / 0.06));
   --shadow-ring-accent: 0 0 0 3px
-    light-dark(rgb(58 79 217 / 0.16), rgb(110 130 255 / 0.25));
+    color-mix(in oklch, var(--color-accent) 20%, transparent);
   /* Approve armed by a first press of A: a wide soft halo, distinct from the 2px focus outline. */
   --shadow-armed: 0 0 0 4px
-    light-dark(rgb(58 79 217 / 0.28), rgb(110 130 255 / 0.4));
+    color-mix(in oklch, var(--color-accent) 35%, transparent);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -220,7 +223,7 @@
   }
 
   ::selection {
-    background: light-dark(rgb(58 79 217 / 0.2), rgb(110 130 255 / 0.35));
+    background: color-mix(in oklch, var(--color-accent) 25%, transparent);
     color: var(--color-fg);
   }
 
@@ -301,6 +304,11 @@
       inset 0 0 0 1px var(--color-glass-edge),
       var(--shadow-e2);
   }
+  /* Appearance → Solid: an opaque pane, no blur. */
+  :root[data-glass="solid"] .glass {
+    background: var(--color-glass-solid);
+    backdrop-filter: none;
+  }
   /* The solid rounded frame the work sits in. */
   .frame {
     background: var(--color-surface);
@@ -318,4 +326,730 @@
 }
 html[data-presenter="open"] {
   --presenter-h: 3.5rem;
+}
+
+/*
+  Appearance, after Switchboard. AppearanceMenu writes the choices onto <html>, and an inline
+  script in the [lang] layout applies the saved ones before first paint.
+
+  - data-theme: light or dark forces the colour scheme; absent follows the system.
+  - data-scheme-light / data-scheme-dark: a palette for each mode, chosen separately. Each sets
+    --sl-* or --sd-* variables, and one rule maps the pair onto the tokens with light-dark().
+    With both on "relay" the @theme defaults above apply unchanged.
+  - data-density: compact tightens the spacing unit and steps the type down by about 1px.
+  State colours (danger, warning, success), aggregator purple and the ink bars stay fixed: they
+  carry meaning and are tuned for contrast.
+*/
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-density="compact"] {
+  --spacing: 0.225rem;
+  --text-sm: 0.78125rem;
+  --text-base: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.1875rem;
+  --text-2xl: 1.5rem;
+}
+
+:root[data-scheme-light][data-scheme-dark]:not(
+    [data-scheme-light="relay"][data-scheme-dark="relay"]
+  ) {
+  --ink-3: light-dark(var(--sl-ink-3), var(--sd-ink-3));
+  --color-canvas: light-dark(var(--sl-mesh-base), var(--sd-mesh-base));
+  --glow-1: light-dark(var(--sl-glow-1), var(--sd-glow-1));
+  --glow-2: light-dark(var(--sl-glow-2), var(--sd-glow-2));
+  --color-glass: light-dark(var(--sl-glass), var(--sd-glass));
+  --color-glass-solid: light-dark(var(--sl-glass-solid), var(--sd-glass-solid));
+  --color-surface: light-dark(var(--sl-surface-solid), var(--sd-surface-solid));
+  --color-selected: light-dark(
+    color-mix(in oklch, var(--sl-surface-solid) 90%, transparent),
+    color-mix(in oklch, var(--sd-ink) 8%, transparent)
+  );
+  --color-sunk: color-mix(
+    in oklch,
+    light-dark(var(--sl-ink), var(--sd-ink)) 5%,
+    transparent
+  );
+  --color-line: light-dark(var(--sl-line), var(--sd-line));
+  --color-line-strong: light-dark(var(--sl-line-strong), var(--sd-line-strong));
+  --color-line-input: color-mix(
+    in oklch,
+    var(--ink-3) 80%,
+    var(--color-surface)
+  );
+  --color-fg: light-dark(var(--sl-ink), var(--sd-ink));
+  --color-fg-muted: light-dark(var(--sl-ink-2), var(--sd-ink-2));
+  --color-fg-subtle: var(--ink-3);
+  --color-accent: light-dark(var(--sl-accent-fill), var(--sd-accent-fill));
+  --color-accent-hover: light-dark(
+    var(--sl-accent-fill-hover),
+    var(--sd-accent-fill-hover)
+  );
+  --color-accent-soft: light-dark(var(--sl-accent-soft), var(--sd-accent-soft));
+  --color-accent-line: light-dark(var(--sl-accent-line), var(--sd-accent-line));
+  --color-accent-fg: light-dark(var(--sl-accent-ink), var(--sd-accent-ink));
+  --color-on-accent: light-dark(var(--sl-on-accent), var(--sd-on-accent));
+}
+
+:root[data-scheme-light="relay"] {
+  --sl-mesh-base: #eceef3;
+  --sl-glow-1: rgb(58 79 217 / 0.22);
+  --sl-glow-2: rgb(150 120 220 / 0.16);
+  --sl-glass: rgb(250 251 253 / 0.56);
+  --sl-glass-solid: #f6f7f9;
+  --sl-surface-solid: #ffffff;
+  --sl-ink: #15171c;
+  --sl-ink-2: #4a4f5a;
+  --sl-ink-3: #636975;
+  --sl-line: rgb(20 24 33 / 0.08);
+  --sl-line-strong: rgb(20 24 33 / 0.15);
+  --sl-accent-fill: #3a4fd9;
+  --sl-accent-fill-hover: #3043c4;
+  --sl-accent-ink: #3446cc;
+  --sl-on-accent: #ffffff;
+  --sl-accent-soft: rgb(58 79 217 / 0.09);
+  --sl-accent-line: rgb(58 79 217 / 0.35);
+}
+:root[data-scheme-dark="relay"] {
+  --sd-mesh-base: #0a0c10;
+  --sd-glow-1: rgb(69 96 240 / 0.4);
+  --sd-glow-2: rgb(120 110 200 / 0.14);
+  --sd-glass: rgb(26 29 38 / 0.5);
+  --sd-glass-solid: #17191f;
+  --sd-surface-solid: #121419;
+  --sd-ink: #e9ebf0;
+  --sd-ink-2: #a8adb8;
+  --sd-ink-3: #8b919d;
+  --sd-line: rgb(255 255 255 / 0.07);
+  --sd-line-strong: rgb(255 255 255 / 0.13);
+  --sd-accent-fill: #4560f0;
+  --sd-accent-fill-hover: #5470ff;
+  --sd-accent-ink: #9aa8ff;
+  --sd-on-accent: #ffffff;
+  --sd-accent-soft: rgb(110 130 255 / 0.15);
+  --sd-accent-line: rgb(140 155 255 / 0.4);
+}
+:root[data-scheme-light="mono"] {
+  --sl-mesh-base: #fcfcfc;
+  --sl-glow-1: color-mix(in oklch, #1b4ed8 26%, transparent);
+  --sl-glow-2: color-mix(in oklch, #f4f4f5 60%, transparent);
+  --sl-glass: color-mix(in oklch, #fafafa 60%, transparent);
+  --sl-glass-solid: #fafafa;
+  --sl-surface-solid: #ffffff;
+  --sl-ink: #27272a;
+  --sl-ink-2: color-mix(in oklch, #27272a 55%, #71717b);
+  --sl-ink-3: #71717b;
+  --sl-line: #e4e4e7;
+  --sl-line-strong: #d4d4d8;
+  --sl-accent-fill: #1b4ed8;
+  --sl-accent-fill-hover: color-mix(in oklch, #1b4ed8 88%, black);
+  --sl-accent-ink: #1b4ed8;
+  --sl-on-accent: #ffffff;
+  --sl-accent-soft: #f4f4f5;
+  --sl-accent-line: color-mix(in oklch, #1b4ed8 35%, transparent);
+}
+:root[data-scheme-dark="mono"] {
+  --sd-mesh-base: #0a0a0a;
+  --sd-glow-1: color-mix(in oklch, #346bf1 40%, transparent);
+  --sd-glow-2: color-mix(in oklch, #141414 40%, transparent);
+  --sd-glass: color-mix(in oklch, #000000 55%, transparent);
+  --sd-glass-solid: #000000;
+  --sd-surface-solid: #111111;
+  --sd-ink: #f5f5f5;
+  --sd-ink-2: color-mix(in oklch, #f5f5f5 55%, #818181);
+  --sd-ink-3: #818181;
+  --sd-line: color-mix(in oklch, #f5f5f5 11%, #111111);
+  --sd-line-strong: color-mix(in oklch, #f5f5f5 20%, #111111);
+  --sd-accent-fill: #346bf1;
+  --sd-accent-fill-hover: color-mix(in oklch, #346bf1 88%, white);
+  --sd-accent-ink: color-mix(in oklch, #346bf1 75%, #f5f5f5);
+  --sd-on-accent: #ffffff;
+  --sd-accent-soft: #141414;
+  --sd-accent-line: color-mix(in oklch, #346bf1 40%, transparent);
+}
+:root[data-scheme-light="orchid"] {
+  --sl-mesh-base: oklch(0.982446 0.010114 325.653);
+  --sl-glow-1: color-mix(
+    in oklch,
+    oklch(0.591646 0.217985 0.584) 26%,
+    transparent
+  );
+  --sl-glow-2: color-mix(
+    in oklch,
+    oklch(0.939552 0.024286 321.664) 60%,
+    transparent
+  );
+  --sl-glass: color-mix(
+    in oklch,
+    oklch(0.928886 0.031178 322.592) 60%,
+    transparent
+  );
+  --sl-glass-solid: oklch(0.928886 0.031178 322.592);
+  --sl-surface-solid: oklch(0.971835 0.012884 321.894);
+  --sl-ink: oklch(0.325698 0.116116 325.037);
+  --sl-ink-2: color-mix(
+    in oklch,
+    oklch(0.325698 0.116116 325.037) 55%,
+    oklch(0.494754 0.190937 354.544)
+  );
+  --sl-ink-3: oklch(0.494754 0.190937 354.544);
+  --sl-line: color-mix(
+    in oklch,
+    oklch(0.325698 0.116116 325.037) 11%,
+    oklch(0.971835 0.012884 321.894)
+  );
+  --sl-line-strong: color-mix(
+    in oklch,
+    oklch(0.325698 0.116116 325.037) 20%,
+    oklch(0.971835 0.012884 321.894)
+  );
+  --sl-accent-fill: oklch(0.591646 0.217985 0.584);
+  --sl-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.591646 0.217985 0.584) 88%,
+    black
+  );
+  --sl-accent-ink: oklch(0.591646 0.217985 0.584);
+  --sl-on-accent: oklch(1 0 0);
+  --sl-accent-soft: oklch(0.939552 0.024286 321.664);
+  --sl-accent-line: color-mix(
+    in oklch,
+    oklch(0.591646 0.217985 0.584) 35%,
+    transparent
+  );
+}
+:root[data-scheme-dark="orchid"] {
+  --sd-mesh-base: oklch(0.22813 0.020366 307.469);
+  --sd-glow-1: color-mix(
+    in oklch,
+    oklch(0.460685 0.185347 4.099) 40%,
+    transparent
+  );
+  --sd-glow-2: color-mix(
+    in oklch,
+    oklch(0.364912 0.050794 308.491) 40%,
+    transparent
+  );
+  --sd-glass: color-mix(
+    in oklch,
+    oklch(0.185778 0.019368 322.159) 55%,
+    transparent
+  );
+  --sd-glass-solid: oklch(0.185778 0.019368 322.159);
+  --sd-surface-solid: oklch(0.267101 0.02016 311.799);
+  --sd-ink: oklch(0.980735 0.004092 301.426);
+  --sd-ink-2: color-mix(
+    in oklch,
+    oklch(0.980735 0.004092 301.426) 55%,
+    oklch(0.880303 0.03077 342.696)
+  );
+  --sd-ink-3: oklch(0.880303 0.03077 342.696);
+  --sd-line: color-mix(
+    in oklch,
+    oklch(0.980735 0.004092 301.426) 11%,
+    oklch(0.267101 0.02016 311.799)
+  );
+  --sd-line-strong: color-mix(
+    in oklch,
+    oklch(0.980735 0.004092 301.426) 20%,
+    oklch(0.267101 0.02016 311.799)
+  );
+  --sd-accent-fill: oklch(0.460685 0.185347 4.099);
+  --sd-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.460685 0.185347 4.099) 88%,
+    white
+  );
+  --sd-accent-ink: color-mix(
+    in oklch,
+    oklch(0.460685 0.185347 4.099) 75%,
+    oklch(0.980735 0.004092 301.426)
+  );
+  --sd-on-accent: oklch(0.901233 0.057189 343.694);
+  --sd-accent-soft: oklch(0.364912 0.050794 308.491);
+  --sd-accent-line: color-mix(
+    in oklch,
+    oklch(0.460685 0.185347 4.099) 40%,
+    transparent
+  );
+}
+:root[data-scheme-light="grove"] {
+  --sl-mesh-base: oklch(0.972369 0.005497 157.15);
+  --sl-glow-1: color-mix(
+    in oklch,
+    oklch(0.523295 0.112292 158.089) 26%,
+    transparent
+  );
+  --sl-glow-2: color-mix(
+    in oklch,
+    oklch(0.909438 0.021521 164.612) 60%,
+    transparent
+  );
+  --sl-glass: color-mix(
+    in oklch,
+    oklch(0.936464 0.014601 163.554) 60%,
+    transparent
+  );
+  --sl-glass-solid: oklch(0.936464 0.014601 163.554);
+  --sl-surface-solid: oklch(0.972369 0.005497 157.15);
+  --sl-ink: oklch(0.222003 0.03479 328.979);
+  --sl-ink-2: color-mix(
+    in oklch,
+    oklch(0.222003 0.03479 328.979) 55%,
+    oklch(0.540472 0.014944 326.176)
+  );
+  --sl-ink-3: oklch(0.540472 0.014944 326.176);
+  --sl-line: oklch(0.864831 0.01312 167.255);
+  --sl-line-strong: oklch(0.829746 0.016084 168.234);
+  --sl-accent-fill: oklch(0.523295 0.112292 158.089);
+  --sl-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.523295 0.112292 158.089) 88%,
+    black
+  );
+  --sl-accent-ink: oklch(0.523295 0.112292 158.089);
+  --sl-on-accent: oklch(0.990339 0.008411 325.64);
+  --sl-accent-soft: oklch(0.909438 0.021521 164.612);
+  --sl-accent-line: color-mix(
+    in oklch,
+    oklch(0.523295 0.112292 158.089) 35%,
+    transparent
+  );
+}
+:root[data-scheme-dark="grove"] {
+  --sd-mesh-base: oklch(0.260865 0.02152 162.75);
+  --sd-glow-1: color-mix(
+    in oklch,
+    oklch(0.796228 0.133058 157.319) 40%,
+    transparent
+  );
+  --sd-glow-2: color-mix(
+    in oklch,
+    oklch(0.437021 0.060312 158.962) 40%,
+    transparent
+  );
+  --sd-glass: color-mix(
+    in oklch,
+    oklch(0.309925 0.032827 160.944) 55%,
+    transparent
+  );
+  --sd-glass-solid: oklch(0.309925 0.032827 160.944);
+  --sd-surface-solid: oklch(0.260865 0.02152 162.75);
+  --sd-ink: oklch(0.990339 0.008411 325.64);
+  --sd-ink-2: color-mix(
+    in oklch,
+    oklch(0.990339 0.008411 325.64) 55%,
+    oklch(0.666747 0.004239 187.292)
+  );
+  --sd-ink-3: oklch(0.666747 0.004239 187.292);
+  --sd-line: oklch(0.457475 0.044046 160.971);
+  --sd-line-strong: oklch(0.519849 0.049896 160.863);
+  --sd-accent-fill: oklch(0.796228 0.133058 157.319);
+  --sd-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.796228 0.133058 157.319) 88%,
+    white
+  );
+  --sd-accent-ink: color-mix(
+    in oklch,
+    oklch(0.796228 0.133058 157.319) 75%,
+    oklch(0.990339 0.008411 325.64)
+  );
+  --sd-on-accent: oklch(0.222003 0.03479 328.979);
+  --sd-accent-soft: oklch(0.437021 0.060312 158.962);
+  --sd-accent-line: color-mix(
+    in oklch,
+    oklch(0.796228 0.133058 157.319) 40%,
+    transparent
+  );
+}
+:root[data-scheme-light="ocean"] {
+  --sl-mesh-base: oklch(0.974199 0.002856 241.597);
+  --sl-glow-1: color-mix(
+    in oklch,
+    oklch(0.536684 0.120219 247.01) 26%,
+    transparent
+  );
+  --sl-glow-2: color-mix(
+    in oklch,
+    oklch(0.91295 0.018827 241.836) 60%,
+    transparent
+  );
+  --sl-glass: color-mix(
+    in oklch,
+    oklch(0.939254 0.01193 241.729) 60%,
+    transparent
+  );
+  --sl-glass-solid: oklch(0.939254 0.01193 241.729);
+  --sl-surface-solid: oklch(0.974199 0.002856 241.597);
+  --sl-ink: oklch(0.222003 0.03479 328.979);
+  --sl-ink-2: color-mix(
+    in oklch,
+    oklch(0.222003 0.03479 328.979) 55%,
+    oklch(0.541555 0.017468 323.531)
+  );
+  --sl-ink-3: oklch(0.541555 0.017468 323.531);
+  --sl-line: oklch(0.867646 0.013482 252.362);
+  --sl-line-strong: oklch(0.832939 0.017389 252.598);
+  --sl-accent-fill: oklch(0.536684 0.120219 247.01);
+  --sl-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.536684 0.120219 247.01) 88%,
+    black
+  );
+  --sl-accent-ink: oklch(0.536684 0.120219 247.01);
+  --sl-on-accent: oklch(0.990339 0.008411 325.64);
+  --sl-accent-soft: oklch(0.91295 0.018827 241.836);
+  --sl-accent-line: color-mix(
+    in oklch,
+    oklch(0.536684 0.120219 247.01) 35%,
+    transparent
+  );
+}
+:root[data-scheme-dark="ocean"] {
+  --sd-mesh-base: oklch(0.242641 0.024125 250.573);
+  --sd-glow-1: color-mix(
+    in oklch,
+    oklch(0.758933 0.105833 241.548) 40%,
+    transparent
+  );
+  --sd-glow-2: color-mix(
+    in oklch,
+    oklch(0.413315 0.051874 243.855) 40%,
+    transparent
+  );
+  --sd-glass: color-mix(
+    in oklch,
+    oklch(0.290387 0.032043 247.274) 55%,
+    transparent
+  );
+  --sd-glass-solid: oklch(0.290387 0.032043 247.274);
+  --sd-surface-solid: oklch(0.242641 0.024125 250.573);
+  --sd-ink: oklch(0.990339 0.008411 325.64);
+  --sd-ink-2: color-mix(
+    in oklch,
+    oklch(0.990339 0.008411 325.64) 55%,
+    oklch(0.652227 0.01149 273.31)
+  );
+  --sd-ink-3: oklch(0.652227 0.01149 273.31);
+  --sd-line: oklch(0.438653 0.039496 245.44);
+  --sd-line-strong: oklch(0.500905 0.043574 244.781);
+  --sd-accent-fill: oklch(0.758933 0.105833 241.548);
+  --sd-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.758933 0.105833 241.548) 88%,
+    white
+  );
+  --sd-accent-ink: color-mix(
+    in oklch,
+    oklch(0.758933 0.105833 241.548) 75%,
+    oklch(0.990339 0.008411 325.64)
+  );
+  --sd-on-accent: oklch(0.222003 0.03479 328.979);
+  --sd-accent-soft: oklch(0.413315 0.051874 243.855);
+  --sd-accent-line: color-mix(
+    in oklch,
+    oklch(0.758933 0.105833 241.548) 40%,
+    transparent
+  );
+}
+:root[data-scheme-light="ember"] {
+  --sl-mesh-base: oklch(0.976527 0.002685 60.725);
+  --sl-glow-1: color-mix(
+    in oklch,
+    oklch(0.552831 0.129438 44.656) 26%,
+    transparent
+  );
+  --sl-glow-2: color-mix(
+    in oklch,
+    oklch(0.916502 0.01832 49.597) 60%,
+    transparent
+  );
+  --sl-glass: color-mix(
+    in oklch,
+    oklch(0.942267 0.01151 50.785) 60%,
+    transparent
+  );
+  --sl-glass-solid: oklch(0.942267 0.01151 50.785);
+  --sl-surface-solid: oklch(0.976527 0.002685 60.725);
+  --sl-ink: oklch(0.222003 0.03479 328.979);
+  --sl-ink-2: color-mix(
+    in oklch,
+    oklch(0.222003 0.03479 328.979) 55%,
+    oklch(0.543023 0.017316 331.964)
+  );
+  --sl-ink-3: oklch(0.543023 0.017316 331.964);
+  --sl-line: oklch(0.870631 0.013204 39.431);
+  --sl-line-strong: oklch(0.836213 0.017153 38.661);
+  --sl-accent-fill: oklch(0.552831 0.129438 44.656);
+  --sl-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.552831 0.129438 44.656) 88%,
+    black
+  );
+  --sl-accent-ink: oklch(0.552831 0.129438 44.656);
+  --sl-on-accent: oklch(0.990339 0.008411 325.64);
+  --sl-accent-soft: oklch(0.916502 0.01832 49.597);
+  --sl-accent-line: color-mix(
+    in oklch,
+    oklch(0.552831 0.129438 44.656) 35%,
+    transparent
+  );
+}
+:root[data-scheme-dark="ember"] {
+  --sd-mesh-base: oklch(0.245899 0.019144 42.044);
+  --sd-glow-1: color-mix(
+    in oklch,
+    oklch(0.762174 0.124117 52.082) 40%,
+    transparent
+  );
+  --sd-glow-2: color-mix(
+    in oklch,
+    oklch(0.416048 0.055354 50.484) 40%,
+    transparent
+  );
+  --sd-glass: color-mix(
+    in oklch,
+    oklch(0.293349 0.029554 46.882) 55%,
+    transparent
+  );
+  --sd-glass-solid: oklch(0.293349 0.029554 46.882);
+  --sd-surface-solid: oklch(0.245899 0.019144 42.044);
+  --sd-ink: oklch(0.990339 0.008411 325.64);
+  --sd-ink-2: color-mix(
+    in oklch,
+    oklch(0.990339 0.008411 325.64) 55%,
+    oklch(0.654017 0.009505 13.287)
+  );
+  --sd-ink-3: oklch(0.654017 0.009505 13.287);
+  --sd-line: oklch(0.44099 0.040202 48.807);
+  --sd-line-strong: oklch(0.503003 0.045721 49.44);
+  --sd-accent-fill: oklch(0.762174 0.124117 52.082);
+  --sd-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.762174 0.124117 52.082) 88%,
+    white
+  );
+  --sd-accent-ink: color-mix(
+    in oklch,
+    oklch(0.762174 0.124117 52.082) 75%,
+    oklch(0.990339 0.008411 325.64)
+  );
+  --sd-on-accent: oklch(0.222003 0.03479 328.979);
+  --sd-accent-soft: oklch(0.416048 0.055354 50.484);
+  --sd-accent-line: color-mix(
+    in oklch,
+    oklch(0.762174 0.124117 52.082) 40%,
+    transparent
+  );
+}
+:root[data-scheme-light="iris"] {
+  --sl-mesh-base: oklch(0.976531 0.003855 303.226);
+  --sl-glow-1: color-mix(
+    in oklch,
+    oklch(0.525348 0.15373 294.176) 26%,
+    transparent
+  );
+  --sl-glow-2: color-mix(
+    in oklch,
+    oklch(0.914882 0.022965 299.986) 60%,
+    transparent
+  );
+  --sl-glass: color-mix(
+    in oklch,
+    oklch(0.941387 0.014687 300.474) 60%,
+    transparent
+  );
+  --sl-glass-solid: oklch(0.941387 0.014687 300.474);
+  --sl-surface-solid: oklch(0.976531 0.003855 303.226);
+  --sl-ink: oklch(0.222003 0.03479 328.979);
+  --sl-ink-2: color-mix(
+    in oklch,
+    oklch(0.222003 0.03479 328.979) 55%,
+    oklch(0.543042 0.018894 325.652)
+  );
+  --sl-ink-3: oklch(0.543042 0.018894 325.652);
+  --sl-line: oklch(0.869608 0.018226 303.859);
+  --sl-line-strong: oklch(0.834773 0.023405 303.676);
+  --sl-accent-fill: oklch(0.525348 0.15373 294.176);
+  --sl-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.525348 0.15373 294.176) 88%,
+    black
+  );
+  --sl-accent-ink: oklch(0.525348 0.15373 294.176);
+  --sl-on-accent: oklch(0.990339 0.008411 325.64);
+  --sl-accent-soft: oklch(0.914882 0.022965 299.986);
+  --sl-accent-line: color-mix(
+    in oklch,
+    oklch(0.525348 0.15373 294.176) 35%,
+    transparent
+  );
+}
+:root[data-scheme-dark="iris"] {
+  --sd-mesh-base: oklch(0.225975 0.031062 293.741);
+  --sd-glow-1: color-mix(
+    in oklch,
+    oklch(0.671712 0.169136 293.929) 40%,
+    transparent
+  );
+  --sd-glow-2: color-mix(
+    in oklch,
+    oklch(0.372436 0.07841 294.204) 40%,
+    transparent
+  );
+  --sd-glass: color-mix(
+    in oklch,
+    oklch(0.266743 0.044689 294.138) 55%,
+    transparent
+  );
+  --sd-glass-solid: oklch(0.266743 0.044689 294.138);
+  --sd-surface-solid: oklch(0.225975 0.031062 293.741);
+  --sd-ink: oklch(0.990339 0.008411 325.64);
+  --sd-ink-2: color-mix(
+    in oklch,
+    oklch(0.990339 0.008411 325.64) 55%,
+    oklch(0.640465 0.016197 304.171)
+  );
+  --sd-ink-3: oklch(0.640465 0.016197 304.171);
+  --sd-line: oklch(0.40874 0.058536 295.893);
+  --sd-line-strong: oklch(0.46756 0.065775 296.265);
+  --sd-accent-fill: oklch(0.671712 0.169136 293.929);
+  --sd-accent-fill-hover: color-mix(
+    in oklch,
+    oklch(0.671712 0.169136 293.929) 88%,
+    white
+  );
+  --sd-accent-ink: color-mix(
+    in oklch,
+    oklch(0.671712 0.169136 293.929) 75%,
+    oklch(0.990339 0.008411 325.64)
+  );
+  --sd-on-accent: oklch(0.222003 0.03479 328.979);
+  --sd-accent-soft: oklch(0.372436 0.07841 294.204);
+  --sd-accent-line: color-mix(
+    in oklch,
+    oklch(0.671712 0.169136 293.929) 40%,
+    transparent
+  );
+}
+:root[data-scheme-light="teal"] {
+  --sl-mesh-base: #fafafa;
+  --sl-glow-1: color-mix(in oklch, #009688 22%, transparent);
+  --sl-glow-2: color-mix(in oklch, #9fe8dc 40%, transparent);
+  --sl-glass: color-mix(in oklch, #f5f5f5 62%, transparent);
+  --sl-glass-solid: #f5f5f5;
+  --sl-surface-solid: #ffffff;
+  --sl-ink: #000000de;
+  --sl-ink-2: #00000099;
+  --sl-ink-3: #0000008a;
+  --sl-line: #0000001a;
+  --sl-line-strong: #0000001f;
+  --sl-accent-fill: #009688;
+  --sl-accent-fill-hover: #00695c;
+  --sl-accent-ink: #00756a;
+  --sl-on-accent: #ffffff;
+  --sl-accent-soft: #e6faf7;
+  --sl-accent-line: color-mix(in oklch, #009688 40%, transparent);
+}
+:root[data-scheme-dark="teal"] {
+  --sd-mesh-base: #07090c;
+  --sd-glow-1: color-mix(in oklch, #00b89c 34%, transparent);
+  --sd-glow-2: color-mix(in oklch, #003631 60%, transparent);
+  --sd-glass: color-mix(in oklch, #18181d 62%, transparent);
+  --sd-glass-solid: #18181d;
+  --sd-surface-solid: #161616;
+  --sd-ink: #ffffffde;
+  --sd-ink-2: #ffffff99;
+  --sd-ink-3: #ffffff8a;
+  --sd-line: #ffffff1a;
+  --sd-line-strong: #ffffff2e;
+  --sd-accent-fill: #00b89c;
+  --sd-accent-fill-hover: #00c5a8;
+  --sd-accent-ink: #2ecab1;
+  --sd-on-accent: #000000;
+  --sd-accent-soft: color-mix(in oklch, #00b89c 14%, transparent);
+  --sd-accent-line: color-mix(in oklch, #00b89c 40%, transparent);
+}
+:root[data-scheme-light="air"] {
+  --sl-mesh-base: #e6faf7;
+  --sl-glow-1: color-mix(in oklch, #00b89c 30%, transparent);
+  --sl-glow-2: color-mix(in oklch, #9fe8dc 55%, transparent);
+  --sl-glass: color-mix(in oklch, #f1fcfa 62%, transparent);
+  --sl-glass-solid: #f1fcfa;
+  --sl-surface-solid: #ffffff;
+  --sl-ink: #000000de;
+  --sl-ink-2: #00000099;
+  --sl-ink-3: #0000008a;
+  --sl-line: #0000001a;
+  --sl-line-strong: #0000001f;
+  --sl-accent-fill: #009688;
+  --sl-accent-fill-hover: #00695c;
+  --sl-accent-ink: #00756a;
+  --sl-on-accent: #ffffff;
+  --sl-accent-soft: #cff4ee;
+  --sl-accent-line: color-mix(in oklch, #009688 40%, transparent);
+}
+:root[data-scheme-dark="air"] {
+  --sd-mesh-base: #001f1c;
+  --sd-glow-1: color-mix(in oklch, #00b89c 40%, transparent);
+  --sd-glow-2: color-mix(in oklch, #00534b 60%, transparent);
+  --sd-glass: color-mix(in oklch, #062723 62%, transparent);
+  --sd-glass-solid: #062723;
+  --sd-surface-solid: #0b1e1c;
+  --sd-ink: #ffffffde;
+  --sd-ink-2: #ffffff99;
+  --sd-ink-3: #ffffff8a;
+  --sd-line: #ffffff1a;
+  --sd-line-strong: #ffffff2e;
+  --sd-accent-fill: #00b89c;
+  --sd-accent-fill-hover: #00c5a8;
+  --sd-accent-ink: #66d9c6;
+  --sd-on-accent: #000000;
+  --sd-accent-soft: color-mix(in oklch, #00b89c 18%, transparent);
+  --sd-accent-line: color-mix(in oklch, #00b89c 40%, transparent);
+}
+:root[data-scheme-light="oasis"] {
+  --sl-mesh-base: #fafafa;
+  --sl-glow-1: color-mix(in oklch, #9acc1a 24%, transparent);
+  --sl-glow-2: color-mix(in oklch, #d0f94a 30%, transparent);
+  --sl-glass: color-mix(in oklch, #f5f5f5 62%, transparent);
+  --sl-glass-solid: #f5f5f5;
+  --sl-surface-solid: #ffffff;
+  --sl-ink: #000000de;
+  --sl-ink-2: #00000099;
+  --sl-ink-3: #0000008a;
+  --sl-line: #0000001a;
+  --sl-line-strong: #0000001f;
+  --sl-accent-fill: #7fae14;
+  --sl-accent-fill-hover: #5f860f;
+  --sl-accent-ink: #5f860f;
+  --sl-on-accent: #000000;
+  --sl-accent-soft: #f9feea;
+  --sl-accent-line: color-mix(in oklch, #7fae14 40%, transparent);
+}
+:root[data-scheme-dark="oasis"] {
+  --sd-mesh-base: #07090c;
+  --sd-glow-1: color-mix(in oklch, #9acc1a 30%, transparent);
+  --sd-glow-2: color-mix(in oklch, #263a05 60%, transparent);
+  --sd-glass: color-mix(in oklch, #18181d 62%, transparent);
+  --sd-glass-solid: #18181d;
+  --sd-surface-solid: #161616;
+  --sd-ink: #ffffffde;
+  --sd-ink-2: #ffffff99;
+  --sd-ink-3: #ffffff8a;
+  --sd-line: #ffffff1a;
+  --sd-line-strong: #ffffff2e;
+  --sd-accent-fill: #b8e636;
+  --sd-accent-fill-hover: #d0f94a;
+  --sd-accent-ink: #d0f94a;
+  --sd-on-accent: #000000;
+  --sd-accent-soft: color-mix(in oklch, #b8e636 14%, transparent);
+  --sd-accent-line: color-mix(in oklch, #b8e636 40%, transparent);
 }

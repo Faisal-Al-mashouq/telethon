@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { AppProviders } from "@/components/app/AppProviders";
 import { dirOf, isLocale, locales } from "@/i18n/config";
+import { appearanceInitScript } from "@/lib/appearance";
 import "../globals.css";
 
 const latin = Geist({
@@ -56,7 +57,13 @@ export default async function LocaleLayout({
       dir={dirOf(lang)}
       data-presenter="open"
       className={`${latin.variable} ${arabic.variable} ${mono.variable}`}
+      // The appearance script below sets data attributes on <html> before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Apply the saved appearance before first paint, so the page never flashes the default. */}
+        <script dangerouslySetInnerHTML={{ __html: appearanceInitScript }} />
+      </head>
       <body className="min-h-dvh pb-[var(--presenter-h)]">
         <AppProviders locale={lang}>{children}</AppProviders>
       </body>

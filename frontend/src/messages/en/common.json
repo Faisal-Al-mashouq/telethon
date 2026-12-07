@@ -106,5 +106,34 @@
     "mcp": "MCP agent",
     "scorecard": "Scorecard",
     "chat": "Support chat"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "lightColours": "Light colours",
+    "darkColours": "Dark colours",
+    "surfaces": "Panes",
+    "glass": "Glass",
+    "solid": "Solid",
+    "density": "Density",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "reset": "Reset",
+    "saved": "Saved on this device",
+    "scheme": {
+      "relay": "Default",
+      "mono": "Mono",
+      "orchid": "Orchid",
+      "grove": "Grove",
+      "ocean": "Ocean",
+      "ember": "Ember",
+      "iris": "Iris",
+      "teal": "Teal",
+      "air": "Air",
+      "oasis": "Oasis"
+    }
   }
 }

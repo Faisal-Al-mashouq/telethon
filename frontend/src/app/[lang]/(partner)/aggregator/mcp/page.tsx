@@ -1,3 +1,12 @@
-export default function Page() {
-  return <div className="p-8 text-fg-muted">(partner)/aggregator/mcp</div>;
+import { Suspense } from "react";
+import { McpScreen } from "@/features/aggregator/McpScreen";
+
+export const metadata = { title: "MCP agent" };
+
+export default function AggregatorMcpPage() {
+  return (
+    <Suspense>
+      <McpScreen />
+    </Suspense>
+  );
 }

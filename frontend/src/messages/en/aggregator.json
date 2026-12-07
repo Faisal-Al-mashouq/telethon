@@ -5,5 +5,132 @@
     "mcp": "MCP agent",
     "poweredBy": "Cases from Soob, powered by CaseRelay",
     "nav": "Portal"
+  },
+  "list": {
+    "title": "Cases from Soob",
+    "intro": "Soob's AI diagnosed each case and a Soob reviewer approved it before it reached you. Post a fix before the timer runs out.",
+    "responseTime": "Response time {hours} h",
+    "openHeading": "Open",
+    "fixedHeading": "Recently fixed",
+    "openLabel": "Open cases",
+    "fixedLabel": "Recently fixed cases",
+    "customersWaiting": {
+      "one": "{count} customer waiting",
+      "other": "{count} customers waiting"
+    },
+    "agentOn": "{name} is working cases",
+    "agentOff": "{name} is paused",
+    "columns": {
+      "case": "Case",
+      "status": "Status",
+      "customers": "Customers",
+      "received": "Received",
+      "reminders": "Reminders",
+      "timeLeft": "Time left to fix",
+      "fixedIn": "Time to fix",
+      "fixedBy": "Fixed by"
+    },
+    "reminders": "{sent} of {total}",
+    "fixedIn": "Fixed in {time}",
+    "onTime": "On time",
+    "late": "Late",
+    "emptyTitle": "No open cases from Soob",
+    "emptyBody": "When Soob approves a fault on your side, it arrives here with its evidence pack and a response timer.",
+    "noFixed": "Nothing fixed yet."
+  },
+  "sla": {
+    "label": "Response time used",
+    "reminder": "Reminder at {pct}"
+  },
+  "detail": {
+    "back": "All cases",
+    "received": "Received {time}",
+    "timeLeft": "Time left to fix",
+    "due": "Due {time}",
+    "fixedAt": "Fixed at {time}",
+    "notFoundBody": "This case isn't in your portal. It may belong to another partner, or the link is wrong."
+  },
+  "pack": {
+    "heading": "Evidence pack",
+    "from": "From Soob",
+    "privacy": "Only what this case needs. Customer names, numbers and orders stay with Soob.",
+    "diagnosis": "Soob's diagnosis",
+    "approvedBy": "Approved by",
+    "editedBy": "Owner confirmed by {name} at Soob",
+    "lowTitle": "Low confidence",
+    "lowBody": "Soob's AI was unsure about this one. A Soob reviewer confirmed you as the owner; check the evidence before you change anything.",
+    "customers": "Customers affected",
+    "traceId": "Trace",
+    "trace": "Failing request",
+    "logs": "Log lines from your side",
+    "metric": "Impact"
+  },
+  "thread": {
+    "heading": "Case thread",
+    "label": "Messages on this case",
+    "role": {
+      "soob": "Soob",
+      "aggregator": "Your team",
+      "agent": "Your AI agent",
+      "system": "Automatic"
+    },
+    "kind": {
+      "sent": "Sent to you",
+      "reminder": "Reminder",
+      "acknowledged": "Acknowledged",
+      "status": "Status update",
+      "fix": "Fix posted"
+    }
+  },
+  "fix": {
+    "heading": "Post fix",
+    "label": "What did you fix?",
+    "hint": "Soob sees this note. Posting it stops the timer and every affected customer gets an update in their language.",
+    "placeholder": "e.g. Released the profiles stuck after the certificate rotation. Downloads work again.",
+    "required": "Describe the fix before you post it.",
+    "submit": "Post fix",
+    "postedTitle": "Fix posted",
+    "postedBody": "The timer stopped at {time}. Soob is updating {customers}.",
+    "toast": "Fix posted. Timer stopped at {time}."
+  },
+  "mcp": {
+    "title": "MCP connection",
+    "intro": "Your AI agent connects to CaseRelay over MCP. It gets new cases as Soob approves them, reads the evidence and posts fixes, like your team does here.",
+    "connection": "Connection",
+    "endpoint": "Endpoint",
+    "apiKey": "API key",
+    "show": "Show key",
+    "hide": "Hide key",
+    "copyEndpoint": "Copy endpoint",
+    "copyKey": "Copy API key",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't copy. Select the text and copy it instead.",
+    "status": "Status",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "agent": "Agent",
+    "lastSeen": "Last call",
+    "neverSeen": "No calls yet",
+    "auto": "Work cases automatically",
+    "autoHint": "The agent acknowledges each new case and posts the fix when it has one.",
+    "tools": "Tools",
+    "toolsCalls": "Your agent can call",
+    "toolsEvents": "CaseRelay sends your agent",
+    "tool": {
+      "list_open_cases": "Lists your open cases with their time left.",
+      "get_case": "Reads one case: diagnosis, status and thread.",
+      "get_evidence": "Pulls the evidence pack: trace, log lines and metric.",
+      "update_status": "Acknowledges a case or marks it as being fixed.",
+      "post_fix": "Posts the fix note and stops the case's timer.",
+      "notify_new_case": "A new case was approved and sent to you.",
+      "reminder": "A case passed 50%, 75% or 90% of its response time."
+    },
+    "log": "Live activity",
+    "logLabel": "Agent activity, newest first",
+    "live": "Live",
+    "in": "From your agent",
+    "out": "To your agent",
+    "logEmptyTitle": "No agent activity yet",
+    "logEmptyBody": "When Soob sends you a case, CaseRelay notifies your agent and every call shows up here."
   }
 }

@@ -1,3 +1,20 @@
-export default function Page() {
-  return <div className="p-8 text-fg-muted">(partner)/aggregator/[id]</div>;
+import { Suspense } from "react";
+import { AggregatorCaseScreen } from "@/features/aggregator/AggregatorCaseScreen";
+
+export const metadata = { title: "Case" };
+
+// Case ids are created live in the browser demo, so they can't be listed at build time.
+export const dynamicParams = true;
+
+export default async function AggregatorCasePage({
+  params,
+}: {
+  params: Promise<{ lang: string; id: string }>;
+}) {
+  const { id } = await params;
+  return (
+    <Suspense>
+      <AggregatorCaseScreen id={decodeURIComponent(id)} />
+    </Suspense>
+  );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -11,7 +11,7 @@ import { scenarios } from "@/data/scenarios";
 import type { ChatMessage, Order, ScenarioId } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { useNow } from "@/store/clock";
-import { useDemo } from "@/store/demo";
+import { useDemo, whenApplied, type ActionResult } from "@/store/demo";
 import { CallView } from "./CallView";
 import { ChatHeader } from "./ChatHeader";
 import { CodeStep } from "./CodeStep";
@@ -45,9 +45,32 @@ const suggestions: {
   { id: "bundle", scenario: 3 },
 ];
 
+/** Run a store action, then `then` once it has taken effect. */
+type Attempt = (action: () => ActionResult, then?: () => void) => void;
+
+/**
+ * Keeps the chat honest when the server doesn't take a step: the step that failed (and nothing
+ * after it) can be run again with `retryFailed`. Locally every step succeeds at once.
+ */
+function useAttempt() {
+  const [retryFailed, setRetryFailed] = useState<(() => void) | null>(null);
+  const attempt: Attempt = useCallback(function run(action, then) {
+    whenApplied(
+      action(),
+      () => {
+        setRetryFailed(null);
+        then?.();
+      },
+      () => setRetryFailed(() => () => run(action, then)),
+    );
+  }, []);
+  return { attempt, retryFailed };
+}
+
 /** The customer's front door: L0 in a chat, with a voice call one tap away. */
 export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
   const { state, retry } = useScreenState();
+  const { attempt, retryFailed } = useAttempt();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -63,7 +86,7 @@ export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
   };
 
   const startOver = () => {
-    useDemo.getState().chatReset();
+    attempt(() => useDemo.getState().chatReset());
     if (view === "call") showView("chat");
   };
 
@@ -83,13 +106,15 @@ export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
   } else if (state === "error") {
     body = <StatePanel kind="error" onRetry={retry} className="flex-1" />;
   } else if (view === "call") {
-    body = <CallPane onClose={() => showView("chat")} />;
+    body = <CallPane onClose={() => showView("chat")} attempt={attempt} />;
   } else {
     body = (
       <Conversation
         replyDelayMs={replyDelayMs}
         fresh={state === "empty"}
         onLeaveFresh={retry}
+        attempt={attempt}
+        retryFailed={retryFailed}
       />
     );
   }
@@ -120,13 +145,19 @@ function Conversation({
   replyDelayMs,
   fresh,
   onLeaveFresh,
+  attempt,
+  retryFailed,
 }: {
   replyDelayMs: number;
   /** The forced empty state: a brand-new conversation, whatever is stored. */
   fresh: boolean;
   onLeaveFresh: () => void;
+  attempt: Attempt;
+  /** Set when the last step didn't reach the server: runs it again. */
+  retryFailed: (() => void) | null;
 }) {
   const t = useT("chat");
+  const tc = useT("common");
   const l = useL();
   const { locale } = useLocale();
   const now = useNow();
@@ -146,7 +177,8 @@ function Conversation({
   const theCase = fresh ? undefined : chatCase(data);
 
   const last = session.messages.at(-1);
-  const awaiting = !fresh && l0Reply(session, orders, locale) !== null;
+  const awaiting =
+    !fresh && !retryFailed && l0Reply(session, orders, locale) !== null;
   const searching = awaiting && session.step === "code";
   const lastId = last?.id;
   // What was on screen when the chat opened sits still; anything that arrives after rises in.
@@ -167,15 +199,24 @@ function Conversation({
         if (chat.messages.at(-1)?.id !== lastId) return;
         const turn = l0Reply(chat, customerOrders(store.data), locale);
         if (!turn) return;
-        if (turn.escalate)
-          store.escalate({ ...turn.escalate, channel: "chat" });
-        store.chatAppend(turn.messages);
-        if (turn.step) store.chatStep(turn.step);
+        const { escalate, step } = turn;
+        // Each step waits for the one before, so L0 never says the case was passed on when it wasn't.
+        const setStep = step
+          ? () => attempt(() => store.chatStep(step))
+          : undefined;
+        const reply = () =>
+          attempt(() => store.chatAppend(turn.messages), setStep);
+        if (escalate)
+          attempt(
+            () => store.escalate({ ...escalate, channel: "chat" }),
+            reply,
+          );
+        else reply();
       },
       searching ? replyDelayMs * 1.6 : replyDelayMs,
     );
     return () => clearTimeout(timer);
-  }, [awaiting, lastId, searching, locale, replyDelayMs]);
+  }, [awaiting, lastId, searching, locale, replyDelayMs, attempt]);
 
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -185,11 +226,11 @@ function Conversation({
 
   const send = (message: NewMessage) => {
     const store = useDemo.getState();
+    const post = () => attempt(() => store.chatAppend([message]));
     if (fresh) {
-      store.chatReset();
+      attempt(() => store.chatReset(), post);
       onLeaveFresh();
-    }
-    store.chatAppend([message]);
+    } else post();
   };
 
   const lastTrackerId = session.messages.findLast(
@@ -281,6 +322,21 @@ function Conversation({
         </div>
       </div>
       <div className="shrink-0 border-t border-line bg-surface px-3 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {retryFailed && (
+          <div
+            role="alert"
+            className="mb-2 flex items-center justify-between gap-3 text-sm text-danger-fg"
+          >
+            <p className="text-pretty">{t("error.failed")}</p>
+            <button
+              type="button"
+              onClick={retryFailed}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-sm px-1 font-medium text-accent-fg underline underline-offset-3 hover:text-accent-hover"
+            >
+              {tc("states.retry")}
+            </button>
+          </div>
+        )}
         <Composer
           key={step}
           onSend={(text) => send({ from: "customer", text })}
@@ -311,7 +367,13 @@ function Conversation({
 }
 
 /** The voice view. What the call is about is fixed when it starts. */
-function CallPane({ onClose }: { onClose: () => void }) {
+function CallPane({
+  onClose,
+  attempt,
+}: {
+  onClose: () => void;
+  attempt: Attempt;
+}) {
   const t = useT("chat");
   const l = useL();
   const { locale } = useLocale();
@@ -354,16 +416,22 @@ function CallPane({ onClose }: { onClose: () => void }) {
     if (context.mode !== "report" || store.data.chat.caseId) return;
     const order = rankOrders(statement, orders).best?.order ?? orders[0];
     if (!order) return;
-    store.escalate({
-      orderId: order.id,
-      text: statement,
-      locale: detectLocale(statement, locale),
-      channel: "voice",
-    });
-    store.chatAppend([
-      { from: "customer", text: statement },
-      { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
-    ]);
+    attempt(
+      () =>
+        store.escalate({
+          orderId: order.id,
+          text: statement,
+          locale: detectLocale(statement, locale),
+          channel: "voice",
+        }),
+      () =>
+        attempt(() =>
+          store.chatAppend([
+            { from: "customer", text: statement },
+            { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
+          ]),
+        ),
+    );
   };
 
   return <CallView context={context} onEnd={onEnd} onBack={onClose} />;

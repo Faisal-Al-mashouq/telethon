@@ -90,6 +90,15 @@
     "emptyTitle": "Nothing here",
     "notFound": "We couldn't find that."
   },
+  "remote": {
+    "network": "Can't reach the server. Check your connection and try again.",
+    "forbidden": "You don't have permission to do that.",
+    "notFound": "This item no longer exists. Refresh to see the latest.",
+    "conflict": "Someone already changed this. Check the latest and try again.",
+    "invalid": "That wasn't accepted. Check what you entered and try again.",
+    "server": "Something went wrong on the server. Try again in a moment.",
+    "reconnecting": "Reconnecting to the server…"
+  },
   "actions": {
     "close": "Close",
     "cancel": "Cancel",

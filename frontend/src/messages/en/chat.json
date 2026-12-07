@@ -44,6 +44,9 @@
     "send": "Send",
     "placeholderWidget": "Answer above to continue"
   },
+  "error": {
+    "failed": "Something didn't go through. Check your connection and try again."
+  },
   "phone": {
     "label": "Mobile number",
     "country": "Saudi Arabia",

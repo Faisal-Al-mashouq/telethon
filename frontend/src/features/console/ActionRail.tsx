@@ -38,7 +38,7 @@ import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { useDemo } from "@/store/demo";
+import { useDemo, whenApplied } from "@/store/demo";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
 
@@ -115,12 +115,11 @@ export function ActionRail({
 
   const doApprove = () => {
     if (!canApprove) return;
-    approve(kase.id);
-    toast.success(
+    const message =
       verdict.owner === "customer"
         ? t("toast.approvedCustomer")
-        : t("toast.approved", { owner: ownerName }),
-    );
+        : t("toast.approved", { owner: ownerName });
+    whenApplied(approve(kase.id), () => toast.success(message));
   };
 
   // Closing a panel puts focus back on the button that opened it, so the reviewer keeps their place.
@@ -348,10 +347,11 @@ export function ActionRail({
               <Button
                 size="sm"
                 className="mt-1"
-                onClick={() => {
-                  markFixed(kase.id);
-                  toast.success(t("toast.fixed"));
-                }}
+                onClick={() =>
+                  whenApplied(markFixed(kase.id), () =>
+                    toast.success(t("toast.fixed")),
+                  )
+                }
               >
                 <Wrench aria-hidden="true" />
                 {verdict.owner === "customer"
@@ -498,12 +498,14 @@ function EditForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
       (owner !== "aggregator" || aggregatorId === verdict.aggregatorId) &&
       text === original;
     if (!unchanged) {
-      edit(kase.id, {
-        owner,
-        aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
-        description: text !== original ? text : undefined,
-      });
-      toast.success(t("toast.edited"));
+      whenApplied(
+        edit(kase.id, {
+          owner,
+          aggregatorId: owner === "aggregator" ? aggregatorId : undefined,
+          description: text !== original ? text : undefined,
+        }),
+        () => toast.success(t("toast.edited")),
+      );
     }
     onDone();
   };
@@ -605,8 +607,9 @@ function RejectForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
       setError(true);
       return;
     }
-    reject(kase.id, reason.trim());
-    toast(t("toast.rejected"));
+    whenApplied(reject(kase.id, reason.trim()), () =>
+      toast(t("toast.rejected")),
+    );
     onDone();
   };
 
@@ -655,8 +658,8 @@ function ReassignForm({ kase, onDone }: { kase: Case; onDone: () => void }) {
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    reassign(kase.id, to);
-    toast(t("toast.reassigned", { name: l(people[to].name) }));
+    const message = t("toast.reassigned", { name: l(people[to].name) });
+    whenApplied(reassign(kase.id, to), () => toast(message));
     onDone();
   };
 

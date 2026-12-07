@@ -17,7 +17,7 @@ import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatTimer } from "@/lib/format";
 import { useNow } from "@/store/clock";
-import { useDemo } from "@/store/demo";
+import { useDemo, whenApplied } from "@/store/demo";
 
 const SPAWN_COUNT = 20;
 const RESET_ARM_MS = 3000;
@@ -105,12 +105,13 @@ export function PresenterBar() {
   }
 
   const trigger = (id: ScenarioId) => {
-    useDemo.getState().trigger(id);
-    toast.message(t("toast.triggered", { title: l(scenarios[id].title) }));
+    const message = t("toast.triggered", { title: l(scenarios[id].title) });
+    whenApplied(useDemo.getState().trigger(id), () => toast.message(message));
   };
   const spawn = () => {
-    useDemo.getState().spawn(SPAWN_COUNT, latestScenario());
-    toast.message(t("toast.spawned", { count: SPAWN_COUNT }));
+    whenApplied(useDemo.getState().spawn(SPAWN_COUNT, latestScenario()), () =>
+      toast.message(t("toast.spawned", { count: SPAWN_COUNT })),
+    );
   };
   const reset = () => {
     window.clearTimeout(disarm.current);
@@ -120,8 +121,9 @@ export function PresenterBar() {
       return;
     }
     setArmed(false);
-    useDemo.getState().reset();
-    toast.message(t("toast.reset"));
+    whenApplied(useDemo.getState().reset(), () =>
+      toast.message(t("toast.reset")),
+    );
   };
 
   const ctl =

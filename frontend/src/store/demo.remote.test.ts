@@ -1,31 +1,56 @@
 import { act } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DemoApi } from "@/data/api";
+import {
+  DemoApiError,
+  createDemoApi,
+  type DemoApi,
+  type Snapshot,
+} from "@/data/api";
 import type { Command } from "@/data/commands";
 import { createInitialData } from "@/data/engine";
 import type { DemoData } from "@/data/state";
+import { FakeEventSource, asEventSource } from "@/test/fakeEventSource";
 import {
   STORAGE_KEY,
   configureDemoBackend,
   hydrateDemo,
   useDemo,
+  whenApplied,
 } from "./demo";
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    message: vi.fn(),
+    dismiss: vi.fn(),
+  }),
+}));
 
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
 const SERVER = createInitialData(T0 - 5_000);
 
+/** A server answer with no revision header, like an older backend's. */
+const unversioned = (data: DemoData): Snapshot => ({
+  data,
+  revision: undefined,
+});
+
 /** A backend in memory: records commands, answers with a canned snapshot, and pushes stream events on demand. */
-function fakeApi(reply: (cmd: Command) => Promise<DemoData>) {
+function fakeApi(reply: (cmd: Command) => Promise<Snapshot>) {
   const sent: Command[] = [];
-  let push: ((d: DemoData) => void) | undefined;
+  let push: ((d: DemoData, revision: number | undefined) => void) | undefined;
+  let fail: ((e: unknown, connectionLost: boolean) => void) | undefined;
   const unsubscribe = vi.fn();
   const api: DemoApi = {
     send: (cmd) => {
       sent.push(cmd);
       return reply(cmd);
     },
-    subscribe: (onData) => {
+    subscribe: (onData, onError) => {
       push = onData;
+      fail = onError;
       return unsubscribe;
     },
   };
@@ -33,17 +58,38 @@ function fakeApi(reply: (cmd: Command) => Promise<DemoData>) {
     api,
     sent,
     unsubscribe,
-    push: (d: DemoData) => push?.(d),
+    push: (d: DemoData, revision?: number) => push?.(d, revision),
+    /** The stream drops (or, with `connectionLost` false, sends something unreadable). */
+    fail: (connectionLost = true) => fail?.(new Event("error"), connectionLost),
     get subscribed() {
       return push !== undefined;
     },
   };
 }
 
+/** A copy of the server's data that can be told apart from the others. */
+const version = (n: number): DemoData => ({ ...SERVER, demoStartedAt: n });
+
+/** A reply that settles when the test says so. */
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   useDemo.setState({ data: createInitialData(0), ready: false });
+  document.documentElement.lang = "en";
+  vi.mocked(toast).mockClear();
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.dismiss).mockClear();
 });
 afterEach(() => {
   configureDemoBackend(undefined);
@@ -55,14 +101,14 @@ describe("demo store, remote mode", () => {
   // First, so no earlier hydrateDemo() in this file has installed the listener already.
   it("does not follow other tabs' storage in remote mode", async () => {
     const add = vi.spyOn(window, "addEventListener");
-    configureDemoBackend(fakeApi(async () => SERVER).api);
+    configureDemoBackend(fakeApi(async () => unversioned(SERVER)).api);
     await hydrateDemo();
     expect(add.mock.calls.some(([type]) => type === "storage")).toBe(false);
   });
 
   it("sends an action as a Command and adopts the returned snapshot", async () => {
     const after = { ...SERVER, agentAuto: false };
-    const server = fakeApi(async () => after);
+    const server = fakeApi(async () => unversioned(after));
     configureDemoBackend(server.api);
 
     act(() => useDemo.getState().reject("CR-24811", "Wrong owner"));
@@ -75,7 +121,7 @@ describe("demo store, remote mode", () => {
   });
 
   it("routes setAgentAuto and reset through the backend too", async () => {
-    const server = fakeApi(async () => SERVER);
+    const server = fakeApi(async () => unversioned(SERVER));
     configureDemoBackend(server.api);
     const before = useDemo.getState().data;
 
@@ -91,7 +137,7 @@ describe("demo store, remote mode", () => {
   });
 
   it("leaves ticking to the server", () => {
-    configureDemoBackend(fakeApi(async () => SERVER).api);
+    configureDemoBackend(fakeApi(async () => unversioned(SERVER)).api);
     const before = useDemo.getState().data;
     vi.setSystemTime(T0 + 60_000);
     act(() => useDemo.getState().tick());
@@ -114,7 +160,7 @@ describe("demo store, remote mode", () => {
   });
 
   it("hydrates from the stream: adopts each snapshot and becomes ready on the first", async () => {
-    const server = fakeApi(async () => SERVER);
+    const server = fakeApi(async () => unversioned(SERVER));
     configureDemoBackend(server.api);
 
     await hydrateDemo();
@@ -142,7 +188,7 @@ describe("demo store, remote mode", () => {
         version: 1,
       }),
     );
-    const server = fakeApi(async () => SERVER);
+    const server = fakeApi(async () => unversioned(SERVER));
     configureDemoBackend(server.api);
 
     await hydrateDemo();
@@ -160,10 +206,235 @@ describe("demo store, remote mode", () => {
   });
 
   it("closes the stream when the backend is switched off", async () => {
-    const server = fakeApi(async () => SERVER);
+    const server = fakeApi(async () => unversioned(SERVER));
     configureDemoBackend(server.api);
     await hydrateDemo();
     configureDemoBackend(undefined);
     expect(server.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("demo store, remote mode: revisions", () => {
+  async function streaming(reply: (cmd: Command) => Promise<Snapshot>) {
+    const server = fakeApi(reply);
+    configureDemoBackend(server.api);
+    await hydrateDemo();
+    return server;
+  }
+
+  it("ignores a reply older than a snapshot the stream already delivered", async () => {
+    const reply = deferred<Snapshot>();
+    const server = await streaming(() => reply.promise);
+
+    act(() => useDemo.getState().approve("CR-24811"));
+    act(() => server.push(version(5), 5));
+    await act(async () => reply.resolve({ data: version(4), revision: 4 }));
+
+    expect(useDemo.getState().data).toEqual(version(5));
+  });
+
+  it("adopts a reply newer than the stream's last snapshot", async () => {
+    const server = await streaming(async () => ({
+      data: version(6),
+      revision: 6,
+    }));
+    act(() => server.push(version(5), 5));
+
+    await act(async () => useDemo.getState().approve("CR-24811"));
+
+    expect(useDemo.getState().data).toEqual(version(6));
+  });
+
+  it("ignores a snapshot with the revision it already has", async () => {
+    const server = await streaming(async () => ({
+      data: version(6),
+      revision: 6,
+    }));
+    await act(async () => useDemo.getState().approve("CR-24811"));
+    act(() => server.push(version(66), 6));
+
+    expect(useDemo.getState().data).toEqual(version(6));
+  });
+
+  it("adopts a snapshot with no revision but still refuses older revisions after it", async () => {
+    const server = await streaming(async () => unversioned(version(0)));
+    act(() => server.push(version(5), 5));
+
+    await act(async () => useDemo.getState().approve("CR-24811"));
+    expect(useDemo.getState().data).toEqual(version(0));
+
+    act(() => server.push(version(4), 4));
+    expect(useDemo.getState().data).toEqual(version(0));
+    act(() => server.push(version(7), 7));
+    expect(useDemo.getState().data).toEqual(version(7));
+  });
+
+  it("starts over with a new backend", async () => {
+    const first = await streaming(async () => unversioned(SERVER));
+    act(() => first.push(version(9), 9));
+
+    const second = fakeApi(async () => unversioned(SERVER));
+    configureDemoBackend(second.api);
+    await hydrateDemo();
+    act(() => second.push(version(1), 1));
+
+    expect(useDemo.getState().data).toEqual(version(1));
+  });
+
+  it("ignores a reply from a backend that has since been switched off", async () => {
+    const reply = deferred<Snapshot>();
+    await streaming(() => reply.promise);
+    act(() => useDemo.getState().approve("CR-24811"));
+    const before = useDemo.getState().data;
+
+    configureDemoBackend(undefined);
+    await act(async () => reply.resolve({ data: version(3), revision: 3 }));
+
+    expect(useDemo.getState().data).toBe(before);
+  });
+
+  it("trusts the first snapshot after a reconnect, even with a lower revision (the server restarted)", async () => {
+    const server = await streaming(async () => unversioned(SERVER));
+    act(() => server.push(version(40), 40));
+
+    act(() => server.fail());
+    act(() => server.push(version(1), 1));
+    expect(useDemo.getState().data).toEqual(version(1));
+
+    act(() => server.push(version(2), 2));
+    expect(useDemo.getState().data).toEqual(version(2));
+  });
+});
+
+describe("demo store, remote mode: feedback", () => {
+  it("reports a failure with a translated message and keeps the server's detail for the console", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    document.documentElement.lang = "ar";
+    configureDemoBackend(
+      fakeApi(async () => {
+        throw new DemoApiError("Unknown case: CR-1", 404);
+      }).api,
+    );
+
+    await act(async () => useDemo.getState().approve("CR-1"));
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    const [shown] = vi.mocked(toast.error).mock.calls[0];
+    expect(shown).toBe(
+      "هذا العنصر لم يعد موجودًا. حدّث الصفحة لعرض آخر المستجدات.",
+    );
+    expect(String(error.mock.calls.flat().join(" "))).toContain(
+      "Unknown case: CR-1",
+    );
+  });
+
+  it("runs the success callback only once the server confirms", async () => {
+    const reply = deferred<Snapshot>();
+    configureDemoBackend(fakeApi(() => reply.promise).api);
+    const applied = vi.fn();
+    const failed = vi.fn();
+
+    whenApplied(useDemo.getState().approve("CR-24811"), applied, failed);
+    await act(async () => {});
+    expect(applied).not.toHaveBeenCalled();
+
+    await act(async () => reply.resolve(unversioned(SERVER)));
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it("runs the failure callback, not the success one, when the server refuses", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    configureDemoBackend(
+      fakeApi(async () => {
+        throw new DemoApiError("Case already decided", 409);
+      }).api,
+    );
+    const applied = vi.fn();
+    const failed = vi.fn();
+
+    whenApplied(useDemo.getState().approve("CR-24811"), applied, failed);
+    await act(async () => {});
+
+    expect(applied).not.toHaveBeenCalled();
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the success callback when the reply is stale but the server applied the command", async () => {
+    const reply = deferred<Snapshot>();
+    const server = fakeApi(() => reply.promise);
+    configureDemoBackend(server.api);
+    await hydrateDemo();
+    const applied = vi.fn();
+
+    whenApplied(useDemo.getState().approve("CR-24811"), applied);
+    act(() => server.push(version(5), 5));
+    await act(async () => reply.resolve({ data: version(4), revision: 4 }));
+
+    expect(applied).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("demo store, remote mode: connection", () => {
+  const RECONNECTING = "Reconnecting to the server…";
+
+  async function overTheWire() {
+    FakeEventSource.reset();
+    configureDemoBackend(
+      createDemoApi("http://api.test", { EventSource: asEventSource }),
+    );
+    await hydrateDemo();
+    const es = FakeEventSource.last!;
+    act(() => es.emit("snapshot", JSON.stringify(SERVER), "1"));
+    return es;
+  }
+
+  it("shows one calm reconnecting notice while the stream is down, and clears it on the next snapshot", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+
+    act(() => es.fail());
+    act(() => es.fail());
+    act(() => es.fail());
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [message, options] = vi.mocked(toast).mock.calls[0];
+    expect(message).toBe(RECONNECTING);
+    expect(options).toMatchObject({ duration: Infinity });
+    expect(toast.error).not.toHaveBeenCalled();
+
+    act(() => es.emit("snapshot", JSON.stringify(version(2)), "2"));
+    expect(toast.dismiss).toHaveBeenCalledWith(options?.id);
+    expect(useDemo.getState().data).toEqual(version(2));
+  });
+
+  it("says it again if the stream drops a second time", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+
+    act(() => es.fail());
+    act(() => es.emit("snapshot", JSON.stringify(SERVER), "2"));
+    act(() => es.fail());
+
+    expect(toast).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not claim to reconnect over one unreadable snapshot", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+    act(() => es.emit("snapshot", "{not json", "2"));
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("clears the notice when the backend is switched off", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const es = await overTheWire();
+    act(() => es.fail());
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [, options] = vi.mocked(toast).mock.calls[0];
+
+    configureDemoBackend(undefined);
+
+    expect(toast.dismiss).toHaveBeenCalledWith(options?.id);
   });
 });

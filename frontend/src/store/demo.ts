@@ -4,11 +4,15 @@
 // - local (default): the built-in engine, persisted in localStorage and synced across tabs;
 // - remote (NEXT_PUBLIC_CASERELAY_API_URL set): Commands go to the backend and DemoData follows its stream.
 // Either way the presenter, console, portal and chat stay in step, and screens can't tell the difference.
+// Feedback that says an action worked goes through whenApplied(), so remotely it waits for the server.
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { toast } from "sonner";
 import { apiBaseUrl, createDemoApi, type DemoApi } from "@/data/api";
+import { apiErrorKind, apiErrorMessage, documentLocale } from "@/i18n/apiError";
+import { messages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
 import * as engine from "@/data/engine";
 import { runCommand, type Command } from "@/data/commands";
 import type { DemoData } from "@/data/state";
@@ -25,6 +29,22 @@ import type {
 export const STORAGE_KEY = "caserelay-demo-v1";
 const DATA_VERSION = 1;
 
+/**
+ * What an action returns. Locally it has already been applied: undefined. Remotely, a promise of
+ * whether the server applied it; it never rejects, the store has already reported the failure.
+ */
+export type ActionResult = Promise<boolean> | undefined;
+
+/** Run `onApplied` once an action has taken effect (at once locally), or `onFailed` if it didn't. */
+export function whenApplied(
+  result: ActionResult,
+  onApplied: () => void,
+  onFailed?: () => void,
+) {
+  if (!result) return onApplied();
+  void result.then((ok) => (ok ? onApplied() : onFailed?.()));
+}
+
 export interface PresenterTimer {
   startedAt?: number;
   stoppedAt?: number;
@@ -37,32 +57,36 @@ export interface DemoStore {
   presenterTimer: PresenterTimer;
   presenterOpen: boolean;
 
-  trigger(scenarioId: ScenarioId): void;
-  spawn(count: number, scenarioId: ScenarioId): void;
+  trigger(scenarioId: ScenarioId): ActionResult;
+  spawn(count: number, scenarioId: ScenarioId): ActionResult;
   escalate(input: {
     orderId: string;
     text: string;
     locale: Locale;
     channel: Channel;
-  }): void;
-  approve(caseId: string): void;
+  }): ActionResult;
+  approve(caseId: string): ActionResult;
   edit(
     caseId: string,
     patch: { owner?: OwnerKind; aggregatorId?: string; description?: string },
-  ): void;
-  reject(caseId: string, reason: string): void;
-  reassign(caseId: string, assignee: string): void;
-  reveal(caseId: string): void;
-  markFixed(caseId: string): void;
-  postFix(aggregatorCaseId: string, by: string, note: string | Localized): void;
+  ): ActionResult;
+  reject(caseId: string, reason: string): ActionResult;
+  reassign(caseId: string, assignee: string): ActionResult;
+  reveal(caseId: string): ActionResult;
+  markFixed(caseId: string): ActionResult;
+  postFix(
+    aggregatorCaseId: string,
+    by: string,
+    note: string | Localized,
+  ): ActionResult;
   tick(): void;
-  setAgentAuto(on: boolean): void;
-  chatAppend(messages: Omit<ChatMessage, "id" | "at">[]): void;
-  chatStep(step: ChatSession["step"]): void;
-  chatReset(): void;
+  setAgentAuto(on: boolean): ActionResult;
+  chatAppend(messages: Omit<ChatMessage, "id" | "at">[]): ActionResult;
+  chatStep(step: ChatSession["step"]): ActionResult;
+  chatReset(): ActionResult;
   timer(action: "start" | "stop" | "reset"): void;
   setPresenterOpen(open: boolean): void;
-  reset(): void;
+  reset(): ActionResult;
 }
 
 /** The backend when running remote, chosen once from the environment; undefined runs the local engine. */
@@ -71,17 +95,69 @@ let backend: DemoApi | undefined = (() => {
   return url ? createDemoApi(url) : undefined;
 })();
 let closeStream: (() => void) | undefined;
+/** The newest server revision adopted so far; undefined until the server has sent one. */
+let revision: number | undefined;
+/** True from a dropped stream until its next snapshot. */
+let streamDown = false;
+
+const RECONNECTING_TOAST = "caserelay-reconnecting";
 
 /** Point the store at a backend (or back at the local engine with undefined). For tests and tooling. */
 export function configureDemoBackend(api: DemoApi | undefined) {
   closeStream?.();
   closeStream = undefined;
   backend = api;
+  revision = undefined;
+  if (streamDown) toast.dismiss(RECONNECTING_TOAST);
+  streamDown = false;
+}
+
+/**
+ * Take a server snapshot unless it is older than one already shown: a command's reply can arrive
+ * after the stream has moved on. A snapshot without a revision is taken, but doesn't lower the mark.
+ */
+function adopt(data: DemoData, rev: number | undefined) {
+  if (rev !== undefined) {
+    if (revision !== undefined && rev <= revision) return;
+    revision = rev;
+  }
+  useDemo.setState({ data });
+}
+
+function onStreamSnapshot(data: DemoData, rev: number | undefined) {
+  if (streamDown) {
+    // The first snapshot after a reconnect is the server's current state. Trust it even if its
+    // revision is lower: the server may have restarted and counted again from the start.
+    streamDown = false;
+    revision = undefined;
+    toast.dismiss(RECONNECTING_TOAST);
+  }
+  adopt(data, rev);
+  if (!useDemo.getState().ready) useDemo.setState({ ready: true });
+}
+
+function onStreamError(err: unknown, connectionLost: boolean) {
+  if (!connectionLost) {
+    console.error("CaseRelay stream: unreadable snapshot", err);
+    return;
+  }
+  // The stream retries on its own; say so once per outage, not once per attempt.
+  if (streamDown) return;
+  streamDown = true;
+  console.error("CaseRelay stream: connection lost", err);
+  const locale = documentLocale();
+  toast(translate(messages[locale].common, locale, "remote.reconnecting"), {
+    id: RECONNECTING_TOAST,
+    duration: Infinity,
+  });
 }
 
 function reportRemoteError(err: unknown) {
   console.error("CaseRelay backend:", err);
-  toast.error(err instanceof Error ? err.message : String(err));
+  // One toast per kind of failure, so a burst of failed commands doesn't stack up.
+  toast.error(apiErrorMessage(err, documentLocale()), {
+    id: `caserelay-error-${apiErrorKind(err)}`,
+  });
 }
 
 export const useDemo = create<DemoStore>()(
@@ -93,9 +169,23 @@ export const useDemo = create<DemoStore>()(
         if (after !== before) set({ data: after });
       };
       // Every action a person takes goes through here as a Command; only the clock calls tick.
-      const dispatch = (cmd: Command) => {
-        if (!backend) return apply((d, now) => runCommand(d, cmd, now));
-        backend.send(cmd).then((data) => set({ data }), reportRemoteError);
+      const dispatch = (cmd: Command): ActionResult => {
+        if (!backend) {
+          apply((d, now) => runCommand(d, cmd, now));
+          return undefined;
+        }
+        const api = backend;
+        return api.send(cmd).then(
+          (reply) => {
+            // A reply from a backend that has since been switched away from is old news.
+            if (backend === api) adopt(reply.data, reply.revision);
+            return true;
+          },
+          (err: unknown) => {
+            reportRemoteError(err);
+            return false;
+          },
+        );
       };
       return {
         data: engine.createInitialData(0),
@@ -181,10 +271,7 @@ let syncing = false;
 export async function hydrateDemo() {
   await useDemo.persist.rehydrate();
   if (backend) {
-    closeStream ??= backend.subscribe(
-      (data) => useDemo.setState({ data, ready: true }),
-      (err) => console.error("CaseRelay stream:", err),
-    );
+    closeStream ??= backend.subscribe(onStreamSnapshot, onStreamError);
     return;
   }
 

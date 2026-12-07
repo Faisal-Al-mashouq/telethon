@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import type { AggregatorCase } from "@/data/types";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { formatDuration } from "@/lib/format";
-import { useDemo } from "@/store/demo";
+import { useDemo, whenApplied } from "@/store/demo";
 import { fixMessage } from "./select";
 
 /** The portal team's own account; the agent posts as itself over MCP. */
@@ -64,14 +64,15 @@ export function PostFixForm({ ac }: { ac: AggregatorCase }) {
       textareaRef.current?.focus();
       return;
     }
-    postFix(ac.id, PORTAL_USER, text);
-    const after = useDemo.getState().data.aggregatorCases[ac.id];
-    const took = formatDuration(
-      (after?.stoppedAt ?? ac.sentAt) - ac.sentAt,
-      locale,
-    );
-    toast.success(t("fix.toast", { time: took }));
-    requestAnimationFrame(() => doneRef.current?.focus());
+    whenApplied(postFix(ac.id, PORTAL_USER, text), () => {
+      const after = useDemo.getState().data.aggregatorCases[ac.id];
+      const took = formatDuration(
+        (after?.stoppedAt ?? ac.sentAt) - ac.sentAt,
+        locale,
+      );
+      toast.success(t("fix.toast", { time: took }));
+      requestAnimationFrame(() => doneRef.current?.focus());
+    });
   };
 
   return (

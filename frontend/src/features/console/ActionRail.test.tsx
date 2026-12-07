@@ -1,9 +1,10 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNow } from "@/store/clock";
-import { useDemo } from "@/store/demo";
+import { configureDemoBackend, useDemo } from "@/store/demo";
+import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { ActionRail } from "./ActionRail";
 
@@ -12,7 +13,9 @@ vi.mock("sonner", () => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(toast).mockClear();
   vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
   useDemo.getState().reset();
   useDemo.setState({ ready: true });
 });
@@ -374,5 +377,118 @@ describe("ActionRail", () => {
       await userEvent.keyboard("aa");
     });
     expect(screen.getByRole("status").className).not.toMatch(/animate-/);
+  });
+});
+
+describe("ActionRail, local mode", () => {
+  it("confirms a rejection and a reassignment at once", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Reassign/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reassign case" }),
+    );
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringMatching(/^Reassigned to /),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /^Reject/ }));
+    await userEvent.type(
+      screen.getByLabelText("Why is the verdict wrong?"),
+      "Retry succeeded",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject verdict" }),
+    );
+    expect(toast).toHaveBeenCalledWith("Verdict rejected");
+  });
+});
+
+describe("ActionRail, against the backend", () => {
+  let server: ReturnType<typeof pendingBackend>;
+  beforeEach(() => {
+    server = pendingBackend();
+    configureDemoBackend(server.api);
+  });
+  afterEach(() => {
+    configureDemoBackend(undefined);
+    vi.restoreAllMocks();
+  });
+
+  it("confirms an approval only once the server has applied it", async () => {
+    renderIn("en", <Live id="CR-24818" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(server.sent).toEqual([{ type: "approve", caseId: "CR-24818" }]);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await server.confirm();
+    expect(toast.success).toHaveBeenCalledWith(
+      "Approved. Sent to Rawabi Connect.",
+    );
+    expect(screen.getByText("Approved and sent")).toBeInTheDocument();
+  });
+
+  it("never says an approval worked when the server refuses it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderIn("en", <Live id="CR-24818" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    await server.refuse(409, "Case CR-24818 is not in review");
+
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Someone already changed this. Check the latest and try again.",
+      expect.anything(),
+    );
+  });
+
+  it("confirms an edit, a rejection and a reassignment only after the server", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderIn("en", <Live id="CR-24811" />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Customer" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save verdict" }));
+    expect(toast.success).not.toHaveBeenCalled();
+    await server.confirm();
+    expect(toast.success).toHaveBeenCalledWith("Verdict updated");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Reassign/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reassign case" }),
+    );
+    expect(toast).not.toHaveBeenCalled();
+    await server.refuse(500);
+    expect(toast).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Reject/ }));
+    await userEvent.type(
+      screen.getByLabelText("Why is the verdict wrong?"),
+      "Retry succeeded",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reject verdict" }),
+    );
+    expect(toast).not.toHaveBeenCalled();
+    await server.confirm();
+    expect(toast).toHaveBeenCalledWith("Verdict rejected");
+  });
+
+  it("says a case is fixed only once the server agrees", async () => {
+    renderIn("en", <Live id="CR-24811" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    await server.confirm();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mark fixed and tell customers" }),
+    );
+    expect(toast.success).not.toHaveBeenCalledWith(
+      "Marked fixed. Customers told.",
+    );
+    await server.confirm();
+    expect(toast.success).toHaveBeenCalledWith("Marked fixed. Customers told.");
   });
 });

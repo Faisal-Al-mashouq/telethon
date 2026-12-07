@@ -1,47 +1,34 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiBaseUrl, createDemoApi } from "./api";
+import { DemoApiError, apiBaseUrl, createDemoApi, parseRevision } from "./api";
 import type { Command } from "./commands";
 import { createInitialData } from "./engine";
+import { FakeEventSource, asEventSource } from "@/test/fakeEventSource";
 
 const SNAPSHOT = createInitialData(1_000);
 
-function jsonResponse(status: number, body: unknown): Response {
+function jsonResponse(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
   });
 }
 
-/** Stands in for the browser's EventSource: records what was opened and lets a test push events. */
-class FakeEventSource {
-  static last: FakeEventSource | undefined;
-  readonly listeners = new Map<string, ((e: MessageEvent) => void)[]>();
-  onerror: ((e: Event) => void) | null = null;
-  closed = false;
-  constructor(readonly url: string) {
-    FakeEventSource.last = this;
-  }
-  addEventListener(type: string, fn: (e: MessageEvent) => void) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
-  }
-  close() {
-    this.closed = true;
-  }
-  emit(type: string, data: string) {
-    for (const fn of this.listeners.get(type) ?? [])
-      fn(new MessageEvent(type, { data }));
-  }
-}
-
-const asEventSource = FakeEventSource as unknown as typeof EventSource;
-
 describe("createDemoApi().send", () => {
-  it("POSTs the command as JSON and resolves with the returned snapshot", async () => {
-    const fetch = vi.fn(async () => jsonResponse(200, SNAPSHOT));
+  it("POSTs the command as JSON and resolves with the returned snapshot and its revision", async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse(200, SNAPSHOT, { "X-State-Revision": "7" }),
+    );
     const api = createDemoApi("http://api.test", { fetch });
     const cmd: Command = { type: "approve", caseId: "CR-24811" };
 
-    await expect(api.send(cmd)).resolves.toEqual(SNAPSHOT);
+    await expect(api.send(cmd)).resolves.toEqual({
+      data: SNAPSHOT,
+      revision: 7,
+    });
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
@@ -51,6 +38,54 @@ describe("createDemoApi().send", () => {
       "application/json",
     );
     expect(JSON.parse(String(init.body))).toEqual(cmd);
+  });
+
+  it("resolves with an unknown revision when the header is missing or invalid", async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { "X-State-Revision": "soon" },
+    ];
+    for (const headers of cases) {
+      const fetch = vi.fn(async () => jsonResponse(200, SNAPSHOT, headers));
+      const reply = await createDemoApi("http://api.test", { fetch }).send({
+        type: "reset",
+      });
+      expect(reply).toEqual({ data: SNAPSHOT, revision: undefined });
+    }
+  });
+
+  it("rejects with status 0 when the server can't be reached", async () => {
+    const fetch = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const err = await createDemoApi("http://api.test", { fetch })
+      .send({ type: "reset" })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(DemoApiError);
+    expect(err).toMatchObject({ status: 0 });
+  });
+
+  it("gives up with status 0 when the server doesn't answer in time", async () => {
+    vi.useFakeTimers();
+    try {
+      // A server that never answers; only the abort signal ends the request.
+      const fetch = vi.fn(
+        (_url: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError")),
+            );
+          }),
+      );
+      const api = createDemoApi("http://api.test", { fetch, timeoutMs: 5_000 });
+      const settled = api.send({ type: "reset" }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(5_000);
+      const err = await settled;
+      expect(err).toBeInstanceOf(DemoApiError);
+      expect(err).toMatchObject({ status: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not double the slash when the base URL ends with one", async () => {
@@ -111,6 +146,21 @@ describe("createDemoApi().subscribe", () => {
     expect(onData.mock.calls[1][0]).toMatchObject({ agentAuto: false });
   });
 
+  it("passes each snapshot's event id as its revision", () => {
+    const api = createDemoApi("http://api.test", {
+      EventSource: asEventSource,
+    });
+    const onData = vi.fn();
+    api.subscribe(onData);
+
+    const es = FakeEventSource.last!;
+    es.emit("snapshot", JSON.stringify(SNAPSHOT), "41");
+    es.emit("snapshot", JSON.stringify(SNAPSHOT));
+
+    expect(onData.mock.calls[0][1]).toBe(41);
+    expect(onData.mock.calls[1][1]).toBeUndefined();
+  });
+
   it("reports a malformed snapshot and stream errors to onError", () => {
     const api = createDemoApi("http://api.test", {
       EventSource: asEventSource,
@@ -125,6 +175,9 @@ describe("createDemoApi().subscribe", () => {
 
     expect(onData).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(2);
+    // Only the second means the connection was lost.
+    expect(onError.mock.calls[0][1]).toBe(false);
+    expect(onError.mock.calls[1][1]).toBe(true);
   });
 
   it("closes the stream when unsubscribed", () => {
@@ -136,6 +189,91 @@ describe("createDemoApi().subscribe", () => {
     expect(es.closed).toBe(false);
     unsubscribe();
     expect(es.closed).toBe(true);
+  });
+});
+
+describe("createDemoApi().subscribe, reconnecting", () => {
+  afterEach(() => vi.useRealTimers());
+
+  function openStream() {
+    vi.useFakeTimers();
+    FakeEventSource.reset();
+    const api = createDemoApi("http://api.test", {
+      EventSource: asEventSource,
+    });
+    const onData = vi.fn();
+    const onError = vi.fn();
+    const unsubscribe = api.subscribe(onData, onError);
+    return { onData, onError, unsubscribe };
+  }
+
+  it("leaves retrying to the browser while it is still reconnecting", async () => {
+    openStream();
+    FakeEventSource.last!.fail(0);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(FakeEventSource.opened).toHaveLength(1);
+  });
+
+  it("opens a new stream after a growing delay once the browser has given up", async () => {
+    const { onData } = openStream();
+    const first = FakeEventSource.last!;
+    first.fail(2);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(FakeEventSource.opened).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(first.closed).toBe(true);
+
+    // It fails again: the next wait is longer.
+    FakeEventSource.last!.fail(2);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(FakeEventSource.opened).toHaveLength(3);
+
+    // The new stream delivers to the same subscriber.
+    FakeEventSource.last!.emit("snapshot", JSON.stringify(SNAPSHOT), "3");
+    expect(onData).toHaveBeenCalledWith(SNAPSHOT, 3);
+  });
+
+  it("starts the delay over once a snapshot arrives", async () => {
+    openStream();
+    FakeEventSource.last!.fail(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    FakeEventSource.last!.emit("snapshot", JSON.stringify(SNAPSHOT), "1");
+    FakeEventSource.last!.fail(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(FakeEventSource.opened).toHaveLength(3);
+  });
+
+  it("never waits longer than 30 seconds", async () => {
+    openStream();
+    for (let i = 0; i < 10; i++) {
+      FakeEventSource.last!.fail(2);
+      await vi.advanceTimersByTimeAsync(30_000);
+    }
+    expect(FakeEventSource.opened).toHaveLength(11);
+  });
+
+  it("stops reconnecting once unsubscribed", async () => {
+    const { unsubscribe } = openStream();
+    FakeEventSource.last!.fail(2);
+    unsubscribe();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(FakeEventSource.opened).toHaveLength(1);
+  });
+});
+
+describe("parseRevision", () => {
+  it("reads a non-negative whole number", () => {
+    expect(parseRevision("0")).toBe(0);
+    expect(parseRevision(" 42 ")).toBe(42);
+  });
+
+  it("treats anything else as unknown", () => {
+    for (const raw of [null, undefined, "", "abc", "-1", "1.5", "1e3", "12abc"])
+      expect(parseRevision(raw)).toBeUndefined();
+    expect(parseRevision(String(Number.MAX_SAFE_INTEGER + 2))).toBeUndefined();
   });
 });
 

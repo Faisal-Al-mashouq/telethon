@@ -242,3 +242,18 @@ Checked from code against the 8ms (120Hz) budget. Nothing needed changing after 
   - A crossfade on the copy → check icon: it's rare, and the colour change already shows the copy happened.
   - Replacing structural borders with shadows: in this dense tool, the borders are the structure.
   - Raising the 32px text buttons to 40px: the console's density was a deliberate call.
+
+## Impeccable typeset, layout and polish pass
+
+The interview was replaced by the handover brief (calm enterprise, IBM Plex, EN/AR RTL, 1440 staff
+and 390 chat), since the handover says not to stop for questions. Every screen was shot fresh in EN
+and AR. The type scale, Arabic line heights, spacing rhythm and states already held from earlier
+rounds, so this pass made two fixes and no redesign:
+
+- **The selected queue row loses its side bar.** A bar down one side of a rounded box is on
+  Impeccable's ban list, and the row already shows selection with a tinted fill and a full accent
+  border. The list's focus ring is unchanged.
+- **The rail's "Nothing leaves Soob…" line wraps evenly.** The text sat beside an icon as an
+  anonymous flex item and broke with "it." alone on a line, so it now has its own `text-pretty` span.
+
+`scripts/screenshots.mjs` was also reformatted, because CI's `format:check` failed on it.

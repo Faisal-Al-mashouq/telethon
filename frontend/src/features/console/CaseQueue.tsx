@@ -217,12 +217,6 @@ function QueueRow({
           : "border-transparent hover:bg-sunk",
       )}
     >
-      {selected && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-accent"
-        />
-      )}
       <div className="flex items-start justify-between gap-2">
         <p
           className={cn(

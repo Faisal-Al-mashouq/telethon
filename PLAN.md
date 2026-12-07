@@ -1,5 +1,10 @@
 # CaseRelay UI: build plan
 
+> **Historical.** This is the plan the front end was built from. Where the build changed course
+> (an icon rail instead of a top bar, the presenter panel hidden until Shift+D, Nova's portal at
+> `/{l}/nova`, the Overview and Agents pages, a FastAPI backend), `DESIGN-DECISIONS.md` records why,
+> and `REPORT.md` describes what exists now.
+
 Front end only, in `frontend/`. Mock data in typed fixtures, all state in one client-side demo
 store so the whole Scenario 5 story runs without a reload. Product truth lives in `PRODUCT.md`;
 choices and their reasons live in `DESIGN-DECISIONS.md`.

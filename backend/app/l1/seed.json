@@ -108,30 +108,30 @@
       "metric": { "service": "soob-esim", "name": "install_failures" },
       "order": {
         "state": "ACTIVATION_PENDING",
-        "steps": ["order.lookup ok", "esim.issue_activation_code ok", "smdp.download_order ok", "device install failed 8.2.6"],
-        "detail": "Soob issued the activation code; the phone's profile download failed at Nova's SM-DP+."
+        "steps": ["order.lookup ok", "nova.create_esim_order ok", "esim.deliver_activation_code ok", "nova.get_esim_status: profile not released"],
+        "detail": "Soob delivered the activation code; Nova's API still reports the profile as not released, so the phone has nothing to download."
       },
       "payment": { "id": "pay-E89C14", "state": "CAPTURED", "amount": "89.00 SAR", "detail": "Paid; no refund needed yet." },
       "aggregator": {
         "state": "degraded",
-        "detail": "Nova SM-DP+: certificate rotation finished 09:38; ES9+ AuthenticateClient errors since 09:40.",
-        "errorRate": "38% of ES9+ calls"
+        "detail": "Nova's status API: eSIM profile release degraded since 09:40.",
+        "errorRate": "0 of 23 eSIM profiles released since 09:40"
       },
       "deploys": [
         { "id": "dep-api-1192", "service": "soob-api", "version": "v5.13.0", "minutesAgo": 4380, "note": "partner dashboard filters" }
       ],
       "runbooks": [
-        { "id": "RB-ESIM-07", "title": "eSIM error 8.2.6 profile not released", "tags": ["esim", "8.2.6", "smdp", "sm-dp+", "profile", "download"], "snippet": "8.2.6 comes from the aggregator's SM-DP+: the profile is still Allocated. Soob can't release it; the aggregator must release the profiles on their SM-DP+." },
+        { "id": "RB-ESIM-07", "title": "eSIM profile not released by the aggregator", "tags": ["esim", "sm-dp+", "profile", "released", "download", "install"], "snippet": "When the aggregator's API reports a profile as not released, the phone has nothing to download. Soob can't release it; the aggregator must release the profiles on its SM-DP+." },
         { "id": "RB-ESIM-02", "title": "eSIM QR code won't scan", "tags": ["esim", "qr", "activation code"], "snippet": "Re-issue the activation code from soob-esim. Only for scan errors, not download errors." }
       ],
       "plan": [
         { "tool": "orders.read", "args": { "order": "{order}" } },
         { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
-        { "tool": "logfire.query_logs", "args": { "service": "nova-smdp", "window": 60, "limit": 5 } },
+        { "tool": "logfire.query_logs", "args": { "service": "soob-esim", "window": 60, "limit": 5 } },
         { "tool": "deploys.recent", "args": { "service": "soob-esim", "hours": 24 } },
         { "tool": "logfire.query_metrics", "args": { "service": "soob-esim", "metric": "install_failures", "window": 60 } },
         { "tool": "aggregator.status", "args": { "aggregator": "nova" } },
-        { "tool": "runbooks.search", "args": { "query": "esim 8.2.6" } }
+        { "tool": "runbooks.search", "args": { "query": "esim profile not released" } }
       ]
     },
     "6": {

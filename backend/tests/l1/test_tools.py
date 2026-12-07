@@ -29,11 +29,11 @@ def test_the_trace_shows_the_failing_span_with_ids(tools: CaseTools) -> None:
     assert not r.error
     assert r.ref == "trace:4f9c2e7a1b0d8e63"
     assert r.signal
-    assert "smdp.authenticate_client" in r.finding
-    assert "nova-smdp" in r.finding
+    assert "nova.get_esim_status" in r.finding
+    assert "nova-api" in r.finding
     spans = r.data["spans"]
-    assert len(spans) == 6
-    assert spans[-1]["ref"] == "span:4f9c2e7a1b0d8e63/f"
+    assert len(spans) == 5
+    assert spans[-1]["ref"] == "span:4f9c2e7a1b0d8e63/e"
 
 
 def test_a_tool_only_reads_this_cases_order(tools: CaseTools) -> None:
@@ -44,13 +44,13 @@ def test_a_tool_only_reads_this_cases_order(tools: CaseTools) -> None:
 
 
 def test_logs_are_filtered_by_service_and_limited(tools: CaseTools) -> None:
-    r = tools.run("logfire.query_logs", {"service": "nova-smdp", "window": 60, "limit": 1})
+    r = tools.run("logfire.query_logs", {"service": "soob-esim", "window": 60, "limit": 1})
     assert not r.error
     assert r.signal
     lines = r.data["lines"]
     assert len(lines) == 1
     assert lines[0]["level"] == "error"
-    assert "8.2.6" in lines[0]["message"]
+    assert "profile_state=CONFIRMED" in lines[0]["message"]
     assert lines[0]["ref"].startswith("log:4f9c2e7a:")
     assert r.ref == lines[0]["ref"]
 
@@ -65,7 +65,13 @@ def test_a_healthy_service_has_no_errors_in_its_logs(tools: CaseTools) -> None:
 def test_an_unknown_service_is_an_error_that_lists_the_known_ones(tools: CaseTools) -> None:
     r = tools.run("logfire.query_logs", {"service": "billing"})
     assert r.error
-    assert "nova-smdp" in r.finding
+    assert "nova-api" in r.finding
+
+
+def test_the_scenarios_telemetry_stops_at_the_aggregators_api(tools: CaseTools) -> None:
+    # Soob sees its own services and its calls to Nova's API, never the inside of Nova.
+    assert tools.services == ["soob-api", "soob-orders", "nova-api", "soob-esim"]
+    assert tools.run("logfire.query_logs", {"service": "nova-smdp"}).error
 
 
 def test_the_scenarios_metric_shows_the_spike(tools: CaseTools) -> None:
@@ -82,7 +88,7 @@ def test_the_scenarios_metric_shows_the_spike(tools: CaseTools) -> None:
 
 def test_other_metrics_are_healthy_unless_the_service_failed(tools: CaseTools) -> None:
     healthy = tools.run("logfire.query_metrics", {"service": "soob-esim", "metric": "error_rate"})
-    failing = tools.run("logfire.query_metrics", {"service": "nova-smdp", "metric": "error_rate"})
+    failing = tools.run("logfire.query_metrics", {"service": "nova-api", "metric": "error_rate"})
     assert not healthy.signal
     assert failing.signal
     assert failing.data["latest"] > healthy.data["latest"]
@@ -119,7 +125,7 @@ def test_recent_deploys_filter_by_service_and_age(tools: CaseTools) -> None:
 
 
 def test_runbook_search_finds_the_matching_runbook(tools: CaseTools) -> None:
-    r = tools.run("runbooks.search", {"query": "eSIM 8.2.6 download"})
+    r = tools.run("runbooks.search", {"query": "eSIM profile not released"})
     assert r.ref == "RB-ESIM-07"
     assert r.signal
     miss = tools.run("runbooks.search", {"query": "zzz"})
@@ -130,12 +136,12 @@ def test_runbook_search_finds_the_matching_runbook(tools: CaseTools) -> None:
 def test_unknown_tools_and_bad_arguments_are_errors_not_exceptions(tools: CaseTools) -> None:
     assert tools.run("shell.exec", {"cmd": "rm -rf /"}).error
     assert tools.run("logfire.query_logs", {}).error
-    assert tools.run("logfire.query_logs", {"service": "nova-smdp", "limit": "lots"}).error
+    assert tools.run("logfire.query_logs", {"service": "soob-esim", "limit": "lots"}).error
 
 
 def test_window_and_limit_are_clamped(tools: CaseTools) -> None:
-    r = tools.run("logfire.query_logs", {"service": "nova-smdp", "window": 99999, "limit": 500})
-    assert r.args == {"service": "nova-smdp", "window": 240, "limit": 10}
+    r = tools.run("logfire.query_logs", {"service": "soob-esim", "window": 99999, "limit": 500})
+    assert r.args == {"service": "soob-esim", "window": 240, "limit": 10}
 
 
 def test_a_falling_metric_says_so() -> None:

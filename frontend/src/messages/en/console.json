@@ -74,7 +74,6 @@
       "error": "Error"
     },
     "metricSummary": "{label}. Peak {peak}. Spike began {time} ago.",
-    "traceId": "Trace {id}",
     "peak": "Peak {peak}",
     "ms": "{value} ms"
   },

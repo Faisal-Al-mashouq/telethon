@@ -78,7 +78,6 @@
       "error": "خطأ"
     },
     "metricSummary": "{label}. الذروة {peak}. بدأ الارتفاع قبل {time}.",
-    "traceId": "التتبع {id}",
     "peak": "الذروة {peak}",
     "ms": "{value} م.ث"
   },

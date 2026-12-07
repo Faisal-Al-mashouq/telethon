@@ -71,6 +71,11 @@
     "thinking": "Choosing the next check",
     "live": "Live model: {model}"
   },
+  "peers": {
+    "heading": "Across aggregators",
+    "hint": "Same step, same Soob flow, same window. Only Soob sees every aggregator at once.",
+    "count": "{ok} of {total}"
+  },
   "evidence": {
     "heading": "Evidence",
     "trace": "Trace",

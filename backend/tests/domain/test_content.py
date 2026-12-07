@@ -95,3 +95,14 @@ def test_every_aggregator_has_an_ops_person() -> None:
     people = content().people
     for aggregator_id in content().aggregators:
         assert f"{aggregator_id}-ops" in people, aggregator_id
+
+
+def test_scenario_5_carries_the_comparison_across_aggregators() -> None:
+    peers = content().scenarios[5].evidence.peers
+    assert peers is not None
+    assert [(r.aggregator_id, r.ok, r.total) for r in peers.rows] == [
+        ("nova", 0, 23),
+        ("rawabi", 27, 28),
+        ("sahab", 34, 35),
+    ]
+    assert content().scenarios[3].evidence.peers is None

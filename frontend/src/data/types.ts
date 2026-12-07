@@ -76,11 +76,29 @@ export interface MetricSeries {
   spikeFrom?: number;
 }
 
+/** How many of one aggregator's orders passed a step, out of those that reached it. */
+export interface PeerRow {
+  aggregatorId: string;
+  ok: number;
+  total: number;
+}
+
+/**
+ * The same step, through the same Soob flow, at every aggregator over the same window.
+ * Soob sells for all of them, so the others are the control group for the one that fails.
+ */
+export interface PeerComparison {
+  /** What is counted, e.g. "eSIM profiles released since 09:40". */
+  label: Localized;
+  rows: PeerRow[];
+}
+
 export interface Evidence {
   traceId: string;
   trace: TraceSpan[];
   logs: LogLine[];
   metric: MetricSeries;
+  peers?: PeerComparison;
 }
 
 export interface Verdict {

@@ -50,6 +50,28 @@ describe("EvidencePack", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("sets their orders against the other aggregators' total, with no names", () => {
+    renderIn("en", <EvidencePack pack={packFor(5)} />);
+    const block = screen.getByRole("group", {
+      name: "Compared with the other aggregators",
+    });
+    expect(block).toHaveTextContent("eSIM profiles released since 09:40");
+    expect(block).toHaveTextContent("Your orders");
+    expect(block).toHaveTextContent("0 of 23");
+    expect(block).toHaveTextContent("Other aggregators on Soob");
+    expect(block).toHaveTextContent("61 of 63");
+    expect(block).not.toHaveTextContent(/Rawabi|Sahab/);
+  });
+
+  it("leaves the comparison out when the scenario has none", () => {
+    renderIn("en", <EvidencePack pack={packFor(3)} />);
+    expect(
+      screen.queryByRole("group", {
+        name: "Compared with the other aggregators",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("warns when the AI was unsure and a reviewer confirmed the owner", () => {
     renderIn("en", <EvidencePack pack={packFor(3)} />);
     expect(screen.getByRole("note")).toHaveTextContent(

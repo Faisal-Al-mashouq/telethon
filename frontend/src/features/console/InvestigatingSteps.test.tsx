@@ -18,7 +18,7 @@ describe("InvestigatingSteps", () => {
     expect(
       screen.getByRole("heading", { name: "L1 is investigating" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("2 of 5 steps done")).toBeInTheDocument();
+    expect(screen.getByText("2 of 6 steps done")).toBeInTheDocument();
     const steps = screen.getAllByRole("listitem");
     expect(steps[0]).toHaveAttribute("data-state", "done");
     expect(steps[2]).toHaveAttribute("data-state", "running");

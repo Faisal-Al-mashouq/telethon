@@ -230,6 +230,20 @@ def test_the_evidence_pack_carries_the_diagnosis_and_only_relevant_logs(
     assert [log["message"] for log in body["evidence"]["logs"]] == [log.message for log in kept]
 
 
+def test_the_evidence_pack_compares_the_owner_with_the_others_as_one_total(
+    client: TestClient, nova_case: str
+) -> None:
+    response = client.get(f"/api/aggregator/cases/{nova_case}/evidence", headers=bearer(NOVA))
+    body = response.json()
+    assert body["peers"]["own"] == {"ok": 0, "total": 23}
+    assert body["peers"]["others"] == {"ok": 61, "total": 63}
+    assert body["peers"]["label"]["en"] == "eSIM profiles released since 09:40"
+    # An aggregator never sees another's name or numbers.
+    assert "peers" not in body["evidence"]
+    assert "rawabi" not in response.text.lower()
+    assert "sahab" not in response.text.lower()
+
+
 # ---------------------------------------------------------------- update_status
 
 

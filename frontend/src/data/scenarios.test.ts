@@ -95,4 +95,21 @@ describe("scenario 5 evidence", () => {
     ).toEqual(["nova-api", "nova-api"]);
     expect(JSON.stringify(scenarios[5])).not.toMatch(/ES9\+|ES2\+|8\.2\.6/);
   });
+
+  // Soob sells for every aggregator, so the others are the control group: the same
+  // step through the same Soob flow, over the same window.
+  it("compares Nova with the other aggregators over the same window", () => {
+    const { rows } = scenarios[5].evidence.peers!;
+    expect(rows.find((r) => r.aggregatorId === "nova")).toMatchObject({
+      ok: 0,
+      total: 23,
+    });
+    const others = rows.filter((r) => r.aggregatorId !== "nova");
+    expect(others.map((r) => r.aggregatorId).sort()).toEqual([
+      "rawabi",
+      "sahab",
+    ]);
+    expect(others.reduce((n, r) => n + r.ok, 0)).toBe(61);
+    expect(others.reduce((n, r) => n + r.total, 0)).toBe(63);
+  });
 });

@@ -99,11 +99,27 @@ class MetricSeries(CamelModel):
     spike_from: int | None = None
 
 
+class PeerRow(CamelModel):
+    """How many of one aggregator's orders passed a step, out of those that reached it."""
+
+    aggregator_id: str
+    ok: int
+    total: int
+
+
+class PeerComparison(CamelModel):
+    """The same step, through the same Soob flow, at every aggregator over the same window."""
+
+    label: Localized
+    rows: list[PeerRow]
+
+
 class Evidence(CamelModel):
     trace_id: str
     trace: list[TraceSpan]
     logs: list[LogLine]
     metric: MetricSeries
+    peers: PeerComparison | None = None
 
 
 class Verdict(CamelModel):

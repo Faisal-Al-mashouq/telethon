@@ -27,6 +27,7 @@ from app.domain.types import (
     Locale,
     Localized,
     McpTool,
+    PeerComparison,
     ThreadMessage,
     Verdict,
 )
@@ -104,6 +105,19 @@ class Approval(CamelModel):
     at: int
 
 
+class Tally(CamelModel):
+    ok: int
+    total: int
+
+
+class PackPeers(CamelModel):
+    """The owner's own orders against every other aggregator's as one total."""
+
+    label: Localized
+    own: Tally
+    others: Tally
+
+
 class EvidencePack(CamelModel):
     aggregator_case_id: str
     verdict: Verdict
@@ -111,7 +125,9 @@ class EvidencePack(CamelModel):
     edited_by: str | None = None
     approval: Approval | None = None
     customer_count: int
+    # Without `peers`: an aggregator never sees another's numbers.
     evidence: Evidence
+    peers: PackPeers | None = None
 
 
 # ---------------------------------------------------------------- requests
@@ -169,6 +185,19 @@ def _detail(d: DemoData, ac: AggregatorCase) -> CaseDetail:
     )
 
 
+def _pack_peers(peers: PeerComparison | None, aggregator_id: str) -> PackPeers | None:
+    """A port of `packPeers` in features/aggregator/select.ts."""
+    own = next((r for r in peers.rows if r.aggregator_id == aggregator_id), None) if peers else None
+    if peers is None or own is None:
+        return None
+    others = [r for r in peers.rows if r is not own]
+    return PackPeers(
+        label=peers.label,
+        own=Tally(ok=own.ok, total=own.total),
+        others=Tally(ok=sum(r.ok for r in others), total=sum(r.total for r in others)),
+    )
+
+
 def _evidence_pack(d: DemoData, ac: AggregatorCase) -> EvidencePack:
     """A port of `evidencePack` in features/aggregator/select.ts: the diagnosis and machine
     evidence, with only the logs that concern this aggregator, and no customer details."""
@@ -183,7 +212,8 @@ def _evidence_pack(d: DemoData, ac: AggregatorCase) -> EvidencePack:
         edited_by=source.verdict_edited_by if source else None,
         approval=Approval(by=approved.by, at=approved.at) if approved else None,
         customer_count=ac.customer_count,
-        evidence=evidence.model_copy(update={"logs": logs}),
+        evidence=evidence.model_copy(update={"logs": logs, "peers": None}),
+        peers=_pack_peers(evidence.peers, ac.aggregator_id),
     )
 
 

@@ -20,6 +20,7 @@ import { CustomerSummary } from "./CustomerSummary";
 import { EvidencePanel } from "./EvidencePanel";
 import { InvestigatingSteps } from "./InvestigatingSteps";
 import { L1Checks } from "./L1Checks";
+import { OperatorComparison } from "./OperatorComparison";
 import { useL1Run } from "./useL1Run";
 import { VerdictCard } from "./VerdictCard";
 
@@ -175,12 +176,24 @@ function Findings({
   const run = useL1Run(kase.id, investigating);
   if (investigating)
     return <InvestigatingSteps kase={kase} now={now} run={run} />;
+  const { peers } = scenarios[kase.scenarioId].evidence;
   return (
     <>
       <VerdictCard
         kase={kase}
         className={arrived ? "animate-enter" : undefined}
       />
+      {peers && (
+        <OperatorComparison
+          peers={peers}
+          ownerId={kase.verdict?.aggregatorId}
+          className={
+            arrived
+              ? "animate-enter [--enter-rise:4px] [animation-delay:40ms]"
+              : undefined
+          }
+        />
+      )}
       <EvidencePanel
         evidence={scenarios[kase.scenarioId].evidence}
         className={

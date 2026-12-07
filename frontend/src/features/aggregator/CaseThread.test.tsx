@@ -94,6 +94,27 @@ describe("CaseThread", () => {
     ).toBeInTheDocument();
   });
 
+  it("wraps long URLs and log lines inside the card instead of overflowing it", () => {
+    const long = `https://status.nova.example/incidents/${"x".repeat(200)}`;
+    renderIn(
+      "ar",
+      <CaseThread
+        thread={[
+          {
+            id: "m6",
+            at: T0,
+            from: "aggregator",
+            author: "nova-ops",
+            body: same(long),
+          },
+        ]}
+      />,
+    );
+    const body = screen.getByText(long);
+    expect(body).toHaveClass("break-words", "[overflow-wrap:anywhere]");
+    expect(body.parentElement).toHaveClass("min-w-0");
+  });
+
   it("names people in Arabic", () => {
     renderIn("ar", <CaseThread thread={thread} />);
     expect(screen.getByText("مساعد نوفا")).toBeInTheDocument();

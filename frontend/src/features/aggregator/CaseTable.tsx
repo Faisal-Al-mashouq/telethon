@@ -10,7 +10,12 @@ import { scenarios } from "@/data/scenarios";
 import type { AggregatorCase } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { formatClock, formatDuration, formatRelative } from "@/lib/format";
+import {
+  formatDuration,
+  formatNumber,
+  formatRelative,
+  formatWhen,
+} from "@/lib/format";
 import { AggStatusChip } from "./AggStatusChip";
 import { REMINDER_MARKS, SlaProgress } from "./SlaProgress";
 import { fixMessage } from "./select";
@@ -47,10 +52,12 @@ export function OpenCases({
           <td className={td}>
             <AggStatusChip status={ac.status} />
           </td>
-          <td className={cn(td, "tabular text-base")}>{ac.customerCount}</td>
+          <td className={cn(td, "tabular text-base")}>
+            {formatNumber(ac.customerCount, locale)}
+          </td>
           <td className={cn(td, "tabular text-sm text-fg-muted")}>
             <time dateTime={new Date(ac.sentAt).toISOString()}>
-              {formatClock(ac.sentAt, locale)}
+              {formatWhen(ac.sentAt, now, locale)}
             </time>
           </td>
           <td className={cn(td, "tabular text-sm text-fg-muted")}>
@@ -100,7 +107,9 @@ export function FixedCases({
         return (
           <Row key={ac.id}>
             <CaseCell ac={ac} />
-            <td className={cn(td, "tabular text-base")}>{ac.customerCount}</td>
+            <td className={cn(td, "tabular text-base")}>
+              {formatNumber(ac.customerCount, locale)}
+            </td>
             <td className={cn(td, "text-sm text-fg-muted")}>
               <time dateTime={new Date(ac.sentAt).toISOString()}>
                 {formatRelative(ac.sentAt, now, locale)}

@@ -53,6 +53,35 @@ describe("IncidentsScreen", () => {
     );
   });
 
+  it("formats large customer counts", () => {
+    useDemo.setState((s) => {
+      const incident = s.data.incidents["INC-0409"];
+      const lead = s.data.cases[incident.caseIds[0]];
+      const cases = { ...s.data.cases };
+      const extra = Array.from(
+        { length: 1_234 - incident.caseIds.length },
+        (_, i) => `CR-9${String(i).padStart(4, "0")}`,
+      );
+      for (const id of extra) cases[id] = { ...lead, id };
+      return {
+        data: {
+          ...s.data,
+          cases,
+          incidents: {
+            ...s.data.incidents,
+            "INC-0409": {
+              ...incident,
+              caseIds: [...incident.caseIds, ...extra],
+            },
+          },
+        },
+      };
+    });
+    renderIn("en", <IncidentsScreen />);
+    const row = within(screen.getByRole("table")).getAllByRole("row")[1];
+    expect(within(row).getAllByRole("cell")[1]).toHaveTextContent(/^1,234$/);
+  });
+
   it("shows the empty state when there are no incidents", () => {
     useDemo.setState((s) => ({ data: { ...s.data, incidents: {} } }));
     renderIn("ar", <IncidentsScreen />);

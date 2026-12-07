@@ -105,6 +105,13 @@ describe("CaseQueue", () => {
     expect(active.className).toMatch(/group-focus-visible\/list:outline-2/);
   });
 
+  it("rings a list that has no selected case, so focus on it is still visible", () => {
+    setup();
+    const decided = screen.getByRole("listbox", { name: "Decided today" });
+    expect(decided).not.toHaveClass("focus-visible:outline-none");
+    expect(decided).toHaveClass("focus-visible:outline-2");
+  });
+
   it("lists decided cases separately", () => {
     setup();
     const decided = screen.getByRole("listbox", { name: "Decided today" });

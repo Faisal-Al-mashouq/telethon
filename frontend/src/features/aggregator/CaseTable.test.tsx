@@ -13,6 +13,7 @@ import { FixedCases, OpenCases } from "./CaseTable";
 
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
 const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
 
 function liveNovaCase(): { d: DemoData; acId: string } {
   let d = triggerScenario(createInitialData(T0), 5, T0);
@@ -62,7 +63,62 @@ describe("OpenCases", () => {
   });
 });
 
+describe("OpenCases dates and counts", () => {
+  function openRow(locale: "en" | "ar", now: number, customerCount?: number) {
+    const { d, acId } = liveNovaCase();
+    const ac = d.aggregatorCases[acId];
+    renderIn(
+      locale,
+      <OpenCases
+        cases={[{ ...ac, customerCount: customerCount ?? ac.customerCount }]}
+        now={now}
+      />,
+    );
+    return within(screen.getByRole("table")).getAllByRole("row")[1];
+  }
+
+  it("shows only the time for a case received today", () => {
+    const row = openRow("en", T0 + 2 * MIN);
+    expect(row.querySelector("time")).toHaveTextContent(/^11:01$/);
+  });
+
+  it("adds the date for a case received on an earlier day", () => {
+    const row = openRow("en", T0 + 9 * DAY);
+    expect(row.querySelector("time")).toHaveTextContent(/^7 Dec, 11:01$/);
+  });
+
+  it("dates it in Arabic too", () => {
+    const row = openRow("ar", T0 + 9 * DAY);
+    expect(row.querySelector("time")).toHaveTextContent(/^7 ديسمبر، 11:01$/);
+  });
+
+  it("formats large customer counts", () => {
+    const row = openRow("en", T0 + 2 * MIN, 128_450);
+    expect(row).toHaveTextContent("128,450");
+  });
+});
+
 describe("FixedCases", () => {
+  it("formats large customer counts", () => {
+    const { d, acId } = liveNovaCase();
+    const fixed = postFix(
+      d,
+      acId,
+      { by: "nova-ops", note: "Released the profiles" },
+      T0 + 30 * MIN,
+    );
+    renderIn(
+      "en",
+      <FixedCases
+        cases={[{ ...fixed.aggregatorCases[acId], customerCount: 128_450 }]}
+        now={T0 + 60 * MIN}
+      />,
+    );
+    expect(
+      within(screen.getByRole("table")).getAllByRole("row")[1],
+    ).toHaveTextContent("128,450");
+  });
+
   it("shows how long each fix took, whether it was on time and who posted it", () => {
     const { d, acId } = liveNovaCase();
     const fixed = postFix(

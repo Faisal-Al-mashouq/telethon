@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
@@ -49,6 +49,22 @@ describe("ConsoleScreen", () => {
     useDemo.getState().setShortcuts(false);
     await userEvent.keyboard("j");
     expect(nav.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves with J on an Arabic keyboard layout too", () => {
+    renderIn("ar", <ConsoleScreen />);
+    act(() => {
+      fireEvent.keyDown(window, { key: "ت", code: "KeyJ" });
+    });
+    expect(nav.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the queue is clear when there are no cases at all", () => {
+    const { data } = useDemo.getState();
+    useDemo.setState({ data: { ...data, cases: {}, incidents: {} } });
+    renderIn("en", <ConsoleScreen />);
+    expect(screen.getByText("Queue is clear")).toBeInTheDocument();
+    expect(screen.queryByText("Pick a case to review")).not.toBeInTheDocument();
   });
 
   it("shows a loading skeleton until the demo is loaded", () => {

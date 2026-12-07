@@ -125,3 +125,27 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
 - **Unknown-owner cases still group.** Scenario 3 cases join one incident once L1 finishes, even
   though no owner is named: the incident is the right place for a human to assign one owner for
   everyone. Approval stays blocked until that's done.
+
+## Review round 1 calls (reviewer 2)
+
+- **Customers hear the owner a human approved.** Customer messages come from the case's current
+  verdict, not the scenario script. When the routing still matches L1's finding, the tuned
+  scenario copy is used; after an edit, a plain owner-aware template ("it's on our side" /
+  "it's on Nova Mobile's side"). The rail previews the exact text under "What customers will
+  read" before Approve.
+- **Late joiners are covered by the standing approval.** Once a person approves an incident,
+  a same-root-cause case that L1 groups into it later goes straight to the owner, and the
+  customer is told. The person approved the root cause and the owner, not a fixed list. The case
+  records a `covered` action with the approver and incident, so every sent case still names the
+  human behind it. If the verdict needs changing, the reviewer edits the incident.
+- **Soob-owned cases close from the console.** There is no outside agent to post a fix, so the
+  reviewer marks it fixed ("Mark fixed and tell customers"). That counts as the fix and stops the
+  timer.
+- **Customer tracker copy stays neutral.** Steps are Received, Finding the cause, Being fixed,
+  Fixed. Customers never learn who the owner is from the tracker.
+- **Free text is masked like fields.** A customer's statement hides phone numbers (keeps the last
+  two digits) and emails until a reviewer reveals the customer, which is logged.
+- **Shortcuts follow key position.** `A`, `E`, `R`, `G`, `J`, `K` read `KeyboardEvent.code`, so
+  they work the same on an Arabic layout.
+- **Long lists cap at 50 rows** with "Show more", for affected customers and the MCP log.
+- **AI confidence tops out at 99%.** A rounded 100% would read as certainty.

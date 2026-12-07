@@ -38,9 +38,17 @@ export function VerdictCard({ kase }: { kase: Case }) {
         </h2>
         <AiTag confidence={verdict.confidence} />
         {editor && (
-          <span className="text-sm text-fg-muted">
-            {t("verdict.edited", { name: l(editor.name) })}
-          </span>
+          <>
+            <span className="text-xs text-fg-subtle">
+              {t("verdict.original")}
+            </span>
+            <span aria-hidden="true" className="text-fg-subtle">
+              ·
+            </span>
+            <span className="text-sm text-fg-muted">
+              {t("verdict.edited", { name: l(editor.name) })}
+            </span>
+          </>
         )}
       </div>
 

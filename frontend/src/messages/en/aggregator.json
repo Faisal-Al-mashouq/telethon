@@ -131,6 +131,10 @@
     "in": "From your agent",
     "out": "To your agent",
     "logEmptyTitle": "No agent activity yet",
-    "logEmptyBody": "When Soob sends you a case, CaseRelay notifies your agent and every call shows up here."
+    "logEmptyBody": "When Soob sends you a case, CaseRelay notifies your agent and every call shows up here.",
+    "showMore": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    }
   }
 }

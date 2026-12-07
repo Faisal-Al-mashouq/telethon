@@ -110,6 +110,10 @@
       "pending": "Not sent",
       "ack": "Cause sent",
       "fixed": "Fix sent"
+    },
+    "showMore": {
+      "one": "Show {count} more customer",
+      "other": "Show {count} more customers"
     }
   },
   "updates": {

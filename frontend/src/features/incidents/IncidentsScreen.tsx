@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { scenarios } from "@/data/scenarios";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
-import { formatRelative } from "@/lib/format";
+import { formatNumber, formatRelative } from "@/lib/format";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
 import { StageChip } from "./StageChip";
@@ -145,7 +145,9 @@ function Row({ row, now }: { row: IncidentRow; now: number }) {
           {incident.id}
         </span>
       </td>
-      <td className="tabular px-3 py-3 text-base text-fg">{customerCount}</td>
+      <td className="tabular px-3 py-3 text-base text-fg">
+        {formatNumber(customerCount, locale)}
+      </td>
       <td className="px-3 py-3 whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
           <OwnerChip

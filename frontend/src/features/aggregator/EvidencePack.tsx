@@ -13,13 +13,15 @@ import { people } from "@/data/fixtures";
 import { LogLines } from "@/features/console/LogLines";
 import { Sparkline } from "@/features/console/Sparkline";
 import { TraceWaterfall } from "@/features/console/TraceWaterfall";
-import { useL, useT } from "@/i18n/I18nProvider";
+import { useL, useLocale, useT } from "@/i18n/I18nProvider";
+import { formatNumber } from "@/lib/format";
 import type { EvidencePackData } from "./select";
 
 /** What Soob shares with the owner: the approved diagnosis and the machine evidence, nothing personal. */
 export function EvidencePack({ pack }: { pack: EvidencePackData }) {
   const t = useT("aggregator");
   const l = useL();
+  const { locale } = useLocale();
   const { verdict, evidence } = pack;
   const low = confidenceLevel(verdict.confidence) === "low";
   return (
@@ -79,7 +81,9 @@ export function EvidencePack({ pack }: { pack: EvidencePackData }) {
             <Fact label={t("pack.customers")}>
               <span className="inline-flex items-center gap-1.5 text-base font-semibold">
                 <Users aria-hidden="true" className="size-4 text-fg-subtle" />
-                <span className="tabular">{pack.customerCount}</span>
+                <span className="tabular">
+                  {formatNumber(pack.customerCount, locale)}
+                </span>
               </span>
             </Fact>
           </dl>

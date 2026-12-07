@@ -23,7 +23,7 @@ describe("CustomerSummary", () => {
     expect(screen.queryByText(customer.name.en)).not.toBeInTheDocument();
     await userEvent.click(
       screen.getAllByRole("button", {
-        name: "Reveal customer details (logged)",
+        name: "Reveal name (logged)",
       })[0],
     );
     const after = useDemo.getState().data;
@@ -49,5 +49,62 @@ describe("CustomerSummary", () => {
     expect(
       screen.getByText("and 2 more customers with the same fault"),
     ).toBeInTheDocument();
+  });
+
+  it("names each reveal button for what it shows", () => {
+    renderCase("CR-24811");
+    expect(
+      screen.getByRole("button", { name: "Reveal name (logged)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reveal phone (logged)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("masks personal data in the customer's own words until revealed", async () => {
+    const { data } = useDemo.getState();
+    const c = data.cases["CR-24811"];
+    useDemo.setState({
+      data: {
+        ...data,
+        cases: {
+          ...data.cases,
+          "CR-24811": {
+            ...c,
+            statement: {
+              text: "Write to hana.yousef@gmail.com about TXN-88412093",
+              locale: "en",
+            },
+          },
+        },
+      },
+    });
+    const { rerender } = renderCase("CR-24811");
+    const quote = screen.getByRole("blockquote");
+    expect(quote).not.toHaveTextContent(/gmail|88412093/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reveal name (logged)" }),
+    );
+    const after = useDemo.getState().data;
+    rerender(<CustomerSummary data={after} kase={after.cases["CR-24811"]} />);
+    expect(screen.getByRole("blockquote")).toHaveTextContent(
+      "hana.yousef@gmail.com",
+    );
+  });
+
+  it("says so when no statement was captured", () => {
+    const { data } = useDemo.getState();
+    const c = data.cases["CR-24811"];
+    useDemo.setState({
+      data: {
+        ...data,
+        cases: {
+          ...data.cases,
+          "CR-24811": { ...c, statement: { text: "  ", locale: "en" } },
+        },
+      },
+    });
+    renderCase("CR-24811");
+    expect(screen.getByText("No statement captured.")).toBeInTheDocument();
   });
 });

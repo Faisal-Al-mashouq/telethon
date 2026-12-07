@@ -2,7 +2,7 @@
 
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { formatPercent } from "@/lib/format";
+import { formatPercent, percentPoints } from "@/lib/format";
 
 export type ConfidenceLevel = "high" | "medium" | "low";
 
@@ -35,7 +35,7 @@ export function ConfidenceMeter({
   const t = useT("common");
   const { locale } = useLocale();
   const level = confidenceLevel(value);
-  const pct = Math.round(value * 100);
+  const pct = percentPoints(value);
   return (
     <div
       className={cn("flex items-center gap-2", className)}

@@ -57,6 +57,43 @@ describe("AffectedCustomers", () => {
     expect(screen.getAllByText("With owner")).toHaveLength(25);
   });
 
+  it("renders the first 50 customers and reveals 50 more at a time", async () => {
+    const { d, incident } = novaInReview(120);
+    renderIn("en", <AffectedCustomers data={d} incident={incident} now={T0} />);
+    const table = screen.getByRole("table", {
+      name: "Customers in this incident",
+    });
+    const total = incident.caseIds.length;
+    expect(within(table).getAllByRole("row")).toHaveLength(51);
+    expect(screen.getByText(`${total} customers`)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show 50 more customers" }),
+    );
+    expect(within(table).getAllByRole("row")).toHaveLength(101);
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Show ${total - 100} more customers`,
+      }),
+    );
+    expect(within(table).getAllByRole("row")).toHaveLength(total + 1);
+    expect(
+      screen.queryByRole("button", { name: /^Show \d+ more/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers more customers in Arabic", () => {
+    const { d, incident } = novaInReview(55);
+    renderIn("ar", <AffectedCustomers data={d} incident={incident} now={T0} />);
+    const extra = incident.caseIds.length - 50;
+    expect(extra).toBeGreaterThanOrEqual(3);
+    expect(extra).toBeLessThanOrEqual(10);
+    expect(
+      screen.getByRole("button", { name: `عرض ${extra} عملاء آخرين` }),
+    ).toBeInTheDocument();
+  });
+
   it("reveals a customer only on request, and logs who did it", async () => {
     renderIn("en", <Live id="INC-0409" />);
     const d = useDemo.getState().data;

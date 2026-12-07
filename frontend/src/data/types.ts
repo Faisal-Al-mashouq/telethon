@@ -109,7 +109,14 @@ export type CaseStage =
   "investigating" | "review" | "with_owner" | "fixed" | "rejected";
 
 export type HumanActionKind =
-  "approved" | "edited" | "rejected" | "reassigned" | "revealed" | "fix_posted";
+  | "approved"
+  /** Joined an incident after a human approved it; `by` approved, `note` is the incident. */
+  | "covered"
+  | "edited"
+  | "rejected"
+  | "reassigned"
+  | "revealed"
+  | "fix_posted";
 
 export interface HumanAction {
   kind: HumanActionKind;

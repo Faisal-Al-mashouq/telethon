@@ -40,6 +40,22 @@ describe("VerdictCard", () => {
         kase={{ ...d.cases["CR-24811"], verdictEditedBy: "majed" }}
       />,
     );
-    expect(screen.getByText("عدّله ماجد العتيبي")).toBeInTheDocument();
+    expect(screen.getByText("عدّل الحكم: ماجد العتيبي")).toBeInTheDocument();
+  });
+
+  it("marks the AI's confidence as its original call once a person edits the verdict", () => {
+    const { rerender } = renderIn(
+      "en",
+      <VerdictCard kase={d.cases["CR-24811"]} />,
+    );
+    expect(
+      screen.queryByText("L1's original confidence"),
+    ).not.toBeInTheDocument();
+    rerender(
+      <VerdictCard
+        kase={{ ...d.cases["CR-24811"], verdictEditedBy: "layla" }}
+      />,
+    );
+    expect(screen.getByText("L1's original confidence")).toBeInTheDocument();
   });
 });

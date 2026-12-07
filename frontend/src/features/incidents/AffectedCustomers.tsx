@@ -1,7 +1,9 @@
 "use client";
 
 import { Mic, MessageSquare, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { MaskedText } from "@/components/domain/MaskedText";
+import { Button } from "@/components/ui/Button";
 import { Chip, type Tone } from "@/components/ui/Chip";
 import { revealedBy, stageAt } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
@@ -18,6 +20,9 @@ const updateTone: Record<UpdateStatus, Tone> = {
   fixed: "success",
 };
 
+/** Rows rendered per step: a large incident has more than a thousand customers. */
+const PAGE = 50;
+
 /** Everyone hit by this incident. Personal data stays masked until a reviewer reveals it. */
 export function AffectedCustomers({
   data,
@@ -33,6 +38,9 @@ export function AffectedCustomers({
   const l = useL();
   const reveal = useDemo((s) => s.reveal);
   const cases = incidentCases(data, incident);
+  const [limit, setLimit] = useState(PAGE);
+  const shown = cases.slice(0, limit);
+  const more = Math.min(PAGE, cases.length - shown.length);
 
   return (
     <section
@@ -88,7 +96,7 @@ export function AffectedCustomers({
             </tr>
           </thead>
           <tbody>
-            {cases.map((c) => {
+            {shown.map((c) => {
               const customer = data.customers[c.customerId];
               if (!customer) return null;
               const name = l(customer.name);
@@ -148,6 +156,17 @@ export function AffectedCustomers({
           </tbody>
         </table>
       </div>
+      {more > 0 && (
+        <div className="border-t border-line px-5 py-2.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLimit((n) => n + PAGE)}
+          >
+            {t("customers.showMore", { count: more })}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

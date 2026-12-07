@@ -60,3 +60,47 @@ generic error message no longer talks about "the demo" or the presenter bar.
   screen's state; the header badge reads the real queue. Left as is.
 - "Fixed incident drops out of the list": not reproduced. `incidentRows` keeps closed incidents,
   sorted after open ones.
+
+### Must-pass checks (reviewer 2, break-ui and the six guarantees, before fixes)
+
+| # | Check | Result | Notes |
+|---|---|---|---|
+| 1 | No RTL breaks | PASS | One overflow: a long unbroken statement pushed the customer card wide (fixed) |
+| 2 | WCAG AA contrast | Not checked | Covered by reviewer 1 |
+| 3 | Keyboard-operable console | FAIL | Focus lost when Edit/Reject/Reassign closed; decided list had no visible focus |
+| 4 | No order IDs to customers | PASS | |
+| 5 | Every AI output shows confidence | PASS | |
+| 6 | Nothing leaves without approval | FAIL | See the two P0s below |
+
+### Fixed (P0, reviewer 2)
+
+| Finding | Fix |
+|---|---|
+| After a person edited the owner (e.g. Sahab to Soob), customers were still told the AI's original owner. The message never matched what the human approved. | Customer messages are built from the approved verdict (`data/customerMessages.ts`). The scenario's tuned copy is used only when the routing matches; otherwise an owner-aware template. The rail now shows "What customers will read" before Approve, and the incident's update preview uses the same source. Tests in `customerMessages.test.ts`, `engine.test.ts`, `ActionRail.test.tsx`, `UpdatePreview.test.tsx`. |
+| Customers who joined an incident after approval were sent and told with no human action on their case. | They are covered by the incident's standing approval, and the case now records it: a `covered` action naming the approver and the incident, shown in Activity as "Covered by the approval of INC-…". See DESIGN-DECISIONS. |
+
+### Fixed (P1, reviewer 2)
+
+| Finding | Fix |
+|---|---|
+| Focus dropped to `body` when an Edit/Reject/Reassign panel closed | Focus returns to the button that opened it, on Escape, Cancel and submit |
+| Decided list had no focus ring (no selected option to ring) | The list itself rings when it has no active option |
+| Long agent messages overflowed the thread | `break-words` and `min-w-0` on thread bubbles |
+| Customer's free-text statement showed unmasked phone numbers and emails | Masked in staff views (last 2 digits, `x•••@•••`) until the reviewer reveals it, which is logged |
+| A Soob-owned case had no way to close: nothing could post its fix | "Mark fixed and tell customers" in the rail, recorded as the reviewer's `fix_posted` |
+| Chat tracker said "With provider", which named an internal step to the customer | "Being fixed" / "قيد الإصلاح". `StatusTracker.test.tsx` updated: an intended copy change. |
+
+### Fixed (P2, reviewer 2)
+
+Formatted counts and dates per locale; confidence capped at 99% (an AI never shows 100%);
+letter shortcuts read by key position (`e.code`) so they work on an Arabic layout; distinct
+"Reveal name" and "Reveal phone" labels; Arabic sent and edited lines reworded to avoid gendered
+verb agreement; "No statement captured." for an empty statement; "Queue is clear" when no cases
+remain; an edited verdict labels the confidence as "L1's original confidence"; long customer
+and MCP lists show 50 rows then "Show more".
+
+### Not changed (reviewer 2)
+
+- "Approving a 0% verdict should need extra friction": the low-confidence banner already warns,
+  an unknown owner blocks approval outright, and a named person still approves. Another
+  confirmation would slow the common case without adding a decision.

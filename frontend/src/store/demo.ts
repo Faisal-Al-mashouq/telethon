@@ -93,8 +93,7 @@ export const useDemo = create<DemoStore>()(
         reassign: (id, assignee) =>
           apply((d, now) => engine.reassign(d, id, assignee, me, now)),
         reveal: (id) => apply((d, now) => engine.reveal(d, id, me, now)),
-        markFixed: (id) =>
-          apply((d, now) => engine.markFixed(d, id, "platform", now)),
+        markFixed: (id) => apply((d, now) => engine.markFixed(d, id, me, now)),
         postFix: (acId, by, note) =>
           apply((d, now) => engine.postFix(d, acId, { by, note }, now)),
         tick: () => apply((d, now) => engine.tick(d, now)),

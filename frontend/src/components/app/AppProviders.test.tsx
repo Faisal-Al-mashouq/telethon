@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
@@ -24,8 +30,10 @@ describe("AppProviders", () => {
     );
     expect(screen.getByText("screen")).toBeInTheDocument();
     await waitFor(() => expect(useDemo.getState().ready).toBe(true));
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "D", code: "KeyD", shiftKey: true });
     expect(
-      screen.getByRole("button", { name: "إظهار أدوات المقدّم" }),
+      screen.getByRole("region", { name: "أدوات المقدّم" }),
     ).toBeInTheDocument();
   });
 

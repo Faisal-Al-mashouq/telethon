@@ -25,7 +25,7 @@ describe("OwnerStatus", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("runs the owner's clock once sent, with reminders and a portal link", () => {
+  it("runs the owner's clock once sent, with reminders, and no link into Nova's portal", () => {
     const { d, incident } = novaApproved(22);
     renderIn(
       "en",
@@ -38,15 +38,7 @@ describe("OwnerStatus", () => {
     expect(
       screen.getByText("Nova Assist works this case over MCP"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Open in portal/ }),
-    ).toHaveAttribute(
-      "href",
-      `/en/aggregator/cases/${incident.aggregatorCaseId}`,
-    );
-    expect(
-      screen.getByRole("link", { name: /Open in portal/ }).querySelector("svg"),
-    ).toHaveClass("lucide-arrow-right");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("stops the clock when the fix is posted", () => {

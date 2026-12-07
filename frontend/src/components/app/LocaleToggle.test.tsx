@@ -21,11 +21,11 @@ describe("LocaleToggle", () => {
   });
 
   it("links back to English from Arabic", () => {
-    nav.pathname = "/ar/aggregator/AC-1037";
+    nav.pathname = "/ar/nova/cases/AC-1037";
     renderIn("ar", <LocaleToggle />);
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      "/en/aggregator/AC-1037",
+      "/en/nova/cases/AC-1037",
     );
   });
 });

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,17 +63,50 @@ describe("PresenterBar", () => {
     expect(Object.keys(useDemo.getState().data.cases)).toHaveLength(count - 1);
   });
 
-  it("collapses to a small handle", async () => {
-    renderIn("en", <PresenterBar />);
+  it("hides completely when collapsed, leaving no handle on screen", async () => {
+    const { container } = renderIn("en", <PresenterBar />);
     await userEvent.click(
       screen.getByRole("button", { name: "Hide presenter controls" }),
     );
+    expect(container).toBeEmptyDOMElement();
+    expect(document.documentElement.dataset.presenter).toBe("closed");
+  });
+
+  it("opens and closes on Shift+D, so judges never see it", async () => {
+    useDemo.setState({ presenterOpen: false });
+    const { container } = renderIn("en", <PresenterBar />);
+    expect(container).toBeEmptyDOMElement();
+
+    await userEvent.keyboard("{Shift>}D{/Shift}");
     expect(
-      screen.queryByRole("button", { name: "Spawn 20 customers" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Show presenter controls" }),
+      screen.getByRole("button", { name: "Spawn 20 customers" }),
     ).toBeInTheDocument();
+    expect(document.documentElement.dataset.presenter).toBe("open");
+
+    await userEvent.keyboard("{Shift>}D{/Shift}");
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("reads Shift+D by key position, so it works on an Arabic layout", () => {
+    useDemo.setState({ presenterOpen: false });
+    renderIn("ar", <PresenterBar />);
+    fireEvent.keyDown(window, { key: "ي", code: "KeyD", shiftKey: true });
+    expect(useDemo.getState().presenterOpen).toBe(true);
+  });
+
+  it("ignores Shift+D while someone types, and a plain D", async () => {
+    useDemo.setState({ presenterOpen: false });
+    renderIn(
+      "en",
+      <>
+        <input aria-label="Reply" />
+        <PresenterBar />
+      </>,
+    );
+    await userEvent.keyboard("d");
+    await userEvent.type(screen.getByRole("textbox"), "{Shift>}D{/Shift}");
+    expect(screen.getByRole("textbox")).toHaveValue("D");
+    expect(useDemo.getState().presenterOpen).toBe(false);
   });
 
   it("links to every demo surface in the current language", () => {
@@ -83,10 +116,22 @@ describe("PresenterBar", () => {
       "href",
       "/ar/chat",
     );
-    expect(screen.getByRole("link", { name: "البوابة" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "الأداء" })).toHaveAttribute(
       "href",
-      "/ar/aggregator",
+      "/ar/scorecard",
     );
+  });
+
+  it("leaves Nova's portal out: it is opened by its own address", () => {
+    renderIn("en", <PresenterBar />);
+    expect(
+      screen.getAllByRole("link").map((a) => a.getAttribute("href")),
+    ).toEqual([
+      "/en/chat",
+      "/en/console",
+      "/en/incidents/INC-0409",
+      "/en/scorecard",
+    ]);
   });
 
   it("opens the newest incident, so the grouping moment is one click away", async () => {

@@ -53,6 +53,19 @@ describe("ActionRail", () => {
     expect(screen.getByText("Layla Al-Qahtani")).toBeInTheDocument();
   });
 
+  it("doesn't link into the aggregator's portal: that is their own app", async () => {
+    renderIn("en", <Live id="CR-24818" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Approve and send/ }),
+    );
+    expect(
+      useDemo.getState().data.cases["CR-24818"].aggregatorCaseId,
+    ).toBeDefined();
+    expect(
+      screen.getAllByRole("link").map((a) => a.getAttribute("href")),
+    ).toEqual(["/en/incidents/INC-0409"]);
+  });
+
   it("puts focus on the owner choice when the edit form opens", async () => {
     renderIn("en", <Live id="CR-24814" />);
     await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));

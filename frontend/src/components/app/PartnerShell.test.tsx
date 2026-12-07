@@ -11,7 +11,7 @@ beforeEach(resetNav);
 
 describe("PartnerShell", () => {
   it("brands the portal as the aggregator's view, with its own navigation", () => {
-    nav.pathname = "/en/aggregator/mcp";
+    nav.pathname = "/en/nova/mcp";
     renderIn("en", <PartnerShell>x</PartnerShell>);
     expect(screen.getByText("Nova Mobile")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "MCP agent" })).toHaveAttribute(
@@ -21,5 +21,18 @@ describe("PartnerShell", () => {
     expect(
       screen.getByRole("link", { name: "Switch to Arabic" }),
     ).toBeInTheDocument();
+  });
+
+  it("lives at Nova's own address, apart from Soob's screens", () => {
+    nav.pathname = "/en/nova";
+    renderIn("en", <PartnerShell>x</PartnerShell>);
+    expect(screen.getByRole("link", { name: "Cases" })).toHaveAttribute(
+      "href",
+      "/en/nova",
+    );
+    expect(screen.getByRole("link", { name: "MCP agent" })).toHaveAttribute(
+      "href",
+      "/en/nova/mcp",
+    );
   });
 });

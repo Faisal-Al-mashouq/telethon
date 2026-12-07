@@ -13,7 +13,7 @@ confidential. Branch `faisal/caserelay-ui`. Not pushed.
 6. The aggregator portal and an MCP page let Nova's agent pick the case up and post the fix, which stops the SLA timer.
 7. Customer chat (390px), plus a mocked voice call: AR/EN, phone OTP, order lookup. Order IDs are never shown.
 8. The scorecard compares owners on time to fix and how often reminders were needed.
-9. A presenter bar plays scenarios 1–6, spawns 20 customers, toggles Nova's agent and resets the demo.
+9. A presenter panel, hidden until Shift+D, plays scenarios 1–6, spawns 20 customers, toggles Nova's agent and resets the demo.
 10. There were three fresh-reviewer rounds, then polish and motion passes and a final review. Decisions are in `DESIGN-DECISIONS.md` and the system in `DESIGN.md`.
 
 ## What was built
@@ -22,8 +22,8 @@ confidential. Branch `faisal/caserelay-ui`. Not pushed.
 |---|---|---|
 | L2 review console | `/en/console` | The queue sorts by time left. It can be driven by keyboard: J/K, A twice to approve, E/R/G. The live L1 steps resolve into the verdict. |
 | Incidents list and incident | `/en/incidents`, `/en/incidents/INC-0409` | Shows affected customers with masked PII and a logged reveal, the fix owner with the SLA timer, and the timeline. |
-| Aggregator portal | `/en/aggregator`, `/en/aggregator/cases/AC-1031` | Nova's own view, with a "Post fix" action. |
-| MCP connection | `/en/aggregator/mcp` | The connection, the tool list, and Nova's agent activity as it happens. |
+| Aggregator portal | `/en/nova`, `/en/nova/cases/AC-1031` | Nova's own app at its own address, with a "Post fix" action. Soob's screens show the owner's status but don't link into it. |
+| MCP connection | `/en/nova/mcp` | The connection, the tool list, and Nova's agent activity as it happens. |
 | Customer chat and voice | `/ar/chat` (390px) | The customer describes the problem in their own words, then goes through OTP and order pick to a live status tracker. "Call instead" opens the mocked voice view. |
 | Scorecard | `/en/scorecard` | Owner league table and trends. |
 
@@ -46,7 +46,7 @@ BASE=http://localhost:3100 node scripts/scenario5-walk.mjs   # replays the demo,
 BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs   # every screen, EN and AR
 ```
 
-Demo state lives in `localStorage` (`caserelay-demo-v1`). Use **Reset demo** on the presenter bar to start over.
+Demo state lives in `localStorage` (`caserelay-demo-v1`). Press Shift+D for the presenter panel and use **Reset demo** to start over.
 
 ## Click-path: Scenario 5 (eSIM, Nova)
 
@@ -54,7 +54,7 @@ Captured with no reloads in `screenshots/scenario-5/`. The walk-through uses two
 
 1. `/ar/chat` at 390px. The customer writes in Arabic that the eSIM won't download, enters the phone number and OTP `482916`, and picks "5G unlimited eSIM". The case opens, and L0 promises updates in Arabic. (shots 01–04)
 2. `/en/console`. Select the new "eSIM profile download fails" case. L1 runs its five steps, then the **L1 verdict** appears: Nova's SM-DP+ server, 92%, with trace, logs and metric evidence. (05–06)
-3. Presenter bar: **+20**. Twenty more customers report the fault, and L1 groups all 21 into incident INC-0413. (07)
+3. Presenter panel (Shift+D): **+20**. Twenty more customers report the fault, and L1 groups all 21 into incident INC-0413. (07)
 4. **Approve and send** (or press A twice). The rail confirms "21 customers told in their own language", and the case is sent to Nova. (08)
 5. **Incident.** The SLA timer runs. Nova's agent, set to auto in the presenter, picks the case up over MCP and posts the fix. The timer stops ("Stopped after 18s"), and every customer row shows Fixed and Fix sent. (09–10)
 6. The chat tab now shows two status updates in Arabic: the cause, then the fix. The tracker reads "Fixed". (11)

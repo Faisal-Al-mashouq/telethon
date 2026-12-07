@@ -212,7 +212,7 @@ export const useDemo = create<DemoStore>()(
         data: engine.createInitialData(0),
         ready: false,
         presenterTimer: {},
-        presenterOpen: true,
+        presenterOpen: false,
 
         trigger: (scenarioId) => dispatch({ type: "trigger", scenarioId }),
         spawn: (count, scenarioId) =>
@@ -262,11 +262,11 @@ export const useDemo = create<DemoStore>()(
       version: DATA_VERSION,
       storage: createJSONStorage(() => window.localStorage),
       skipHydration: true,
-      // The presenter's timer and panel are this browser's; demo data is only stored when it lives here.
+      // The presenter's timer is this browser's; demo data is only stored when it lives here.
+      // The presenter panel is not stored: every load starts with it hidden.
       partialize: (s) => ({
         ...(backend ? {} : { data: s.data }),
         presenterTimer: s.presenterTimer,
-        presenterOpen: s.presenterOpen,
       }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<DemoStore>;
@@ -274,7 +274,6 @@ export const useDemo = create<DemoStore>()(
           ...current,
           ...(backend || !s.data ? {} : { data: s.data }),
           presenterTimer: s.presenterTimer ?? current.presenterTimer,
-          presenterOpen: s.presenterOpen ?? current.presenterOpen,
         };
       },
       // Older shapes are dropped; hydrateDemo() then starts a fresh demo.

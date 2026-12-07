@@ -79,4 +79,17 @@ describe("demo store", () => {
     act(() => useDemo.getState().timer("reset"));
     expect(useDemo.getState().presenterTimer).toEqual({});
   });
+
+  it("keeps the presenter panel hidden on every load, even if it was open last time", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { presenterOpen: true }, version: 1 }),
+    );
+    await hydrateDemo();
+    expect(useDemo.getState().presenterOpen).toBe(false);
+
+    act(() => useDemo.getState().setPresenterOpen(true));
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+    expect(stored.state).not.toHaveProperty("presenterOpen");
+  });
 });

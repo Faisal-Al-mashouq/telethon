@@ -14,18 +14,24 @@
     "label": "Spawn {count} customers",
     "hint": "Adds {count} customers with the same fault as the latest case"
   },
-  "agent": { "label": "Nova agent", "on": "Auto", "off": "Manual" },
+  "agent": {
+    "label": "Nova agent",
+    "on": "Auto",
+    "off": "Manual"
+  },
   "go": {
     "label": "Open screen",
     "chat": "Chat",
     "console": "Console",
     "incident": "Incident",
-    "portal": "Portal",
     "scorecard": "Scores"
   },
-  "reset": { "label": "Reset demo", "confirm": "Click again to reset" },
+  "reset": {
+    "label": "Reset demo",
+    "confirm": "Click again to reset"
+  },
   "collapse": "Hide presenter controls",
-  "expand": "Show presenter controls",
+  "hint": "Shift+D shows and hides these controls",
   "toast": {
     "triggered": "New case from a customer: {title}",
     "spawned": "{count} more customers reported the same fault",

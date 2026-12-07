@@ -59,7 +59,7 @@ describe("McpActivityLog", () => {
     expect(rows[1]).toHaveTextContent("To your agent");
     expect(
       within(rows[1]).getByRole("link", { name: "AC-1040" }),
-    ).toHaveAttribute("href", "/en/aggregator/cases/AC-1040");
+    ).toHaveAttribute("href", "/en/nova/cases/AC-1040");
   });
 
   it("mirrors the direction arrows in Arabic", () => {

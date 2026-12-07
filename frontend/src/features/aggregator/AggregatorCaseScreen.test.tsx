@@ -52,7 +52,7 @@ describe("AggregatorCaseScreen", () => {
     ).toHaveTextContent("Layla Al-Qahtani");
     expect(screen.getByRole("link", { name: /All cases/ })).toHaveAttribute(
       "href",
-      "/en/aggregator",
+      "/en/nova",
     );
   });
 

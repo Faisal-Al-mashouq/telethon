@@ -12,7 +12,7 @@ vi.mock("next/navigation", async () =>
 
 beforeEach(() => {
   resetNav();
-  nav.pathname = "/en/aggregator";
+  nav.pathname = "/en/nova";
   useDemo.getState().reset();
   useDemo.setState({ ready: true });
 });
@@ -32,6 +32,14 @@ function sendNovaCase() {
 }
 
 describe("AggregatorCasesScreen", () => {
+  it("links the agent chip to the MCP page under Nova's address", () => {
+    renderIn("en", <AggregatorCasesScreen />);
+    expect(screen.getByRole("link", { name: /Nova Assist/ })).toHaveAttribute(
+      "href",
+      "/en/nova/mcp",
+    );
+  });
+
   it("says when nothing is open and still lists recent fixes", () => {
     renderIn("en", <AggregatorCasesScreen />);
     expect(

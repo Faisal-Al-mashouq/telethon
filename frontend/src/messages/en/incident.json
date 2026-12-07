@@ -76,7 +76,6 @@
     "reminders": "Reminders",
     "remindersValue": "{count} of {total} sent",
     "agent": "{agent} works this case over MCP",
-    "openPortal": "Open in portal",
     "waitingTitle": "Waiting for L2 approval",
     "waitingBody": "Nothing has left Soob. {owner} gets the case and evidence once a reviewer approves it.",
     "slaTerms": "{owner} then has {hours} h to post a fix.",

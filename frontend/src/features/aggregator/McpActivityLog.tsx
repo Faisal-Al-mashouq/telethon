@@ -127,7 +127,7 @@ export function McpActivityLog({ activity }: { activity: McpActivity[] }) {
                   </span>
                   {a.aggregatorCaseId ? (
                     <Link
-                      href={`/${locale}/aggregator/cases/${a.aggregatorCaseId}`}
+                      href={`/${locale}/nova/cases/${a.aggregatorCaseId}`}
                       dir="ltr"
                       className="rounded-sm font-mono text-xs text-accent-fg hover:underline"
                     >

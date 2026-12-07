@@ -16,7 +16,7 @@ export function PartnerShell({ children }: { children: ReactNode }) {
   const common = useT("common");
   const l = useL();
   const pathname = usePathname() ?? "";
-  const base = `/${locale}/aggregator`;
+  const base = `/${locale}/nova`;
   const onMcp = pathname.startsWith(`${base}/mcp`);
   const links = [
     { href: base, label: t("shell.cases"), current: !onMcp },

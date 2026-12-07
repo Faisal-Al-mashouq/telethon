@@ -50,14 +50,10 @@ describe("demo store", () => {
     expect(useDemo.getState().data.version).toBe(1);
   });
 
-  it("remembers whether keyboard shortcuts are on", async () => {
+  it("keeps no keyboard-shortcuts setting", async () => {
     await hydrateDemo();
-    expect(useDemo.getState().shortcuts).toBe(true);
-    act(() => useDemo.getState().setShortcuts(false));
-    expect(useDemo.getState().shortcuts).toBe(false);
-    expect(localStorage.getItem("caserelay-demo-v1")).toContain(
-      '"shortcuts":false',
-    );
+    expect(useDemo.getState()).not.toHaveProperty("shortcuts");
+    expect(useDemo.getState()).not.toHaveProperty("setShortcuts");
   });
 
   it("starts, stops and resets the presenter timer", async () => {

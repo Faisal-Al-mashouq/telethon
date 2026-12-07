@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -12,7 +12,7 @@ import { useT } from "@/i18n/I18nProvider";
 import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
-import { ActionRail, isTypingTarget, shortcutKey } from "./ActionRail";
+import { ActionRail } from "./ActionRail";
 import { CaseHeader } from "./CaseHeader";
 import { CaseQueue } from "./CaseQueue";
 import { CustomerSummary } from "./CustomerSummary";
@@ -56,28 +56,6 @@ export function ConsoleScreen() {
     },
     [params, pathname, router],
   );
-
-  // J / K move through the queue from anywhere on the screen.
-  useEffect(() => {
-    if (state !== "ready") return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!useDemo.getState().shortcuts) return;
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTypingTarget(e.target)) return;
-      const key = shortcutKey(e);
-      if (key !== "j" && key !== "k") return;
-      const all = [...entries, ...decided];
-      const i = all.findIndex((x) => x.leadCaseId === selectedId);
-      const next =
-        all[key === "j" ? Math.min(i + 1, all.length - 1) : Math.max(i - 1, 0)];
-      if (next) {
-        e.preventDefault();
-        select(next.leadCaseId);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [state, entries, decided, selectedId, select]);
 
   if (state === "loading")
     return <ConsoleSkeleton label={tc("states.loading")} />;

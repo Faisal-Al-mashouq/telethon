@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -36,8 +36,15 @@ export function ConsoleScreen() {
 
   const entries = useMemo(() => reviewQueue(data, now), [data, now]);
   const decided = useMemo(() => decidedQueue(data), [data]);
+  // With nothing picked the console opens the most urgent case, then holds it: deciding a case
+  // must not swap the screen to the next one (focus would be lost, and a held key would run on).
+  const [held, setHeld] = useState("");
   const selectedId =
-    caseParam ?? entries[0]?.leadCaseId ?? decided[0]?.leadCaseId ?? "";
+    caseParam ??
+    (held && data.cases[held]
+      ? held
+      : (entries[0]?.leadCaseId ?? decided[0]?.leadCaseId ?? ""));
+  if (!caseParam && selectedId !== held) setHeld(selectedId);
   const kase = selectedId ? data.cases[selectedId] : undefined;
 
   const select = useCallback(

@@ -421,6 +421,21 @@ describe("aggregator bridge", () => {
     ]);
   });
 
+  it("carries the agent's confidence in its fix onto the incident timeline", () => {
+    const { d: start, chatCaseId, now, acId } = approvedStory();
+    const d = postFix(
+      start,
+      acId,
+      { by: "nova-agent", note: "Profiles released.", confidence: 0.94 },
+      now + MIN,
+    );
+    const incident = Object.values(d.incidents).find((i) =>
+      i.caseIds.includes(chatCaseId),
+    )!;
+    const fixed = incident.timeline.find((e) => e.kind === "fixed")!;
+    expect(fixed).toMatchObject({ actor: "agent", confidence: 0.94 });
+  });
+
   it("sends automatic reminders at half the SLA, once", () => {
     const { d: start, now, acId } = approvedStory();
     const half = now + 2 * 60 * MIN + SEC;

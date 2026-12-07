@@ -63,6 +63,18 @@ describe("IncidentTimeline", () => {
     expect(list[6]).toHaveTextContent("22 customers updated");
   });
 
+  it("tags the agent's fix as AI output with its confidence", () => {
+    const { d, incident } = novaFixed(22);
+    const fixed = incident.timeline.find((e) => e.kind === "fixed")!;
+    fixed.confidence = 0.94;
+    renderIn("en", <IncidentTimeline data={d} incident={incident} />);
+    const step = items().find((li) => li.textContent?.includes("Fix posted"))!;
+    expect(
+      within(step).getByRole("img", { name: /Written by AI, 94% confidence/ }),
+    ).toBeInTheDocument();
+    expect(step).toHaveTextContent("Agent");
+  });
+
   it("ends with the reviewer's reason when the verdict was rejected", () => {
     const { d, incident } = rejected();
     renderIn("ar", <IncidentTimeline data={d} incident={incident} />);

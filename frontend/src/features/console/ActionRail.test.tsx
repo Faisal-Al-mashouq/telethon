@@ -116,6 +116,57 @@ describe("ActionRail", () => {
     expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("with_owner");
   });
 
+  it("never approves while A is held down, only on a second deliberate press", () => {
+    renderIn("en", <Live id="CR-24811" />);
+    act(() => {
+      fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+    });
+    for (let i = 0; i < 6; i++)
+      act(() => {
+        fireEvent.keyDown(window, { key: "a", code: "KeyA", repeat: true });
+      });
+    expect(useDemo.getState().data.cases["CR-24811"].stage).toBe("review");
+  });
+
+  it("opens Reassign with G while L1 is still investigating, as the button does", () => {
+    const { data } = useDemo.getState();
+    useDemo.setState({
+      data: {
+        ...data,
+        cases: {
+          ...data.cases,
+          "CR-24826": {
+            ...data.cases["CR-24826"],
+            stage: "investigating",
+            investigationStartedAt: Date.now() + 3_600_000,
+          },
+        },
+      },
+    });
+    renderIn("en", <Live id="CR-24826" />);
+    act(() => {
+      fireEvent.keyDown(window, { key: "g", code: "KeyG" });
+    });
+    expect(
+      screen.getByRole("button", { name: /Reassign/, expanded: true }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves Escape alone when the reviewer is working elsewhere on the screen", async () => {
+    renderIn(
+      "en",
+      <>
+        <button type="button">Queue</button>
+        <Live id="CR-24811" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
+    const outside = screen.getByRole("button", { name: "Queue" });
+    outside.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(outside).toHaveFocus();
+  });
+
   it("disarms a keyboard approval on Escape", async () => {
     renderIn("en", <Live id="CR-24811" />);
     await act(async () => {

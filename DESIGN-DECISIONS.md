@@ -187,3 +187,8 @@ then deleted the route. Screenshots are in `screenshots/prototypes/`.
   6. Chat bubbles that arrive after the thread is on screen rise 8px; the history on load is still.
 - **Reduced motion keeps the fade and drops the movement.** The entrance and tick classes set their rise/scale to zero under `prefers-reduced-motion`; everything else is zeroed by the global rule.
 - **Rejected:** queue selection on J/K (keyboard, 100+/day), counting-up numbers (data being read), staggered affected-customer rows (a table people scan), route transitions (core navigation), hover lifts on rows and cards (colour is enough).
+
+## Review round 3 calls
+
+- **The console holds the case it opened on.** With no `?case=`, it opens the most urgent case and keeps it until the reviewer moves (J/K, click). A new urgent case appears in the queue rather than replacing the screen. This trades auto-follow for a stable screen, which the decision focus and the two-press guard both need.
+- **Only a fresh key press counts as a shortcut.** Autorepeat is ignored for A, E, R and G.

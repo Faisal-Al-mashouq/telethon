@@ -50,12 +50,6 @@ describe("demo store", () => {
     expect(useDemo.getState().data.version).toBe(1);
   });
 
-  it("keeps no keyboard-shortcuts setting", async () => {
-    await hydrateDemo();
-    expect(useDemo.getState()).not.toHaveProperty("shortcuts");
-    expect(useDemo.getState()).not.toHaveProperty("setShortcuts");
-  });
-
   it("applies an action at once, so feedback after it runs straight away", async () => {
     await hydrateDemo();
     const applied = vi.fn();
@@ -91,5 +85,15 @@ describe("demo store", () => {
     act(() => useDemo.getState().setPresenterOpen(true));
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
     expect(stored.state).not.toHaveProperty("presenterOpen");
+  });
+
+  it("remembers whether keyboard shortcuts are on", async () => {
+    expect(useDemo.getState().shortcuts).toBe(true);
+    act(() => useDemo.getState().setShortcuts(false));
+    expect(useDemo.getState().shortcuts).toBe(false);
+    expect(localStorage.getItem("caserelay-demo-v1")).toContain(
+      '"shortcuts":false',
+    );
+    act(() => useDemo.getState().setShortcuts(true));
   });
 });

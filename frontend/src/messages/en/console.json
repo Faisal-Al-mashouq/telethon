@@ -125,6 +125,7 @@
     "history": "Activity",
     "noHistory": "No human actions yet.",
     "shortcuts": "Shortcuts",
+    "shortcutsToggle": "Keyboard shortcuts",
     "investigatingNote": "You can decide once L1 finishes.",
     "rejectedBy": "Reason: {reason}",
     "armed": "Press A again to approve and send",

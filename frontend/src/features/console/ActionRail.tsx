@@ -24,6 +24,7 @@ import { HumanStamp } from "@/components/domain/HumanStamp";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
+import { Switch } from "@/components/ui/Switch";
 import {
   aggregatorIds,
   aggregators,
@@ -85,6 +86,7 @@ export function ActionRail({
   const [armed, setArmed] = useState(false);
   const approve = useDemo((s) => s.approve);
   const markFixed = useDemo((s) => s.markFixed);
+  const shortcuts = useDemo((s) => s.shortcuts);
   // A second press while the server decides would only come back as a conflict.
   const [approving, trackApprove] = usePending();
   const [fixing, trackFix] = usePending();
@@ -176,7 +178,7 @@ export function ActionRail({
           close();
         return;
       }
-      if (e.repeat || isTypingTarget(e.target)) return;
+      if (e.repeat || !shortcuts || isTypingTarget(e.target)) return;
       const key = shortcutKey(e);
       if (key === "a" && deciding) {
         if (armed) {
@@ -217,22 +219,24 @@ export function ActionRail({
                 size="lg"
                 disabled={!canApprove || approving}
                 onClick={doApprove}
-                aria-keyshortcuts="a"
+                aria-keyshortcuts={shortcuts ? "a" : undefined}
                 className={cn("w-full", armed && "shadow-armed")}
               >
                 <CircleCheck aria-hidden="true" />
                 {t("actions.approve")}
-                <Kbd
-                  aria-hidden="true"
-                  className={cn(
-                    "ms-auto",
-                    armed
-                      ? "bg-on-accent text-accent"
-                      : "bg-on-accent/20 text-on-accent",
-                  )}
-                >
-                  A
-                </Kbd>
+                {shortcuts && (
+                  <Kbd
+                    aria-hidden="true"
+                    className={cn(
+                      "ms-auto",
+                      armed
+                        ? "bg-on-accent text-accent"
+                        : "bg-black/30 text-on-accent",
+                    )}
+                  >
+                    A
+                  </Kbd>
+                )}
               </Button>
               <p
                 role="status"
@@ -301,7 +305,7 @@ export function ActionRail({
                 disabled={!deciding}
                 onClick={() => setMode(mode === "edit" ? "idle" : "edit")}
                 icon={<Pencil />}
-                shortcut="E"
+                shortcut={shortcuts ? "E" : undefined}
               >
                 {t("actions.edit")}
               </ModeButton>
@@ -311,7 +315,7 @@ export function ActionRail({
                 disabled={!deciding}
                 onClick={() => setMode(mode === "reject" ? "idle" : "reject")}
                 icon={<CircleX />}
-                shortcut="R"
+                shortcut={shortcuts ? "R" : undefined}
               >
                 {t("actions.reject")}
               </ModeButton>
@@ -322,11 +326,12 @@ export function ActionRail({
                   setMode(mode === "reassign" ? "idle" : "reassign")
                 }
                 icon={<ArrowRightLeft />}
-                shortcut="G"
+                shortcut={shortcuts ? "G" : undefined}
               >
                 {t("actions.reassign")}
               </ModeButton>
             </div>
+            <ShortcutsSwitch />
             {mode === "edit" && <EditForm kase={kase} onDone={close} />}
             {mode === "reject" && <RejectForm kase={kase} onDone={close} />}
             {mode === "reassign" && <ReassignForm kase={kase} onDone={close} />}
@@ -434,7 +439,8 @@ function ModeButton({
   disabled?: boolean;
   onClick: () => void;
   icon: ReactNode;
-  shortcut: string;
+  /** The letter that opens it, or undefined while shortcuts are off. */
+  shortcut?: string;
   children: ReactNode;
 }) {
   return (
@@ -442,7 +448,7 @@ function ModeButton({
       ref={ref}
       variant="ghost"
       aria-expanded={active}
-      aria-keyshortcuts={shortcut.toLowerCase()}
+      aria-keyshortcuts={shortcut?.toLowerCase()}
       disabled={disabled}
       onClick={onClick}
       className={cn(
@@ -452,9 +458,11 @@ function ModeButton({
     >
       {icon}
       {children}
-      <Kbd aria-hidden="true" className="ms-auto text-fg-subtle">
-        {shortcut}
-      </Kbd>
+      {shortcut && (
+        <Kbd aria-hidden="true" className="ms-auto text-fg-subtle">
+          {shortcut}
+        </Kbd>
+      )}
     </Button>
   );
 }
@@ -775,6 +783,23 @@ function OutcomeLinks({ kase }: { kase: Case }) {
           {t("actions.openIncident")}
         </Link>
       )}
+    </div>
+  );
+}
+
+/** Turns the letter shortcuts off, for speech input and anyone they get in the way of. */
+function ShortcutsSwitch() {
+  const t = useT("console");
+  const on = useDemo((s) => s.shortcuts);
+  const setOn = useDemo((s) => s.setShortcuts);
+  return (
+    <div className="flex items-center justify-between gap-2 px-3 text-xs text-fg-subtle">
+      <span aria-hidden="true">{t("actions.shortcutsToggle")}</span>
+      <Switch
+        checked={on}
+        onChange={setOn}
+        label={t("actions.shortcutsToggle")}
+      />
     </div>
   );
 }

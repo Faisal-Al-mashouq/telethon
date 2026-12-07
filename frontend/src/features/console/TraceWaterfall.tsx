@@ -80,7 +80,12 @@ export function TraceWaterfall({ spans }: { spans: TraceSpan[] }) {
                   >
                     {span.name}
                   </span>
-                  <span className="block truncate text-[11px] text-fg-subtle">
+                  <span
+                    className={cn(
+                      "block truncate text-[11px]",
+                      failing ? "text-fg-muted" : "text-fg-subtle",
+                    )}
+                  >
                     {span.service}
                     <span className="sr-only">
                       {" "}
@@ -111,7 +116,7 @@ export function TraceWaterfall({ spans }: { spans: TraceSpan[] }) {
                 </span>
                 {failing && (
                   <span className="col-span-3 mt-1 flex flex-wrap items-center gap-2 text-xs text-danger-fg">
-                    <span className="rounded-sm bg-danger px-1.5 py-px font-semibold text-white">
+                    <span className="rounded-sm bg-danger-solid px-1.5 py-px font-semibold text-white">
                       {t("evidence.failing")}
                     </span>
                     {span.note && (

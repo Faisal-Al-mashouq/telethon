@@ -75,7 +75,7 @@ export function Composer({
           placeholder={placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 text-md outline-none placeholder:text-fg-subtle focus:border-accent focus:shadow-ring-accent disabled:cursor-not-allowed disabled:bg-sunk"
+          className="h-11 min-w-0 flex-1 rounded-full border border-line-input bg-surface px-4 text-md outline-none placeholder:text-fg-subtle focus:border-accent focus:shadow-ring-accent disabled:cursor-not-allowed disabled:bg-sunk"
         />
         <button
           type="submit"

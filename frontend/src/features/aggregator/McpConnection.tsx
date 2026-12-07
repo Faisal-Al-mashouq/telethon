@@ -122,7 +122,7 @@ export function McpConnection({
           aria-describedby={`${switchId}-hint`}
           onClick={() => onAutoChange(!auto)}
           className={cn(
-            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 outline-none focus-visible:shadow-ring-accent motion-reduce:transition-none",
+            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 motion-reduce:transition-none",
             auto ? "border-agg bg-agg" : "border-line-strong bg-sunk",
           )}
         >

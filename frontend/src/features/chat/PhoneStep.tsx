@@ -46,7 +46,7 @@ export function PhoneStep({ onSubmit }: { onSubmit: (phone: string) => void }) {
         <div
           dir="ltr"
           className={cn(
-            "flex h-11 min-w-0 flex-1 items-center rounded-md border border-line-strong bg-surface focus-within:border-accent focus-within:shadow-ring-accent",
+            "flex h-11 min-w-0 flex-1 items-center rounded-md border border-line-input bg-surface focus-within:border-accent focus-within:shadow-ring-accent",
             invalid && "border-danger",
           )}
         >

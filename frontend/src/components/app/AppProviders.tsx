@@ -29,8 +29,11 @@ export function AppProviders({
       <PresenterBar />
       <Toaster
         dir={dir}
-        position={dir === "rtl" ? "bottom-left" : "bottom-right"}
-        offset={{ bottom: "calc(var(--presenter-h) + 16px)" }}
+        // Top centre: at the bottom corners toasts covered the decision rail and incident
+        // timeline exactly when the demo wants eyes there.
+        position="top-center"
+        offset={{ top: "calc(var(--staff-header-h) + 8px)" }}
+        duration={3000}
         toastOptions={{ className: "font-sans" }}
       />
     </I18nProvider>

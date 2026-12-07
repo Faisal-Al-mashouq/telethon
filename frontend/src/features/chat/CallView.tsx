@@ -147,6 +147,7 @@ export function CallView({
   return (
     <section
       aria-labelledby={headingId}
+      data-surface="ink"
       className="flex min-h-0 flex-1 flex-col bg-ink text-ink-fg"
     >
       <div className="flex shrink-0 flex-col items-center gap-2 px-4 pt-6 pb-4 text-center">

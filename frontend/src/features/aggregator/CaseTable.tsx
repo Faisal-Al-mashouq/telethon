@@ -175,7 +175,7 @@ function CaseCell({ ac }: { ac: AggregatorCase }) {
     <td className={cn(td, "max-w-md")}>
       <Link
         href={`/${locale}/aggregator/cases/${ac.id}`}
-        className="block rounded-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-sm focus-visible:after:shadow-ring-accent"
+        className="block rounded-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
       >
         <span dir="ltr" className="font-mono text-xs text-fg-subtle">
           {ac.id}

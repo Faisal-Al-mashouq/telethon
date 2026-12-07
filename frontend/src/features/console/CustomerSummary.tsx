@@ -51,9 +51,24 @@ export function CustomerSummary({
             })}
           </span>
         )}
+        {others > 0 && (
+          <p className="ms-auto flex flex-wrap items-center justify-end gap-x-2 text-xs text-fg-muted">
+            <span>{t("customer.others", { count: others })}</span>
+            {kase.incidentId && (
+              <Link
+                href={`/${locale}/incidents/${kase.incidentId}`}
+                className="font-medium text-accent-fg hover:underline"
+              >
+                {t("customer.viewIncident")}
+              </Link>
+            )}
+          </p>
+        )}
       </div>
 
-      <figure className="rounded-xl bg-sunk px-5 py-4">
+      {/* A fixed floor for the quote, so the verdict below starts at the same place on every
+          case and only moves down for a long statement. */}
+      <figure className="flex min-h-[8.5rem] flex-col rounded-xl bg-sunk px-5 py-4">
         {kase.statement.text.trim() ? (
           <blockquote
             lang={kase.statement.locale}
@@ -70,7 +85,7 @@ export function CustomerSummary({
         ) : (
           <p className="text-sm text-fg-subtle">{t("customer.noStatement")}</p>
         )}
-        <figcaption className="mt-2 flex items-center gap-1.5 text-xs text-fg-subtle">
+        <figcaption className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-fg-subtle">
           <ChannelIcon aria-hidden="true" className="size-3.5" />
           {t("customer.said")} · {tc(`channel.${kase.channel}`)}
         </figcaption>
@@ -103,20 +118,6 @@ export function CustomerSummary({
         </Field>
         {order && <Field label={t("customer.order")}>{l(order.product)}</Field>}
       </dl>
-
-      {others > 0 && (
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-          <span>{t("customer.others", { count: others })}</span>
-          {kase.incidentId && (
-            <Link
-              href={`/${locale}/incidents/${kase.incidentId}`}
-              className="font-medium text-accent-fg hover:underline"
-            >
-              {t("customer.viewIncident")}
-            </Link>
-          )}
-        </p>
-      )}
     </section>
   );
 }

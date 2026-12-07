@@ -10,7 +10,19 @@
     "incident": "حادثة",
     "investigating": "L1 يحقّق",
     "lowConfidence": "ثقة منخفضة",
-    "count": "{count} مفتوحة"
+    "count": "{count} مفتوحة",
+    "searchLabel": "البحث في الحالات",
+    "searchPlaceholder": "الاسم أو الجوال أو رقم الحالة أو الحادثة",
+    "assignee": "المكلَّف",
+    "owner": "مسؤول العطل",
+    "channel": "القناة",
+    "pastSla": "متأخرة",
+    "clear": "مسح عوامل التصفية",
+    "noMatchTitle": "لا حالات مطابقة",
+    "noMatchBody": "جرّب اسمًا أو رقمًا أو تصفية أخرى.",
+    "filteredCount": "{shown} من {total}",
+    "any": "الكل",
+    "clearShort": "مسح"
   },
   "header": {
     "opened": "فُتحت {time}",
@@ -148,7 +160,7 @@
     "fixed": "تم تأكيد الإصلاح وإبلاغ العملاء."
   },
   "select": {
-    "title": "اختر حالة لمراجعتها",
-    "body": "الحالة الأكثر إلحاحًا في أعلى القائمة."
+    "title": "لم تُختر حالة",
+    "body": "اختر حالة من القائمة لمراجعتها."
   }
 }

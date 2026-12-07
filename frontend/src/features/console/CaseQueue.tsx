@@ -1,17 +1,30 @@
 "use client";
 
 import { Layers } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { AiTag } from "@/components/domain/AiTag";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
 import { Chip } from "@/components/ui/Chip";
 import { scenarios } from "@/data/scenarios";
-import type { QueueEntry } from "@/data/selectors";
+import {
+  filterQueue,
+  isFiltering,
+  noFilter,
+  type QueueEntry,
+  type QueueFilter,
+} from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/format";
+import { QueueFilters } from "./QueueFilters";
 
 export interface CaseQueueProps {
   data: DemoData;
@@ -35,14 +48,48 @@ export function CaseQueue({
   now,
 }: CaseQueueProps) {
   const t = useT("console");
+  const [filter, setFilter] = useState<QueueFilter>(noFilter);
+  const filtering = isFiltering(filter);
+  const shown = useMemo(
+    () => filterQueue(data, entries, filter, now),
+    [data, entries, filter, now],
+  );
+  const shownDecided = useMemo(
+    () => filterQueue(data, decided, filter, now),
+    [data, decided, filter, now],
+  );
+  const noMatch =
+    filtering &&
+    entries.length > 0 &&
+    shown.length === 0 &&
+    shownDecided.length === 0;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="px-5 pt-5 pb-3 text-lg font-semibold tracking-tight">
-        {t("queue.heading")}{" "}
-        <span className="tabular ms-1 text-sm font-medium text-fg-subtle">
-          {entries.length}
-        </span>
-      </h2>
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3">
+        <h2 className="text-lg font-semibold tracking-tight">
+          {t("queue.heading")}{" "}
+          <span className="tabular ms-1 text-sm font-medium text-fg-subtle">
+            {filtering
+              ? t("queue.filteredCount", {
+                  shown: shown.length,
+                  total: entries.length,
+                })
+              : entries.length}
+          </span>
+        </h2>
+        {filtering && !noMatch && (
+          <button
+            type="button"
+            aria-label={t("queue.clear")}
+            onClick={() => setFilter(noFilter)}
+            className="text-xs font-medium text-fg-subtle transition-colors hover:text-fg"
+          >
+            {t("queue.clearShort")}
+          </button>
+        )}
+      </div>
+      <QueueFilters value={filter} onChange={setFilter} />
       <div className="relative min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
         {entries.length === 0 ? (
           <div className="px-3 py-10 text-center">
@@ -51,26 +98,44 @@ export function CaseQueue({
               {t("queue.emptyBody")}
             </p>
           </div>
+        ) : noMatch ? (
+          <div className="px-3 py-10 text-center">
+            <p className="text-base font-medium">{t("queue.noMatchTitle")}</p>
+            <p className="mx-auto mt-1 max-w-[16rem] text-sm text-fg-subtle">
+              {t("queue.noMatchBody")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilter(noFilter)}
+              className="mt-4 inline-flex h-7 items-center rounded-full px-3 text-sm font-medium text-accent-fg ring-1 ring-accent-line transition-colors hover:bg-accent-soft"
+            >
+              {t("queue.clear")}
+            </button>
+          </div>
+        ) : shown.length === 0 ? (
+          <p className="px-3 py-4 text-sm text-fg-subtle">
+            {t("queue.noMatchTitle")}
+          </p>
         ) : (
           <QueueList
             label={t("queue.label")}
             data={data}
-            entries={entries}
+            entries={shown}
             selectedId={selectedId}
             onSelect={onSelect}
             now={now}
           />
         )}
-        {decided.length > 0 && (
+        {shownDecided.length > 0 && !noMatch && (
           <>
             <h2 className="px-3 pt-6 pb-2 text-xs font-medium text-fg-subtle">
               {t("queue.decided")}{" "}
-              <span className="tabular ms-0.5">{decided.length}</span>
+              <span className="tabular ms-0.5">{shownDecided.length}</span>
             </h2>
             <QueueList
               label={t("queue.decided")}
               data={data}
-              entries={decided}
+              entries={shownDecided}
               selectedId={selectedId}
               onSelect={onSelect}
               now={now}
@@ -245,7 +310,7 @@ function QueueRow({
               aggregatorId={verdict.aggregatorId}
               className="min-w-0"
             />
-            <AiTag confidence={verdict.confidence} />
+            <AiTag />
           </>
         )}
         {entry.kind === "incident" && (

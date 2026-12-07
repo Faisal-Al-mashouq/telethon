@@ -127,4 +127,22 @@ describe("CustomerSummary", () => {
     renderCase("CR-24811");
     expect(screen.getByText("No statement captured.")).toBeInTheDocument();
   });
+
+  describe("keeps the verdict below it at the same height on every case", () => {
+    it("reserves room for a few lines of the customer's words", () => {
+      renderCase("CR-24811");
+      expect(screen.getByRole("figure")).toHaveClass("min-h-[8.5rem]");
+    });
+
+    it("puts the other customers beside the heading, not under the details", () => {
+      renderCase("CR-24818");
+      const heading = screen.getByRole("heading", { name: "Customer" });
+      expect(heading.parentElement).toContainElement(
+        screen.getByText("and 2 more customers with the same fault"),
+      );
+      expect(heading.parentElement).toContainElement(
+        screen.getByRole("link", { name: "View incident" }),
+      );
+    });
+  });
 });

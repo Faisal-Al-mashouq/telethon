@@ -55,11 +55,21 @@ export function RelayTrack({
               />
             )}
             <span
+              data-highlight={
+                state === "current"
+                  ? hop === "owner"
+                    ? "pill"
+                    : "circle"
+                  : undefined
+              }
               className={cn(
-                "flex h-6 items-center rounded-full px-2 text-xs font-medium",
+                "flex h-6 items-center justify-center rounded-full px-2 text-xs font-medium",
                 state === "done" && "text-accent-fg",
-                state === "current" && "bg-accent-soft text-accent-fg",
                 state === "todo" && "text-fg-subtle",
+                // The hop the case has reached: ringed, so "where are we" reads at a glance.
+                state === "current" &&
+                  "mx-0.5 h-7 bg-accent-soft font-semibold text-accent-fg shadow-[0_0_0_3px_var(--color-accent-soft)] ring-[1.5px] ring-accent",
+                state === "current" && hop !== "owner" && "aspect-square px-0",
               )}
             >
               {t(`relay.${hop}`)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -9,6 +9,7 @@ import { scenarios } from "@/data/scenarios";
 import { decidedQueue, reviewQueue, stageAt } from "@/data/selectors";
 import type { Case, CaseStage } from "@/data/types";
 import { useT } from "@/i18n/I18nProvider";
+import { cn } from "@/lib/cn";
 import { useChangedWhileWatching } from "@/lib/useChangedWhileWatching";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
@@ -36,15 +37,9 @@ export function ConsoleScreen() {
 
   const entries = useMemo(() => reviewQueue(data, now), [data, now]);
   const decided = useMemo(() => decidedQueue(data), [data]);
-  // With nothing picked the console opens the most urgent case, then holds it: deciding a case
-  // must not swap the screen to the next one (focus would be lost, and a held key would run on).
-  const [held, setHeld] = useState("");
-  const selectedId =
-    caseParam ??
-    (held && data.cases[held]
-      ? held
-      : (entries[0]?.leadCaseId ?? decided[0]?.leadCaseId ?? ""));
-  if (!caseParam && selectedId !== held) setHeld(selectedId);
+  // Nothing opens until the reviewer picks a case; the URL then holds it, so deciding a case
+  // keeps it on screen rather than swapping to the next one.
+  const selectedId = caseParam ?? "";
   const kase = selectedId ? data.cases[selectedId] : undefined;
 
   const select = useCallback(
@@ -96,7 +91,12 @@ export function ConsoleScreen() {
         />
       </aside>
 
-      <div className="frame grid min-h-0 grid-cols-[minmax(0,1fr)_20rem] overflow-hidden">
+      <div
+        className={cn(
+          "frame grid min-h-0 overflow-hidden",
+          kase && "grid-cols-[minmax(0,1fr)_20rem]",
+        )}
+      >
         <div className="relative min-h-0 overflow-y-auto">
           {!kase ? (
             <StatePanel
@@ -109,16 +109,18 @@ export function ConsoleScreen() {
             <div className="mx-auto max-w-[46rem] space-y-10 px-10 pt-9 pb-16">
               <CaseHeader data={data} kase={kase} now={now} />
               <CustomerSummary data={data} kase={kase} />
-              <Findings kase={kase} now={now} stage={stage} />
+              <div data-slot="findings" className="space-y-10 pt-4">
+                <Findings kase={kase} now={now} stage={stage} />
+              </div>
             </div>
           )}
         </div>
 
-        <aside className="relative flex min-h-0 flex-col overflow-y-auto border-s border-line">
-          {kase && (
+        {kase && (
+          <aside className="relative flex min-h-0 flex-col overflow-y-auto border-s border-line">
             <ActionRail key={kase.id} data={data} kase={kase} now={now} />
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );

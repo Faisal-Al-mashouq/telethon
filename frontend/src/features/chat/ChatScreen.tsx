@@ -21,8 +21,10 @@ import {
   l0Reply,
   problemText,
   rankOrders,
+  type L0Turn,
   type NewMessage,
 } from "./conversation";
+import { modelAvailable, remoteL0Turn, usesModel } from "./l0Remote";
 import { MessageBubble, TypingBubble, UpdateBubble } from "./MessageBubble";
 import { OrderPicker } from "./OrderPicker";
 import { PhoneStep } from "./PhoneStep";
@@ -190,32 +192,44 @@ function Conversation({
 
   // L0 answers the customer's latest message after a short, human pause. Driven by the stored
   // conversation, so a reload mid-wait still gets its reply.
+  // With a backend, the open turns go to its model first, asked at once so the pause hides the
+  // wait; no answer, or a bad one, falls back to the rules.
   useEffect(() => {
     if (!awaiting || !lastId) return;
+    let cancelled = false;
+    const asked =
+      modelAvailable() && usesModel(useDemo.getState().data.chat.step)
+        ? remoteL0Turn(locale)
+        : undefined;
+    const answer = (remote: L0Turn | null) => {
+      if (cancelled) return;
+      const store = useDemo.getState();
+      const { chat } = store.data;
+      if (chat.messages.at(-1)?.id !== lastId) return;
+      const turn = remote ?? l0Reply(chat, customerOrders(store.data), locale);
+      if (!turn) return;
+      const { escalate, step } = turn;
+      // Each step waits for the one before, so L0 never says the case was passed on when it wasn't.
+      const setStep = step
+        ? () => attempt(() => store.chatStep(step))
+        : undefined;
+      const reply = () =>
+        attempt(() => store.chatAppend(turn.messages), setStep);
+      if (escalate)
+        attempt(() => store.escalate({ ...escalate, channel: "chat" }), reply);
+      else reply();
+    };
     const timer = setTimeout(
       () => {
-        const store = useDemo.getState();
-        const { chat } = store.data;
-        if (chat.messages.at(-1)?.id !== lastId) return;
-        const turn = l0Reply(chat, customerOrders(store.data), locale);
-        if (!turn) return;
-        const { escalate, step } = turn;
-        // Each step waits for the one before, so L0 never says the case was passed on when it wasn't.
-        const setStep = step
-          ? () => attempt(() => store.chatStep(step))
-          : undefined;
-        const reply = () =>
-          attempt(() => store.chatAppend(turn.messages), setStep);
-        if (escalate)
-          attempt(
-            () => store.escalate({ ...escalate, channel: "chat" }),
-            reply,
-          );
-        else reply();
+        if (asked) void asked.then(answer);
+        else answer(null);
       },
       searching ? replyDelayMs * 1.6 : replyDelayMs,
     );
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [awaiting, lastId, searching, locale, replyDelayMs, attempt]);
 
   const scroller = useRef<HTMLDivElement>(null);

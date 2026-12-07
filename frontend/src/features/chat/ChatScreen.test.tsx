@@ -15,6 +15,7 @@ import { nav, resetNav } from "@/test/navigation";
 import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { ChatScreen } from "./ChatScreen";
+import { modelAvailable, remoteL0Turn } from "./l0Remote";
 
 // input-otp looks for password-manager badges with elementFromPoint, which jsdom lacks.
 beforeAll(() => {
@@ -24,6 +25,13 @@ beforeAll(() => {
 vi.mock("next/navigation", async () =>
   (await import("@/test/navigation")).navigationMock(),
 );
+
+// Rule-based L0 unless a test turns the backend's model on.
+vi.mock("./l0Remote", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./l0Remote")>()),
+  modelAvailable: vi.fn(() => false),
+  remoteL0Turn: vi.fn(async () => null),
+}));
 
 beforeEach(() => {
   resetNav();
@@ -314,5 +322,70 @@ describe("ChatScreen, against the backend", () => {
     expect(
       screen.getByRole("button", { name: "حاول مجددًا" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ChatScreen with the backend's model", () => {
+  beforeEach(() => {
+    vi.mocked(modelAvailable).mockReturnValue(true);
+  });
+  afterEach(() => {
+    vi.mocked(modelAvailable).mockReturnValue(false);
+    vi.mocked(remoteL0Turn).mockReset().mockResolvedValue(null);
+  });
+
+  it("lets the model answer a question and keeps the chat open", async () => {
+    vi.mocked(remoteL0Turn).mockResolvedValueOnce({
+      messages: [{ from: "l0", text: "It takes up to 15 minutes." }],
+    });
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Message" }),
+      "How long does a bundle take?{Enter}",
+    );
+
+    expect(
+      await within(log()).findByText("It takes up to 15 minutes."),
+    ).toBeInTheDocument();
+    expect(remoteL0Turn).toHaveBeenCalledWith("en");
+    expect(
+      screen.getByRole("textbox", { name: "Message" }),
+    ).toBeInTheDocument();
+    expect(useDemo.getState().data.chat.step).toBe("describe");
+  });
+
+  it("moves to the phone step when the model asks to verify", async () => {
+    vi.mocked(remoteL0Turn).mockResolvedValueOnce({
+      messages: [{ from: "l0", text: "Sorry! Your number?", widget: "phone" }],
+      step: "phone",
+    });
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+
+    await describeProblem("Money taken, no bundle");
+
+    expect(within(log()).getByText("Sorry! Your number?")).toBeInTheDocument();
+    expect(useDemo.getState().data.chat.step).toBe("phone");
+  });
+
+  it("falls back to the rules when the model doesn't answer", async () => {
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+
+    await describeProblem("My eSIM won't download");
+
+    expect(log()).toHaveTextContent(
+      "What's the mobile number on your Soob account?",
+    );
+  });
+
+  it("never asks the model during verification", async () => {
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+    await describeProblem("My eSIM won't download");
+    vi.mocked(remoteL0Turn).mockClear();
+
+    await verify();
+    await screen.findAllByRole("listitem");
+
+    expect(remoteL0Turn).not.toHaveBeenCalled();
   });
 });

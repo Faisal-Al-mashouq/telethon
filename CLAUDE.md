@@ -19,7 +19,7 @@ The stack is only partly decided. Don't add frameworks or dependencies without a
 |----------|----------------------------------|--------|
 | Backend  | Python 3.13, `uv`, FastAPI, Pydantic v2 | Decided (see `backend/PLAN.md`). State in memory, optional `STATE_FILE` |
 | Frontend | TypeScript, `npm`, Next.js, Tailwind | Decided. Runs a local engine, or the backend when `NEXT_PUBLIC_CASERELAY_API_URL` is set |
-| AI / LLM | —                                | TODO: model provider, SDK, any data sources |
+| AI / LLM | Any OpenAI-compatible chat API over `httpx` (default: Groq, `openai/gpt-oss-120b`) | L0 only (`backend/app/l0/`). No key = rule-based L0. L1 still scripted |
 | Lint     | `ruff` (Python), ESLint + Prettier (JS) | Enforced in CI |
 | Types    | `ty` (Python), `tsc --noEmit` (TS) | Enforced in CI |
 | Tests    | `pytest` + FastAPI `TestClient` (Python), Vitest (JS) | Decided |

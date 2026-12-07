@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
 
+from app.l0.llm import ChatCompletions, Complete
 from app.logs import configure_logging
 from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
 from app.persistence import StateFile, StateWriter
@@ -46,8 +47,20 @@ def open_store(settings: Settings) -> tuple[DemoStore, StateWriter | None]:
     return DemoStore(data=saved.data, revision=saved.revision, on_change=writer.submit), writer
 
 
-def create_app(settings: Settings | None = None, store: DemoStore | None = None) -> FastAPI:
-    """The API. A given `store` is used as is, without STATE_FILE (tests drive their own)."""
+def l0_model(settings: Settings) -> Complete | None:
+    """The model behind L0, or None (rule-based L0) when no key is set."""
+    if not settings.l0_api_key:
+        return None
+    return ChatCompletions(settings.l0_base_url, settings.l0_api_key, settings.l0_model)
+
+
+def create_app(
+    settings: Settings | None = None,
+    store: DemoStore | None = None,
+    l0: Complete | None = None,
+) -> FastAPI:
+    """The API. A given `store` is used as is, without STATE_FILE (tests drive their own).
+    A given `l0` replaces the model from the settings."""
     settings = settings or get_settings()
     writer: StateWriter | None = None
     if store is None:
@@ -89,6 +102,7 @@ def create_app(settings: Settings | None = None, store: DemoStore | None = None)
     )
     app.state.settings = settings
     app.state.store = store
+    app.state.l0 = l0 if l0 is not None else l0_model(settings)
     # Added before CORS, so CORS wraps them and the front end can still read a 413 or a 500.
     app.add_middleware(CatchAll)
     app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)

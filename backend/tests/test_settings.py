@@ -195,3 +195,36 @@ def test_production_needs_a_token_however_settings_are_built() -> None:
 def test_production_rules_hold_however_settings_are_built() -> None:
     with pytest.raises(SettingsError, match="placeholder"):
         Settings(environment="production", aggregator_tokens={"change-me-nova": "nova"})
+
+
+def test_l0_is_rule_based_until_a_key_is_set() -> None:
+    s = load_settings({})
+
+    assert s.l0_api_key == ""
+    assert s.l0_base_url == "https://api.groq.com/openai/v1"
+    assert s.l0_model == "openai/gpt-oss-120b"
+
+
+def test_reads_the_l0_model_settings() -> None:
+    s = load_settings(
+        {
+            "L0_BASE_URL": "https://llm.example.com/v1/",
+            "L0_API_KEY": " sk-test ",
+            "L0_MODEL": "some/model",
+        }
+    )
+
+    assert (s.l0_base_url, s.l0_api_key, s.l0_model) == (
+        "https://llm.example.com/v1",
+        "sk-test",
+        "some/model",
+    )
+
+
+def test_rejects_an_l0_url_without_a_scheme() -> None:
+    with pytest.raises(SettingsError, match="L0_BASE_URL"):
+        load_settings({"L0_BASE_URL": "llm.example.com"})
+
+
+def test_never_shows_the_l0_key_in_the_settings_repr() -> None:
+    assert "sk-secret" not in repr(load_settings({"L0_API_KEY": "sk-secret"}))

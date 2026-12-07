@@ -50,6 +50,10 @@ class Settings:
     stream_max_seconds: float = 300.0
     # Uvicorn's worker count from WEB_CONCURRENCY. The state lives in one process, so only 1 works.
     web_concurrency: int = 1
+    # L0, the customer chat assistant: any OpenAI-compatible chat API. No key keeps L0 rule-based.
+    l0_base_url: str = "https://api.groq.com/openai/v1"
+    l0_api_key: str = field(default="", repr=False)
+    l0_model: str = "openai/gpt-oss-120b"
 
     def __post_init__(self) -> None:
         if self.environment == "production":
@@ -151,6 +155,13 @@ def _web_concurrency(raw: str) -> int:
     return workers
 
 
+def _l0_base_url(raw: str) -> str:
+    url = raw.rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise SettingsError("L0_BASE_URL must start with http:// or https://")
+    return url
+
+
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Settings from `env` (the process environment by default). Unset or blank means default."""
     env = os.environ if env is None else env
@@ -162,6 +173,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     origin, tokens, tick = var("FRONTEND_ORIGIN"), var("AGGREGATOR_TOKENS"), var("TICK_SECONDS")
     environment, log_level, state_file = var("ENVIRONMENT"), var("LOG_LEVEL"), var("STATE_FILE")
     stream_max, workers = var("STREAM_MAX_SECONDS"), var("WEB_CONCURRENCY")
+    l0_base_url, l0_model = var("L0_BASE_URL"), var("L0_MODEL")
     if not origin and environment.lower() == "production":
         # The default is the local dev server's origin, which a deployed front end never is.
         raise SettingsError("FRONTEND_ORIGIN must be set in production")
@@ -178,6 +190,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             else defaults.stream_max_seconds
         ),
         web_concurrency=_web_concurrency(workers) if workers else defaults.web_concurrency,
+        l0_base_url=_l0_base_url(l0_base_url) if l0_base_url else defaults.l0_base_url,
+        l0_api_key=var("L0_API_KEY"),
+        l0_model=l0_model or defaults.l0_model,
     )
 
 

@@ -106,6 +106,32 @@ describe("useRelayDriver (local engine)", () => {
     expect(result.current.view.approval.state).toBe("approved");
   });
 
+  it("never spawns the 20 again after a reload past frame 5 (21 stays 21)", async () => {
+    const first = driver();
+    await act(() => first.result.current.prepare());
+    advance(13_000);
+    act(() => first.result.current.ensureSpawned());
+    advance(2000);
+    first.rerender({ now: Date.now() });
+    expect(first.result.current.view.customers).toBe(21);
+    expect(first.result.current.progress).toEqual({
+      spawned: true,
+      approved: false,
+    });
+    first.unmount();
+
+    // The reload: a fresh driver resumes the saved run with what it had done.
+    const spawn = vi.spyOn(useDemo.getState(), "spawn");
+    useDemo.setState({ spawn });
+    const again = driver();
+    act(() => again.result.current.resume(T0, { spawned: true }));
+    act(() => again.result.current.ensureSpawned());
+    advance(2000);
+    again.rerender({ now: Date.now() });
+    expect(spawn).not.toHaveBeenCalled();
+    expect(again.result.current.view.customers).toBe(21);
+  });
+
   it("falls back to staged when the store refuses a step, with the same story", async () => {
     const { result, rerender } = driver();
     await act(() => result.current.prepare());

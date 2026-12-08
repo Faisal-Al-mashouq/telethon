@@ -36,3 +36,29 @@ describe("StageFrame", () => {
     );
   });
 });
+
+describe("the stage's light theme", () => {
+  it("forces light on <html> while mounted and puts back what was there", () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    const { unmount } = render(
+      <StageFrame label="Demo">
+        <p>frame</p>
+      </StageFrame>,
+    );
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    unmount();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    document.documentElement.removeAttribute("data-theme");
+  });
+
+  it("gives the artboard a line height that scales with each text size", () => {
+    render(
+      <StageFrame label="Demo">
+        <p>frame</p>
+      </StageFrame>,
+    );
+    expect(screen.getByRole("region", { name: "Demo" })).toHaveClass(
+      "leading-[1.25]",
+    );
+  });
+});

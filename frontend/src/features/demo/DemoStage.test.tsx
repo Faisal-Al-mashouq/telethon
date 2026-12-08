@@ -29,6 +29,7 @@ const relayDriver = {
   view: stagedRelay({ preparedAt: 0, spawnedAt: 0 }, 60_000),
   lane: { mode: "live" as const },
   approvalQueued: false,
+  progress: { spawned: false, approved: false },
   prepare: vi.fn(async () => {}),
   resume: vi.fn(),
   ensureSpawned: vi.fn(),
@@ -39,6 +40,24 @@ vi.mock("./sentinelDriver", async (original) => ({
   ...(await original<typeof import("./sentinelDriver")>()),
   useSentinelDriver: () => sentinel,
 }));
+// The stage clock ticks every animation frame while a reveal runs: under fake timers that is
+// thousands of renders of the 1920 × 1080 artboard per advance, which timed tests out on a busy
+// runner. Here it always ticks at the slow rate; the frames only read `now`, so nothing else changes.
+vi.mock("./useStageClock", async (original) => {
+  const { useEffect, useState } = await import("react");
+  const actual = await original<typeof import("./useStageClock")>();
+  return {
+    ...actual,
+    useStageClock: () => {
+      const [now, setNow] = useState(() => Date.now());
+      useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), actual.SLOW_TICK_MS);
+        return () => clearInterval(id);
+      }, []);
+      return now;
+    },
+  };
+});
 vi.mock("./relayDriver", async (original) => ({
   ...(await original<typeof import("./relayDriver")>()),
   useRelayDriver: () => relayDriver,
@@ -204,7 +223,9 @@ describe("DemoStage", () => {
     expect(
       document.querySelectorAll("[data-agent-steps] [data-kind]"),
     ).toHaveLength(3);
-    expect(screen.getAllByText("Fixed in 17 s").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Hand-off to fix: 17 s").length).toBeGreaterThan(
+      0,
+    );
     // Hana's second update, the fix, has reached her phone.
     expect(
       screen.getByText(/أصدرت نوفا موبايل شريحتك الإلكترونية/),
@@ -247,6 +268,39 @@ describe("DemoStage", () => {
     expect(step()).toBe("watching");
   });
 
+  it("resumes a reload past frame 5 with what the run had done, so the 20 aren't added twice", async () => {
+    const preparedAt = Date.now() - 5000;
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        preparedAt,
+        step: 6,
+        build: 0,
+        relay: { spawned: true, approved: false },
+      }),
+    );
+    await mount();
+    expect(relayDriver.resume).toHaveBeenCalledWith(preparedAt, {
+      spawned: true,
+      approved: false,
+    });
+    expect(step()).toBe("approve");
+  });
+
+  it("cancels a guardrail press in flight when the presenter jumps", async () => {
+    await mount();
+    press("2", { code: "Digit2", shiftKey: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700);
+    });
+    press("PageDown");
+    press("5", { code: "Digit5", shiftKey: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PRESS_MS + 10);
+    });
+    expect(step()).toBe("investigate");
+  });
+
   it("picks up this tab's run after a reload instead of resetting", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
@@ -269,6 +323,11 @@ describe("readSavedRun", () => {
       JSON.stringify({ preparedAt: 0, step: 3, build: 0 }),
     );
     expect(readSavedRun(RESUME_WITHIN_MS + 1)).toBeUndefined();
-    expect(readSavedRun(1000)).toEqual({ preparedAt: 0, step: 3, build: 0 });
+    expect(readSavedRun(1000)).toEqual({
+      preparedAt: 0,
+      step: 3,
+      build: 0,
+      relay: { spawned: false, approved: false },
+    });
   });
 });

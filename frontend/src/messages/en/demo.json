@@ -3,7 +3,8 @@
   "context": {
     "sentinel": "Nova Mobile incident · found by Sentinel",
     "relay": "One case, from the customer to the owner",
-    "scale": "What it means for an operator"
+    "scale": "What it means for an operator",
+    "watching": "Live service monitoring"
   },
   "progress": "Step {current} of {total}",
   "presenter": {
@@ -48,7 +49,7 @@
       "rate": "Failure rate in this group",
       "elsewhere": "the same step elsewhere",
       "sample": "n = {n}",
-      "detectedIn": "Detected in {latency}",
+      "detectedIn": "Flagged in {latency}, before any call",
       "linked": "{lead} before the first failure",
       "where": "Where the fault is",
       "cell": "Cell",
@@ -73,7 +74,7 @@
       "approved": "Approved",
       "title": "Guardrails",
       "rules": {
-        "person": "A person approves anything big, risky or outside Soob.",
+        "person": "A person approves anything big, risky or outside our own systems.",
         "verified": "Nothing is called fixed before it's verified.",
         "killSwitch": "Every playbook has a kill switch.",
         "privacy": "Metadata only, pseudonymous IDs, masked numbers."
@@ -90,16 +91,16 @@
         "affected": "Customers affected",
         "contacts": "Customer contacts",
         "tickets": "Tickets",
-        "avoided": "Contacts avoided",
+        "avoided": "Fixed before calling",
         "value": "Value protected",
-        "valueHint": "Assumes SAR {cost} per avoided contact"
+        "valueHint": "If each had called · SAR {cost} a contact"
       },
       "sender": "NovaMobile",
       "now": "now",
       "sent": "Sent to {count} · AR {ar} · EN {en}"
     },
     "chat": {
-      "caption": "Hana writes in Arabic about her eSIM.",
+      "caption": "Another fault, no alarm: Hana writes first.",
       "number": "0 order numbers asked",
       "title": "What L0 did",
       "ticks": {
@@ -119,10 +120,40 @@
       "peers": "The same step at every partner",
       "peerRow": "{ok} of {total}",
       "customers": "customers with the same fault",
-      "incident": "grouped into 1 incident"
+      "incident": "grouped into 1 incident",
+      "check": {
+        "order": {
+          "label": "Order",
+          "result": "Paid; profile not released"
+        },
+        "traces": {
+          "label": "Traces",
+          "result": "Fails at Nova's API"
+        },
+        "logs": {
+          "label": "Logs",
+          "result": "Profile stuck before release"
+        },
+        "deploys": {
+          "label": "Our deploys",
+          "result": "No change in 24 h"
+        },
+        "metrics": {
+          "label": "Metrics",
+          "result": "Install failures rising"
+        },
+        "partner": {
+          "label": "Partner status",
+          "result": "Nova reports degraded"
+        },
+        "runbook": {
+          "label": "Runbook",
+          "result": "Only Nova can release it"
+        }
+      }
     },
     "approve": {
-      "caption": "A person approves the diagnosis: A A.",
+      "caption": "One approval tells every customer in the group.",
       "number": {
         "one": "1 approval → {count} customer",
         "other": "1 approval → {count} customers"
@@ -145,16 +176,16 @@
     },
     "partner": {
       "caption": "Nova's agent fixes it; Hana is told.",
-      "number": "Fixed in {seconds} s",
+      "number": "Hand-off to fix: {seconds} s",
       "numberPending": "Sent to {owner}",
       "queue": "{owner}'s queue",
       "agent": "{agent} · connected over MCP",
       "sla": "{time} left in the SLA",
       "waiting": "Waiting for {agent} to pick it up",
-      "fixedIn": "Fixed in {seconds} s",
+      "fixedIn": "Hand-off to fix: {seconds} s",
       "customers": {
-        "one": "{count} customer",
-        "other": "{count} customers"
+        "one": "{count} customer wrote in",
+        "other": "{count} customers wrote in"
       }
     },
     "scale": {
@@ -169,16 +200,17 @@
       },
       "lines": "{lines} lines",
       "costs": "Costs cut a year",
-      "roi": "Return on our fee",
+      "roi": "Steady-state return on our fee",
       "contacts": "Human contacts avoided a year",
       "hours": "Engineer hours freed a year",
       "fte": "{fte} FTE",
       "fee": "Our fee a year",
-      "faultContacts": "Fault contacts that never happen",
+      "faultContacts": "…of which faults Sentinel stops before a call",
       "perYear": "{count} a year",
-      "payback": "Pays back in month {month}",
-      "paybackLater": "Pays back after year 5",
-      "source": "CaseRelay money model v2.2, base case. An avoided contact saves SAR 6.59 (agent wage at the SAR 4,000 Nitaqat floor [F:C15] + GOSI + seat cost [A]); 25 % of freed engineer hours counted as cash; churn (revenue protected) is not in the return. Zain KSA lines [F:R01]; the 250k and 2M rows are buyer profiles, not named operators. Pessimistic (CFO) case: Zain-size 1.4×."
+      "payback": "Payback incl. setup & ramp: month {month}",
+      "paybackLater": "Payback incl. setup & ramp: after year 5; the fit starts at 2M lines",
+      "source": "Money model v2.2, base case · SAR 6.59 per avoided contact · details in the appendix",
+      "stack": "Reads your existing events and ticket system · runs in your cloud · partners connect over MCP"
     }
   }
 }

@@ -52,9 +52,20 @@ export function GuardrailStep({
             <span className="tabular text-[120px] leading-none font-semibold text-danger-fg">
               {num(count)}
             </span>
-            <span className="text-[36px] text-fg-muted">&gt;</span>
+            <span className="tabular text-[72px] leading-none font-semibold text-fg-muted">
+              &gt;
+            </span>
             <span className="tabular text-[72px] leading-none font-semibold text-fg-muted">
               {num(cap)}
+            </span>
+          </div>
+          <div className="relative h-12">
+            <span
+              data-cap-label
+              className="absolute bottom-1 -translate-x-1/2 text-[28px] font-semibold whitespace-nowrap text-fg rtl:translate-x-1/2"
+              style={{ insetInlineStart: `${(cap / scaleMax) * 100}%` }}
+            >
+              {t("steps.guardrail.cap", { cap: num(cap) })}
             </span>
           </div>
           <div
@@ -72,12 +83,9 @@ export function GuardrailStep({
               style={{ insetInlineStart: `${(cap / scaleMax) * 100}%` }}
             />
           </div>
-          <div className="flex justify-between text-[24px] text-fg-muted">
-            <span>{t("steps.guardrail.customers", { count })}</span>
-            <span className="font-semibold text-fg">
-              {t("steps.guardrail.cap", { cap: num(cap) })}
-            </span>
-          </div>
+          <span className="text-[24px] text-fg-muted">
+            {t("steps.guardrail.customers", { count })}
+          </span>
         </section>
         <ul className="flex flex-wrap gap-4">
           {chips.map((chip) => (

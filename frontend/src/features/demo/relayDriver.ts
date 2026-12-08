@@ -133,6 +133,12 @@ export function adaptRelay(
   };
 }
 
+/** The one-off actions a run has taken. */
+export interface RelayProgress {
+  spawned?: boolean;
+  approved?: boolean;
+}
+
 export interface RelayDriver {
   view: RelayView;
   lane: LaneState;
@@ -140,8 +146,14 @@ export interface RelayDriver {
   approvalQueued: boolean;
   /** Reset the relay and open Hana's case. Resolves once the case exists (or the lane fell back). */
   prepare(): Promise<void>;
-  /** Pick up the run prepared earlier in this tab (a reload): no reset, Hana's case as it stands. */
-  resume(preparedAt: number): void;
+  /** What this run has already done, saved with it so a reload never repeats it. */
+  progress: RelayProgress;
+  /**
+   * Pick up the run prepared earlier in this tab (a reload): no reset, Hana's case as it stands.
+   * What it had already done (the 20 spawned, the approval) is not done again: the backend's
+   * spawn isn't idempotent, so a second one would grow Hana's group from 21 to 41.
+   */
+  resume(preparedAt: number, done?: RelayProgress): void;
   /** Add the 20 other customers with the same fault (frame 5). Idempotent within a run. */
   ensureSpawned(): void;
   /** L2 approves Hana's case (frame 6's A A or Next). Idempotent within a run. */
@@ -233,8 +245,12 @@ export function useRelayDriver({ now }: { now: number }): RelayDriver {
   }, [updateLane, updateMarks]);
 
   const resume = useCallback(
-    (preparedAt: number) => {
-      updateMarks({ preparedAt });
+    (preparedAt: number, done: RelayProgress = {}) => {
+      updateMarks({
+        preparedAt,
+        ...(done.spawned ? { spawnedAt: preparedAt } : {}),
+        ...(done.approved ? { approvedAt: preparedAt } : {}),
+      });
       const id = useDemo.getState().data.chat.caseId;
       if (id) setCaseId(id);
     },
@@ -344,6 +360,10 @@ export function useRelayDriver({ now }: { now: number }): RelayDriver {
       lane.mode === "live"
         ? queued
         : marks.approvedAt !== undefined && marks.approvedAt > now,
+    progress: {
+      spawned: marks.spawnedAt !== undefined,
+      approved: marks.approvedAt !== undefined,
+    },
     prepare,
     resume,
     ensureSpawned,

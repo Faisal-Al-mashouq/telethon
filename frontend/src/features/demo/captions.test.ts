@@ -53,7 +53,7 @@ describe("stageCaption", () => {
       "0 order numbers asked",
       "92% sure it's Nova Mobile",
       "1 approval → 21 customers",
-      "Fixed in 17 s",
+      "Hand-off to fix: 17 s",
       "SAR 15.6M cut a year · 2.4×",
     ]);
   });
@@ -69,9 +69,9 @@ describe("stageCaption", () => {
       "One phone group fails after Nova's change.",
       "Over our 200 cap, so a person approves.",
       "Counted fixed only once the download completes.",
-      "Hana writes in Arabic about her eSIM.",
+      "Another fault, no alarm: Hana writes first.",
       "L1 runs seven checks, each with evidence.",
-      "A person approves the diagnosis: A A.",
+      "One approval tells every customer in the group.",
       "Nova's agent fixes it; Hana is told.",
       "At your scale, from our money model.",
     ]);
@@ -103,7 +103,7 @@ describe("stageCaption", () => {
     expect(ar[3]).toBe("309 أُصلحت قبل أي اتصال");
     expect(ar[5]).toBe("ثقة 92٪: الخلل لدى نوفا موبايل");
     expect(ar[6]).toBe("موافقة واحدة ← 21 عميلًا");
-    expect(ar[7]).toBe("أُصلحت خلال 17 ث");
+    expect(ar[7]).toBe("من الإحالة إلى الإصلاح: 17 ث");
     expect(ar[8]).toMatch(/2\.4×/);
   });
 });

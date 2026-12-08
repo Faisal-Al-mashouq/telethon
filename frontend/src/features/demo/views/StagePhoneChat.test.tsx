@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderIn } from "@/test/render";
 import { CHAT_REPLAY_MS } from "../steps";
 import {
@@ -18,6 +18,33 @@ describe("StagePhoneChat", () => {
     renderIn("en", <StagePhoneChat reveal={0} />);
     expect(log()).toHaveTextContent("أهلًا، أنا مساعد صوب");
     expect(log()).not.toHaveTextContent("الشريحة الإلكترونية ما تنزل");
+  });
+
+  it("stays scrolled to the end while the last bubble and tracker grow in", () => {
+    let grow: (() => void) | undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          grow = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      renderIn("en", <StagePhoneChat reveal={Infinity} />);
+      const el = log();
+      Object.defineProperty(el, "scrollHeight", {
+        configurable: true,
+        value: 900,
+      });
+      el.scrollTop = 0;
+      grow?.();
+      expect(el.scrollTop).toBe(900);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("is in Arabic and can't be clicked, whatever the stage's language", () => {

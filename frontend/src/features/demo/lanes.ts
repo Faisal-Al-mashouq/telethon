@@ -72,8 +72,13 @@ export function waitUntil(
   return new Promise((resolve) => {
     const started = Date.now();
     const poll = () => {
-      if (cancelled()) return resolve(false);
-      if (check()) return resolve(true);
+      // A check that throws reads as "never ready": the caller falls back instead of hanging.
+      try {
+        if (cancelled()) return resolve(false);
+        if (check()) return resolve(true);
+      } catch {
+        return resolve(false);
+      }
       if (Date.now() - started >= ms) return resolve(false);
       setTimeout(poll, everyMs);
     };

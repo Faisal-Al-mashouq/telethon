@@ -13,7 +13,7 @@ import {
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { autoPress } from "./autoPlay";
 import { stageCaption, type Translate } from "./captions";
-import { useRelayDriver } from "./relayDriver";
+import { type RelayProgress, useRelayDriver } from "./relayDriver";
 import { useSentinelDriver } from "./sentinelDriver";
 import { StageFrame } from "./StageFrame";
 import {
@@ -48,6 +48,8 @@ interface SavedRun {
   preparedAt: number;
   step: number;
   build: number;
+  /** The relay's one-off actions already taken: a reload must not take them again. */
+  relay?: RelayProgress;
 }
 
 export function readSavedRun(now: number): SavedRun | undefined {
@@ -65,6 +67,10 @@ export function readSavedRun(now: number): SavedRun | undefined {
       preparedAt: run.preparedAt,
       step: Math.min(LAST_STEP, Math.max(0, Math.trunc(run.step))),
       build: typeof run.build === "number" ? run.build : 0,
+      relay: {
+        spawned: run.relay?.spawned === true,
+        approved: run.relay?.approved === true,
+      },
     };
   } catch {
     return undefined;
@@ -114,7 +120,9 @@ export function DemoStage() {
       ? pacedPartner(relay.view, motion ? reveal : Infinity, stage.startedAt)
       : relay.view;
 
+  const prepareRun = useRef(0);
   const prepare = useCallback(async () => {
+    const run = ++prepareRun.current;
     clearTimeout(pressTimer.current);
     setPressed(false);
     approveAsked.current = false;
@@ -122,6 +130,8 @@ export function DemoStage() {
     setAutoPlay(false);
     dispatch({ type: "reset", now: Date.now() });
     await Promise.all([sentinel.prepare(), relay.prepare()]);
+    // A newer reset (R R pressed again) owns the stage now: let it finish instead.
+    if (run !== prepareRun.current) return;
     preparedAt.current = Date.now();
     saveRun({ preparedAt: preparedAt.current, step: 0, build: 0 });
     setResetting(false);
@@ -138,7 +148,7 @@ export function DemoStage() {
         return;
       }
       preparedAt.current = saved.preparedAt;
-      relay.resume(saved.preparedAt);
+      relay.resume(saved.preparedAt, saved.relay);
       const at = Date.now();
       dispatch({ type: "jump", step: saved.step, now: at });
       if (saved.build > 0)
@@ -149,14 +159,23 @@ export function DemoStage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
+
   useEffect(() => {
     if (preparedAt.current === undefined) return;
     saveRun({
       preparedAt: preparedAt.current,
       step: stage.step,
       build: stage.build,
+      relay: relay.progress,
     });
-  }, [stage.step, stage.build]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the flags, not the object
+  }, [
+    stage.step,
+    stage.build,
+    relay.progress.spawned,
+    relay.progress.approved,
+  ]);
 
   // Entering a frame by any route brings the lanes as far as it needs (each action idempotent).
   useEffect(() => {
@@ -231,7 +250,12 @@ export function DemoStage() {
     onTakeBack: () => setAutoPlay(false),
     onNext,
     onBack,
-    onJump: (step) => dispatch({ type: "jump", step, now: Date.now() }),
+    onJump: (step) => {
+      // A guardrail press still in flight would otherwise move one frame past the jump.
+      clearTimeout(pressTimer.current);
+      setPressed(false);
+      dispatch({ type: "jump", step, now: Date.now() });
+    },
     onSize: (build) => dispatch({ type: "build", build, now: Date.now() }),
     onBlank: (on) => dispatch({ type: "blank", on }),
     onFullscreen: toggleFullscreen,

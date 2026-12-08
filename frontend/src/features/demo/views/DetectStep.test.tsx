@@ -26,7 +26,9 @@ describe("DetectStep", () => {
 
   it("says how fast it was found and links Nova's change five minutes before", () => {
     renderIn("en", <DetectStep incident={incident} reveal={Infinity} motion />);
-    expect(screen.getByText("Detected in 0.4 s")).toBeInTheDocument();
+    expect(
+      screen.getByText("Flagged in ≤ 1 s, before any call"),
+    ).toBeInTheDocument();
     // Shown whole, wrapping if it must: never cut off mid-template.
     expect(
       screen.getByText(/Nova Mobile changed SM-DP\+ profile template/),
@@ -59,6 +61,6 @@ describe("DetectStep", () => {
   it("waits quietly for the incident to arrive", () => {
     renderIn("en", <DetectStep incident={undefined} reveal={0} motion />);
     expect(screen.getByText("0")).toBeInTheDocument();
-    expect(screen.queryByText(/Detected in/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Flagged in/)).not.toBeInTheDocument();
   });
 });

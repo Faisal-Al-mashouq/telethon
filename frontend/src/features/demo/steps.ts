@@ -13,7 +13,7 @@ export type StepId =
   | "scale";
 
 /** Which part of the story a frame tells; the top bar names it. */
-export type StepContext = "sentinel" | "relay" | "scale";
+export type StepContext = "watching" | "sentinel" | "relay" | "scale";
 
 export interface StepDef {
   id: StepId;
@@ -51,7 +51,7 @@ export const PARTNER_PACE = {
 } as const;
 
 export const STEPS: readonly StepDef[] = [
-  { id: "watching", context: "sentinel", builds: 1, revealMs: 0 },
+  { id: "watching", context: "watching", builds: 1, revealMs: 0 },
   { id: "detect", context: "sentinel", builds: 1, revealMs: 1600 },
   { id: "guardrail", context: "sentinel", builds: 1, revealMs: 600 },
   { id: "fix", context: "sentinel", builds: 1, revealMs: 8000 },

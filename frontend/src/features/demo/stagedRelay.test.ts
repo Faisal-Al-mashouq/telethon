@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   AGENT_STEPS,
   STAGED_CALLS,
@@ -182,5 +184,28 @@ describe("pacedPartner", () => {
     expect(done.partner.sentAt).toBe(25_000);
     expect(done.updates).toHaveLength(2);
     expect(done.told).toBe(21);
+  });
+});
+
+describe("STAGED_CALLS against the backend's seed", () => {
+  // The staged fallback is what the room sees if the backend drops: it must say what the live
+  // run says, and never a clock time that a reset at another hour would make false.
+  const seed = JSON.parse(
+    readFileSync(resolve(process.cwd(), "../backend/app/l1/seed.json"), "utf8"),
+  ).scenarios["5"];
+  const finding = (tool: string) =>
+    STAGED_CALLS.find((c) => c.tool === tool)?.finding;
+
+  it("carries no clock time", () => {
+    for (const call of STAGED_CALLS)
+      expect(call.finding).not.toMatch(/\b\d{1,2}:\d{2}\b/);
+  });
+
+  it("quotes the order and partner-status findings word for word", () => {
+    expect(finding("orders.read")).toContain(seed.order.detail);
+    expect(finding("orders.read")).toContain(seed.order.state);
+    expect(finding("operator.status")).toBe(
+      `Nova Mobile: ${seed.aggregator.state} · ${seed.aggregator.detail}`,
+    );
   });
 });

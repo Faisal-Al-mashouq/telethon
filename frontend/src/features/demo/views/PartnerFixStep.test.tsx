@@ -47,8 +47,10 @@ describe("PartnerFixStep", () => {
       ),
     ).toEqual(["acknowledged", "status", "fix"]);
     expect(container.querySelector("[data-fixed-in]")).toHaveTextContent(
-      "Fixed in 17 s",
+      "Hand-off to fix: 17 s",
     );
+    // 21 customers wrote in: says where the 21 beside Nova's 23 released profiles comes from.
+    expect(screen.getByText("21 customers wrote in")).toBeInTheDocument();
     expect(container.querySelector("[data-sla]")).toBeNull();
   });
 
@@ -71,7 +73,9 @@ describe("PartnerFixStep", () => {
         now={30_000 + STAGED_RELAY.fixMs}
       />,
     );
-    expect(screen.getByText("أُصلحت خلال 17 ث")).toBeInTheDocument();
+    expect(
+      screen.getByText("من الإحالة إلى الإصلاح: 17 ث"),
+    ).toBeInTheDocument();
     expect(screen.getByText("مساعد نوفا · متصل عبر MCP")).toBeInTheDocument();
   });
 });

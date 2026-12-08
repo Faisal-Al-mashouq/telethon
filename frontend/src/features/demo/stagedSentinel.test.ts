@@ -21,7 +21,7 @@ describe("STAGED_SENTINEL", () => {
       fixMs: 8_000,
       detectionLatencyMs: 400,
       leadMs: 300_000,
-      costPerContactSar: 11,
+      costPerContactSar: 6.59,
       smsAr: 217,
       smsEn: 92,
       ownerAggregatorId: "nova",
@@ -99,7 +99,7 @@ describe("stagedSentinel", () => {
     expect(mid.eventsPerSecond).toBeGreaterThan(14.2);
   });
 
-  it("ends at 309 verified, 3 to a person, tiles 312 · 0 · 0 · 309 · SAR 3,399", () => {
+  it("ends at 309 verified, 3 to a person, tiles 312 · 0 · 0 · 309 · SAR 2,036", () => {
     const v = stagedSentinel({ injectedAt, approvedAt }, approvedAt + 8000);
     expect(v.incident?.remediation).toMatchObject({
       state: "done",
@@ -115,8 +115,8 @@ describe("stagedSentinel", () => {
       contacts: 0,
       tickets: 0,
       avoided: 309,
-      valueSar: 3399,
-      costPerContactSar: 11,
+      valueSar: 2036,
+      costPerContactSar: 6.59,
     });
     expect(v.eventsPerSecond).toBe(14.2);
   });

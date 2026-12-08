@@ -2,6 +2,7 @@
 
 import { aggregators, people } from "@/data/fixtures";
 import type { Locale } from "@/data/types";
+import { formatLatency } from "@/features/sentinel/format";
 import { formatNumber } from "@/lib/format";
 
 /** "18.0%": a failure rate, always one decimal so 18.0 vs 2.0 reads as a pair. */
@@ -27,6 +28,15 @@ export function formatEps(value: number, locale: Locale): string {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
+}
+
+/**
+ * Detection time as the stage says it: "≤ 1 s" for anything up to a second, so the live run's
+ * tick-to-tick jitter (0.4 s, 0.6 s, 1.0 s) never contradicts the presenter; slower reads exact.
+ */
+export function stageLatency(ms: number, locale: Locale): string {
+  if (ms <= 1000) return locale === "ar" ? "≤ 1 ث" : "≤ 1 s";
+  return formatLatency(ms, locale);
 }
 
 /** Whole seconds, rounded: "17". */

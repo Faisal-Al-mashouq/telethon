@@ -9,6 +9,24 @@ import { CHECK_BEAT_MS } from "../steps";
 import { OwnerTag } from "./DetectStep";
 import { Eyebrow, Figure, LiveRegion, SideRegion } from "./StagePanel";
 
+/**
+ * What each of L1's tools is called on the stage, generically (traces, logs, metrics, not a
+ * vendor's tool name), with a one-line result written for the room. The full tool calls, args
+ * and findings stay in the console.
+ */
+export const STAGE_CHECKS: Record<
+  string,
+  "order" | "traces" | "logs" | "deploys" | "metrics" | "partner" | "runbook"
+> = {
+  "orders.read": "order",
+  "logfire.query_traces": "traces",
+  "logfire.query_logs": "logs",
+  "deploys.recent": "deploys",
+  "logfire.query_metrics": "metrics",
+  "operator.status": "partner",
+  "runbooks.search": "runbook",
+};
+
 /** How many of L1's checks are on screen `reveal` ms into the frame: one per beat, the first at once. */
 export function callsShown(reveal: number, total: number): number {
   if (!Number.isFinite(reveal)) return total;
@@ -17,7 +35,7 @@ export function callsShown(reveal: number, total: number): number {
 
 /**
  * Frame 5: L1 investigates. Its seven checks tick in one per beat (the run itself finished during
- * prepare), each with the tool, its arguments and what it found; then the verdict and the same
+ * prepare), each as "check → one-line result" in the stage's language; then the verdict and the same
  * step at every partner. The side column counts the customers grouping with Hana's case.
  */
 export function InvestigateStep({
@@ -47,39 +65,36 @@ export function InvestigateStep({
     <>
       <LiveRegion className="gap-6">
         <Eyebrow>{t("steps.investigate.checks")}</Eyebrow>
-        <ol className="flex flex-col gap-2" data-calls>
-          {calls.map((call) => (
-            <li
-              key={call.id}
-              className="grid grid-cols-[20px_340px_minmax(0,1fr)] items-start gap-x-5 motion-safe:animate-enter"
-            >
-              <span
-                aria-hidden
-                data-signal={call.signal}
-                className={cn(
-                  "mt-2.5 size-4 rounded-full",
-                  call.signal ? "bg-accent" : "bg-line-strong",
-                )}
-              />
-              <span
-                dir="ltr"
-                className="flex min-w-0 flex-col text-start font-mono rtl:text-end"
+        <ol className="flex flex-col gap-3" data-calls>
+          {calls.map((call) => {
+            const check = STAGE_CHECKS[call.tool];
+            return (
+              <li
+                key={call.id}
+                data-check={check ?? call.tool}
+                className="grid grid-cols-[20px_300px_minmax(0,1fr)] items-baseline gap-x-5 motion-safe:animate-enter"
               >
-                <span className="truncate text-[24px] font-semibold">
-                  {call.tool}
+                <span
+                  aria-hidden
+                  data-signal={call.signal}
+                  className={cn(
+                    "size-4 self-center rounded-full",
+                    call.signal ? "bg-accent" : "bg-line-strong",
+                  )}
+                />
+                <span className="truncate text-[30px] font-semibold">
+                  {check
+                    ? t(`steps.investigate.check.${check}.label`)
+                    : call.tool}
                 </span>
-                <span className="truncate text-[22px] text-fg-muted">
-                  {call.args}
+                <span className="truncate text-[30px] text-fg-muted">
+                  {check
+                    ? t(`steps.investigate.check.${check}.result`)
+                    : call.finding}
                 </span>
-              </span>
-              <span
-                dir="ltr"
-                className="line-clamp-2 text-start text-[22px] leading-snug rtl:text-end"
-              >
-                {call.finding}
-              </span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
         <section
           data-verdict

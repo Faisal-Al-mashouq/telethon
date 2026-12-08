@@ -40,8 +40,13 @@ describe("InvestigateStep", () => {
     expect(container.querySelectorAll("[data-calls] li")).toHaveLength(
       L1_CHECKS,
     );
-    expect(screen.getByText("orders.read")).toBeInTheDocument();
-    expect(screen.getAllByText("order=ORD-77812")).toHaveLength(2);
+    // Each check reads "check → one-line result"; no tool names, args or vendor names on stage.
+    expect(screen.getByText("Order")).toBeInTheDocument();
+    expect(screen.getByText("Paid; profile not released")).toBeInTheDocument();
+    expect(screen.getByText("Partner status")).toBeInTheDocument();
+    expect(container.querySelector("[data-calls]")).not.toHaveTextContent(
+      /logfire|order=|Soob/,
+    );
     expect(container.querySelector("[data-verdict]")).toHaveAttribute(
       "aria-hidden",
       "false",
@@ -72,15 +77,17 @@ describe("InvestigateStep", () => {
     );
   });
 
-  it("reads in Arabic, tool output left to right", () => {
+  it("reads in Arabic, checks and results included", () => {
     const { container } = renderIn(
       "ar",
       <InvestigateStep relay={done} reveal={Infinity} />,
     );
     expect(screen.getByText("فحوصات L1")).toBeInTheDocument();
     expect(screen.getByText("0 من 23")).toBeInTheDocument();
-    expect(
-      container.querySelector("[data-calls] li [dir=ltr]"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("حالة الشريك")).toBeInTheDocument();
+    expect(screen.getByText("نوفا وحدها تستطيع إصداره")).toBeInTheDocument();
+    expect(container.querySelector("[data-calls]")).not.toHaveTextContent(
+      /[A-Za-z]{4,}/,
+    );
   });
 });

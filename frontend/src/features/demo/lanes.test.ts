@@ -65,6 +65,17 @@ describe("waitUntil", () => {
     await expect(waiting).resolves.toBe(true);
   });
 
+  it("resolves false when a later check throws, instead of hanging", async () => {
+    let calls = 0;
+    const waiting = waitUntil(() => {
+      calls += 1;
+      if (calls > 1) throw new Error("bad store");
+      return false;
+    }, 1000);
+    vi.advanceTimersByTime(100);
+    await expect(waiting).resolves.toBe(false);
+  });
+
   it("resolves false after the budget, or when cancelled", async () => {
     const late = waitUntil(() => false, 500);
     vi.advanceTimersByTime(600);

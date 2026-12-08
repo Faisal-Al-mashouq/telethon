@@ -46,7 +46,7 @@ export function StageTopBar({
         <RelayMark className="size-10 text-accent" />
         CaseRelay
       </span>
-      <span className="min-w-0 flex-1 truncate text-[26px] text-fg-muted">
+      <span className="min-w-0 flex-1 truncate py-1 text-[26px] leading-[1.4] text-fg-muted">
         {t(`context.${STEPS[step].context}`)}
       </span>
       <span
@@ -74,12 +74,12 @@ export function StageTopBar({
       <span
         className="tabular text-[26px] font-semibold"
         aria-label={t("progress", {
-          current: formatNumber(step, locale),
-          total: formatNumber(LAST_STEP, locale),
+          current: formatNumber(step + 1, locale),
+          total: formatNumber(LAST_STEP + 1, locale),
         })}
         dir="ltr"
       >
-        {formatNumber(step, locale)}/{formatNumber(LAST_STEP, locale)}
+        {formatNumber(step + 1, locale)}/{formatNumber(LAST_STEP + 1, locale)}
       </span>
       <span
         data-presenter-only

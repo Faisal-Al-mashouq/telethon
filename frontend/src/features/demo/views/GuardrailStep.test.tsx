@@ -22,6 +22,17 @@ describe("GuardrailStep", () => {
     expect(screen.getByText("Changes a partner's system")).toBeInTheDocument();
   });
 
+  it("labels the cap right above its marker, not at the end of the bar", () => {
+    const { container } = renderIn(
+      "en",
+      <GuardrailStep incident={awaiting} pressed={false} />,
+    );
+    const label = container.querySelector<HTMLElement>("[data-cap-label]")!;
+    const marker = container.querySelector<HTMLElement>("[data-cap]")!;
+    expect(label).toHaveTextContent("Cap 200");
+    expect(label.style.insetInlineStart).toBe(marker.style.insetInlineStart);
+  });
+
   it("puts Layla's approval up, pressed when the presenter moves on", () => {
     const { container, rerender } = renderIn(
       "en",

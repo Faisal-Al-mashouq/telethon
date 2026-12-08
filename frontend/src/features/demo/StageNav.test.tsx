@@ -9,7 +9,7 @@ const lanes = {
 };
 
 describe("StageTopBar", () => {
-  it("shows where the story is: context, nine dots and n/8", () => {
+  it("shows where the story is: context, nine dots and n/9", () => {
     const { container } = renderIn(
       "en",
       <StageTopBar
@@ -26,7 +26,23 @@ describe("StageTopBar", () => {
     const dots = container.querySelectorAll("[data-progress] li");
     expect(dots).toHaveLength(9);
     expect(dots[3]).toHaveAttribute("aria-current", "step");
-    expect(screen.getByLabelText("Step 3 of 8")).toHaveTextContent("3/8");
+    expect(screen.getByLabelText("Step 4 of 9")).toHaveTextContent("4/9");
+  });
+
+  it("doesn't give the incident away on the all-clear frame", () => {
+    renderIn(
+      "en",
+      <StageTopBar
+        step={0}
+        lanes={lanes}
+        ready
+        armed={null}
+        resetting={false}
+      />,
+    );
+    expect(screen.getByText("Live service monitoring")).toBeInTheDocument();
+    expect(screen.queryByText(/incident/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Step 1 of 9")).toHaveTextContent("1/9");
   });
 
   it("keeps the lanes and the Ready tick for the presenter only", () => {

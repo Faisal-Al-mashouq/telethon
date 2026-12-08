@@ -7,6 +7,7 @@ import {
   formatSeconds,
   personName,
   personRole,
+  stageLatency,
 } from "./format";
 
 describe("demo format", () => {
@@ -25,6 +26,13 @@ describe("demo format", () => {
     expect(formatEps(14.2, "en")).toBe("14.2");
     expect(formatEps(13, "ar")).toBe("13.0");
     expect(formatSeconds(17_400, "en")).toBe("17");
+  });
+
+  it("says detection up to a second as ≤ 1 s, so run-to-run jitter never shows", () => {
+    for (const ms of [400, 600, 1000])
+      expect(stageLatency(ms, "en")).toBe("≤ 1 s");
+    expect(stageLatency(400, "ar")).toBe("≤ 1 ث");
+    expect(stageLatency(2500, "en")).toBe("2.5 s");
   });
 
   it("names partners and people in the page language", () => {

@@ -11,6 +11,23 @@ export function fitScale(width: number, height: number): number {
 }
 
 /**
+ * The stage is always light, whatever the saved appearance or the laptop's scheme: a dark stage
+ * washes out on a projector. Forces data-theme="light" on <html> while mounted and puts back
+ * what was there on leave.
+ */
+export function useStageLight() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.getAttribute("data-theme");
+    root.setAttribute("data-theme", "light");
+    return () => {
+      if (before === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", before);
+    };
+  }, []);
+}
+
+/**
  * A fixed 1920 × 1080 artboard scaled to fit the window and centred, so a projector at 1366 × 768
  * shows exactly what a 1920 × 1080 screen does: no reflow, no scrollbars. It stops above the
  * presenter bar when that is open. Hidden until measured, so it never flashes at the wrong size.
@@ -24,6 +41,8 @@ export function StageFrame({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number | null>(null);
+
+  useStageLight();
 
   useEffect(() => {
     const el = box.current;
@@ -57,7 +76,7 @@ export function StageFrame({
           transform: `scale(${scale ?? 1})`,
           visibility: scale === null ? "hidden" : undefined,
         }}
-        className="relative shrink-0 origin-center overflow-hidden bg-canvas text-fg"
+        className="relative shrink-0 origin-center overflow-hidden bg-canvas leading-[1.25] text-fg [&:lang(ar)]:leading-[1.4]"
       >
         {children}
       </section>

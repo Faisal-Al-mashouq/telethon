@@ -104,7 +104,7 @@ export const STAGED_CALLS: readonly L1CallView[] = [
     tool: "orders.read",
     args: "order=ORD-77812",
     finding:
-      "Nova 5G Unlimited eSIM: ACTIVATION_PENDING · Nova's API still reports the profile as not released",
+      "Nova 5G Unlimited eSIM: ACTIVATION_PENDING · Soob delivered the activation code; Nova's API still reports the profile as not released, so the phone has nothing to download.",
     signal: true,
   },
   {
@@ -143,7 +143,7 @@ export const STAGED_CALLS: readonly L1CallView[] = [
     tool: "operator.status",
     args: "operator=nova",
     finding:
-      "Nova Mobile: degraded · eSIM profile release degraded since 09:40",
+      "Nova Mobile: degraded · Nova's status API: eSIM profile release degraded in the last 3 hours.",
     signal: true,
   },
   {

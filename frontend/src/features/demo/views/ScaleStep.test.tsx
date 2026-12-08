@@ -18,7 +18,12 @@ describe("ScaleStep", () => {
     expect(screen.getByText("81.5 FTE")).toBeInTheDocument();
     expect(screen.getByText("SAR 6.5M")).toBeInTheDocument();
     expect(screen.getByText("972k")).toBeInTheDocument();
-    expect(screen.getByText("Pays back in month 17")).toBeInTheDocument();
+    expect(
+      screen.getByText("Payback incl. setup & ramp: month 17"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Steady-state return on our fee"),
+    ).toBeInTheDocument();
   });
 
   it("marks the chosen size and lets the presenter pick another", () => {
@@ -27,7 +32,9 @@ describe("ScaleStep", () => {
     expect(
       screen.getByRole("button", { name: /Digital brand/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Pays back after year 5")).toBeInTheDocument();
+    expect(
+      screen.getByText(/after year 5; the fit starts at 2M/),
+    ).toBeInTheDocument();
     expect(screen.getByText("1.4×")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /National operator/ }));
     expect(onPick).toHaveBeenCalledWith(2);
@@ -46,7 +53,14 @@ describe("ScaleStep", () => {
     );
     expect(screen.getByText("15.6 مليون ر.س")).toBeInTheDocument();
     expect(container.querySelector("[data-source]")).toHaveTextContent(
-      "نموذج CaseRelay المالي v2.2",
+      "النموذج المالي v2.2",
+    );
+    // One line, no citation tags, no operator named on the projector.
+    expect(container.querySelector("[data-source]")).not.toHaveTextContent(
+      /\[|زين/,
+    );
+    expect(container.querySelector("[data-stack]")).toHaveTextContent(
+      "يعمل في سحابتكم",
     );
   });
 });

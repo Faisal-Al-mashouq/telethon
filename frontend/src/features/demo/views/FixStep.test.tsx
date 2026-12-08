@@ -10,19 +10,19 @@ const running = stagedSentinel(marks, 12_000);
 const NOW = Date.UTC(2026, 11, 8, 9, 5);
 
 describe("FixStep", () => {
-  it("ends on 309 verified, 3 to a person, and the tiles 312 · 0 · 0 · 309 · SAR 3,399", () => {
+  it("ends on 309 verified, 3 to a person, and the tiles 312 · 0 · 0 · 309 · SAR 2,036", () => {
     const { container } = renderIn(
       "en",
       <FixStep sentinel={done} reveal={Infinity} motion now={NOW} />,
     );
     const tiles = container.querySelector("[data-tiles]") as HTMLElement;
-    expect(tiles).toHaveTextContent("Detected in0.4 s");
+    expect(tiles).toHaveTextContent("Detected in≤ 1 s");
     expect(tiles).toHaveTextContent("Customers affected312");
     expect(tiles).toHaveTextContent("Customer contacts0");
     expect(tiles).toHaveTextContent("Tickets0");
-    expect(tiles).toHaveTextContent("Contacts avoided309");
-    expect(tiles).toHaveTextContent("SAR 3,399");
-    expect(tiles).toHaveTextContent("Assumes SAR 11 per avoided contact");
+    expect(tiles).toHaveTextContent("Fixed before calling309");
+    expect(tiles).toHaveTextContent("SAR 2,036");
+    expect(tiles).toHaveTextContent("If each had called · SAR 6.59 a contact");
     expect(
       screen.getByRole("img", {
         name: "309 fixed before anyone called",

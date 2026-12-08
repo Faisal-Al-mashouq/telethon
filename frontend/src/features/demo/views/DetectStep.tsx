@@ -2,11 +2,10 @@
 
 import { ArrowDown, GitCommitHorizontal, Timer } from "lucide-react";
 import type { SignalState } from "@/features/sentinel/types";
-import { formatLatency } from "@/features/sentinel/format";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatNumber } from "@/lib/format";
-import { aggregatorName, formatRate } from "../format";
+import { aggregatorName, formatRate, stageLatency } from "../format";
 import type { IncidentView } from "../stagedSentinel";
 import { BigNumber } from "./BigNumber";
 import { DotGrid } from "./DotGrid";
@@ -169,7 +168,7 @@ export function DetectStep({
             <p className="flex items-center gap-3 font-semibold">
               <Timer aria-hidden className="size-8 text-accent-fg" />
               {t("steps.detect.detectedIn", {
-                latency: formatLatency(incident.detectionLatencyMs, locale),
+                latency: stageLatency(incident.detectionLatencyMs, locale),
               })}
             </p>
             {incident.linkedChange && (

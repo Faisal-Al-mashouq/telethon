@@ -90,7 +90,7 @@ export const STAGED_SENTINEL = {
   fixMs: 8_000,
   detectionLatencyMs: 400,
   leadMs: 5 * 60_000,
-  costPerContactSar: 11,
+  costPerContactSar: 6.59,
   smsAr: 217,
   smsEn: 92,
   ownerAggregatorId: "nova",
@@ -244,7 +244,7 @@ export function stagedSentinel(
       contacts: 0,
       tickets: 0,
       avoided: verified,
-      valueSar: verified * S.costPerContactSar,
+      valueSar: Math.round(verified * S.costPerContactSar),
       costPerContactSar: S.costPerContactSar,
     },
   };

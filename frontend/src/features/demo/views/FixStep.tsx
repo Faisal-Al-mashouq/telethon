@@ -1,11 +1,12 @@
 "use client";
 
 import { PhoneFrame } from "@/components/app/PhoneFrame";
-import { formatLatency, formatSar } from "@/features/sentinel/format";
+import { formatSar } from "@/features/sentinel/format";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { riyadhTime } from "@/components/app/PhoneFrame";
+import { stageLatency } from "../format";
 import type { SentinelView } from "../stagedSentinel";
 import { DotGrid } from "./DotGrid";
 import { Eyebrow, LiveRegion, SideRegion } from "./StagePanel";
@@ -27,7 +28,7 @@ function Tile({
       <span className="text-[22px] leading-tight text-fg-muted">{label}</span>
       <span
         className={cn(
-          "tabular text-[52px] leading-none font-semibold",
+          "tabular text-[52px] leading-none font-semibold whitespace-nowrap",
           tone === "success" && "text-success-fg",
         )}
       >
@@ -42,7 +43,7 @@ function Tile({
 
 /**
  * Frame 3: the fix at scale. The same 312 dots turn green as each download is verified, 3 go
- * amber to a person, and today's tiles land on 312 · 0 · 0 · 309 · SAR 3,399. The side column is
+ * amber to a person, and today's tiles land on 312 · 0 · 0 · 309 · SAR 2,036. The side column is
  * the SMS a fixed customer gets, and how many got it in which language.
  */
 export function FixStep({
@@ -125,7 +126,7 @@ export function FixStep({
             value={
               tiles.latencyMs === undefined
                 ? "–"
-                : formatLatency(tiles.latencyMs, locale)
+                : stageLatency(tiles.latencyMs, locale)
             }
           />
           <Tile

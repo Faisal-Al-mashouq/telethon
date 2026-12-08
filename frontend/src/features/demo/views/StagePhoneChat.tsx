@@ -115,11 +115,24 @@ function Conversation({
   const ranked = { ...ranking, shown: ranking.best ? [ranking.best] : [] };
   const lastId = shown.at(-1)?.message.id;
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const items = shown.length + updates.length + (typing ? 1 : 0);
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [items, status]);
+  // Bubbles rise in and the tracker renders after the line lands, so the content keeps growing
+  // after each append: stay pinned to the end while it does, so the frame ends on the tracker.
+  useEffect(() => {
+    const el = scroller.current;
+    const inner = content.current;
+    if (!el || !inner || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
 
   const widget = (l: Line) => {
     const active = l.message.id === lastId;
@@ -154,9 +167,9 @@ function Conversation({
         ref={scroller}
         role="log"
         aria-label={t("log.label")}
-        className="min-h-0 flex-1 overflow-y-hidden scroll-smooth px-3 py-3"
+        className="min-h-0 flex-1 overflow-y-hidden px-3 py-3"
       >
-        <div className="flex flex-col gap-3">
+        <div ref={content} className="flex flex-col gap-3">
           {shown.map((l) => (
             <div
               key={l.message.id}

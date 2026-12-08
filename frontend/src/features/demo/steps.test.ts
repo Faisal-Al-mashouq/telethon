@@ -25,7 +25,8 @@ describe("steps", () => {
     ]);
     expect(LAST_STEP).toBe(8);
     expect(STEPS.map((s) => s.context)).toEqual([
-      ...Array(4).fill("sentinel"),
+      "watching",
+      ...Array(3).fill("sentinel"),
       ...Array(4).fill("relay"),
       "scale",
     ]);

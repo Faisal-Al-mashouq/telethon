@@ -167,9 +167,14 @@ export function ScaleStep({
               : t("steps.scale.payback", { month: num(size.paybackMonth) })}
           </p>
         </div>
-        <p data-source className="text-[22px] leading-snug text-fg-muted">
-          {t("steps.scale.source")}
-        </p>
+        <div className="flex flex-col gap-4">
+          <p data-stack className="text-[28px] leading-snug font-semibold">
+            {t("steps.scale.stack")}
+          </p>
+          <p data-source className="text-[22px] leading-snug text-fg-muted">
+            {t("steps.scale.source")}
+          </p>
+        </div>
       </SideRegion>
     </>
   );

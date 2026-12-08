@@ -8,6 +8,8 @@ from app.sentinel.incidents import (
     IncidentRecord,
     PrecaseSignals,
     build_facts,
+    by_minutes_ar,
+    cases_ar,
     change_agrees,
     derive_status,
     expectation_evidence,
@@ -113,6 +115,27 @@ def test_minutes_in_both_languages() -> None:
     ]
 
 
+def test_arabic_by_minutes_attaches_the_preposition_to_a_word() -> None:
+    assert [by_minutes_ar(m * 60_000) for m in (1, 2, 5, 12)] == [
+        "بدقيقة",
+        "بدقيقتين",
+        "بـ 5 دقائق",
+        "بـ 12 دقيقة",
+    ]
+
+
+def test_arabic_case_noun_agrees_with_the_count() -> None:
+    assert [cases_ar(n) for n in (1, 2, 3, 10, 11, 37, 312)] == [
+        "حالة",
+        "حالة",
+        "حالات",
+        "حالات",
+        "حالة",
+        "حالة",
+        "حالة",
+    ]
+
+
 def test_titles_isolate_latin_runs_in_arabic() -> None:
     title = title_for("INV-04", ESIM)
     assert title.en == "eSIM downloads failing on Pixel 9a (A15-2412) with vendor B profiles"
@@ -213,6 +236,9 @@ def test_build_facts_for_the_esim_incident() -> None:
     )
     assert any(c.startswith("Cells look normal: the worst is 1.2") for c in claims)
     assert claims[-1] == "0 of 312 failures are isolated to a single line"
+    claims_ar = [e.claim.ar for e in facts.evidence]
+    assert claims_ar[0].endswith("قبل أول عميل متأثر بـ 5 دقائق")
+    assert claims_ar[-1] == "0 من 312 حالة فشل محصورة في خط واحد"
     assert len(facts.evidence) <= 8
 
 

@@ -193,6 +193,17 @@ def minutes_ar(ms: int) -> str:
     return f"{n} دقائق" if n <= 10 else f"{n} دقيقة"
 
 
+def by_minutes_ar(ms: int) -> str:
+    """ "بـ" + minutes: joined to a word (بدقيقتين), spaced with a tatweel before a numeral."""
+    phrase = minutes_ar(ms)
+    return f"بـ {phrase}" if phrase[0].isdigit() else f"ب{phrase}"
+
+
+def cases_ar(n: int) -> str:
+    """The counted noun for "case": plural only from 3 to 10, singular otherwise (37 حالة)."""
+    return "حالات" if 3 <= n <= 10 else "حالة"
+
+
 def pct(rate: float) -> str:
     return f"{rate * 100:.1f}%"
 
@@ -392,7 +403,7 @@ def incident_evidence(
                 claim=Localized(
                     en=f"{change.summary.en}, {minutes_en(change.lead_ms)} "
                     "before the first affected customer",
-                    ar=f"{change.summary.ar}، قبل أول عميل متأثر بـ {minutes_ar(change.lead_ms)}",
+                    ar=f"{change.summary.ar}، قبل أول عميل متأثر {by_minutes_ar(change.lead_ms)}",
                 ),
             )
         )
@@ -430,7 +441,7 @@ def incident_evidence(
             ts=now,
             claim=Localized(
                 en=f"{isolated} of {n} failures are isolated to a single line",
-                ar=f"{isolated} من {n} حالات فشل محصورة في خط واحد",
+                ar=f"{isolated} من {n} {cases_ar(n)} فشل محصورة في خط واحد",
             ),
         )
     )

@@ -120,7 +120,7 @@ export function SentinelScreen() {
           <AllClear snapshot={snapshot} />
         )}
       </div>
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4">
         <PlaybookTable
           playbooks={snapshot.playbooks}
           busy={busy}

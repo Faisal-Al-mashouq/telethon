@@ -125,7 +125,7 @@
     },
     "cellValue": "أسوأ برج {value}× من جيرانه (التنبيه عند {baseline}×)",
     "cellNa": "ما فيه خطوة شبكة في هذي الرحلة",
-    "cohortValue": "{rate} مقابل {baseline} المعتاد (n = {n})",
+    "cohortValue": "{rate} مقابل {baseline} المعتاد (⁦n = {n}⁩)",
     "cohortZ": "z = {z}",
     "lineValue": "{isolated} من {n} يفشل على خط واحد بس",
     "apnReject": "فيه رفض APN على هذي الخطوط",

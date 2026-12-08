@@ -32,16 +32,16 @@ export function CohortTable({ rows }: { rows: CohortRow[] }) {
             <th scope="col" className="pb-2 text-start font-medium">
               {t("cohortTable.col.cohort")}
             </th>
-            <th scope="col" className="pb-2 text-end font-medium">
+            <th scope="col" className="ps-3 pb-2 text-end font-medium">
               {t("cohortTable.col.n")}
             </th>
-            <th scope="col" className="pb-2 text-end font-medium">
+            <th scope="col" className="ps-3 pb-2 text-end font-medium">
               {t("cohortTable.col.affected")}
             </th>
             <th scope="col" className="ps-3 pb-2 text-start font-medium">
               {t("cohortTable.col.rate")}
             </th>
-            <th scope="col" className="pb-2 text-end font-medium">
+            <th scope="col" className="ps-3 pb-2 text-end font-medium">
               {t("cohortTable.col.baseline")}
             </th>
           </tr>
@@ -65,10 +65,10 @@ export function CohortTable({ rows }: { rows: CohortRow[] }) {
                   )}
                 </span>
               </th>
-              <td className="tabular py-2 text-end">
+              <td className="tabular py-2 ps-3 text-end">
                 {formatNumber(row.n, locale)}
               </td>
-              <td className="tabular py-2 text-end">
+              <td className="tabular py-2 ps-3 text-end">
                 {formatNumber(row.affected, locale)}
               </td>
               <td className="py-2 ps-3">
@@ -90,7 +90,7 @@ export function CohortTable({ rows }: { rows: CohortRow[] }) {
                   </span>
                 </span>
               </td>
-              <td className="tabular py-2 text-end">
+              <td className="tabular py-2 ps-3 text-end">
                 {formatRate(row.baseline, locale)}
               </td>
             </tr>

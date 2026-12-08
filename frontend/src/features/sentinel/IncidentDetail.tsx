@@ -4,7 +4,8 @@ import { ConfidenceMeter } from "@/components/domain/ConfidenceMeter";
 import { CustomerCount } from "@/components/domain/CustomerCount";
 import { Chip } from "@/components/ui/Chip";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
-import { formatWhen } from "@/lib/format";
+import { GitCommitHorizontal } from "lucide-react";
+import { formatDuration, formatWhen } from "@/lib/format";
 import { CohortTable } from "./CohortTable";
 import { EvidenceList } from "./EvidenceList";
 import { formatLatency } from "./format";
@@ -36,6 +37,7 @@ export function IncidentDetail({
   const t = useT("sentinel");
   const l = useL();
   const { locale } = useLocale();
+  const change = incident.linkedChange;
 
   return (
     <article
@@ -86,6 +88,20 @@ export function IncidentDetail({
             })}
           </span>
         </p>
+        {change && (
+          <p className="mt-2 flex items-center gap-2 text-sm text-fg">
+            <GitCommitHorizontal
+              aria-hidden="true"
+              className="size-4 shrink-0 text-fg-subtle"
+            />
+            <span className="min-w-0 truncate">{l(change.summary)}</span>
+            <span className="tabular shrink-0 font-medium text-warning-fg">
+              {t("change.lead", {
+                time: formatDuration(change.leadMs, locale),
+              })}
+            </span>
+          </p>
+        )}
       </header>
 
       <Triangulation
@@ -96,16 +112,16 @@ export function IncidentDetail({
         confidence={incident.confidence}
       />
       <SilentFailureCard incident={incident} />
-      <div className="grid grid-cols-2 items-start gap-4">
-        <LinkedChange change={incident.linkedChange} />
-        <CohortTable rows={incident.cohortComparison} />
-      </div>
       <RemediationPanel
         incident={incident}
         playbooks={playbooks}
         busy={busy}
         onApprove={onApprove}
       />
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-4">
+        <LinkedChange change={incident.linkedChange} />
+        <CohortTable rows={incident.cohortComparison} />
+      </div>
       <NotificationPreview
         notifications={incident.notifications}
         remediation={incident.remediation}

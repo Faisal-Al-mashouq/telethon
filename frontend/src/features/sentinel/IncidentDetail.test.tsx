@@ -41,6 +41,9 @@ describe("IncidentDetail", () => {
       within(header).getByText("Detected 0.4 s after it became detectable"),
     ).toBeInTheDocument();
     expect(within(header).getByText(/^Affected since/)).toBeInTheDocument();
+    expect(
+      within(header).getByText("5m before the first failure"),
+    ).toBeInTheDocument();
   });
 
   it("shows the evidence panels and approves from the fix panel", async () => {

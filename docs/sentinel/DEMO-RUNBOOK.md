@@ -127,7 +127,7 @@ curl -s -X POST -H "Content-Type: application/json" -d '{"type":"reset"}' http:/
 |---|---|---|---|
 | 0:00 | none | Ticker ~15–20 events/s; six tiles at 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "Twelve thousand synthetic subscribers, Soob's own service events, zero pre-cases. Healthy groups stay quiet." |
 | 0:08 | **2 eSIM** | In 0.3–1 s: **Nova Mobile · 312 customers · Open**, 90 %. "Detected 0.x s after it became detectable". Linked change: "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs, **5m before the first failure**". Where the fault is: Cell **Normal** · Cohort **High 18.0 % vs 2.0 %** (n = 1,733) · Line **Normal** → **Row 2 → Nova Mobile** | "Only one group fails: Pixel 9a, firmware A15-2412, vendor B profiles. 18 % against 2 %. Right after Nova's template change. Sentinel says Nova." |
-| 0:23 | point at the approval box | "312 customers is over the 200 cap" · "Runs on Nova Mobile's systems" · **Approve and fix 312** | "Over our cap, and it runs on Nova's systems, so a person approves." |
+| 0:23 | point at the approval box | "312 customers: over the 200 cap" · "Runs on Nova Mobile's systems" · **Approve and fix 312** | "Over our cap, and it runs on Nova's systems, so a person approves." |
 | 0:28 | **Approve and fix 312** | Status "Fixing", bar fills over ~8 s. Then **Fixed · 3 with a person**; "Needs a person: 3" with masked lines | "Nova re-sends each profile; a fix counts only when the download completes. 309 verified. Three didn't, so they go to a person with an honest ETA." |
 | 0:40 | point at the tiles | **0.x s · 312 · 0 · 0 · 309 · SAR 3,399** ("Assumes SAR 11 per avoided contact") | "312 affected, zero contacts, zero tickets." |
 

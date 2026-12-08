@@ -5,6 +5,7 @@ import { renderIn } from "@/test/render";
 import {
   esimDone,
   esimIncident,
+  esimRunning,
   paymentIncident,
   playbooks,
   silentIncident,
@@ -32,7 +33,7 @@ describe("RemediationPanel", () => {
     renderIn("en", view(esimIncident, { onApprove }));
     expect(screen.getByText("Needs your approval")).toBeInTheDocument();
     expect(
-      screen.getByText("312 customers is over the 200 cap"),
+      screen.getByText("312 customers: over the 200 cap"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Runs on Nova Mobile's systems"),
@@ -58,20 +59,26 @@ describe("RemediationPanel", () => {
       />,
     );
     expect(
-      screen.getByText("312 customers is over the 200 cap"),
+      screen.getByText("312 customers: over the 200 cap"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Approve and fix/ }),
     ).not.toBeInTheDocument();
   });
 
-  it("disables the button while the approval is on its way", () => {
+  it("marks the button busy while the approval is on its way", () => {
     renderIn("en", view(esimIncident, { busy: true }));
-    const approve = screen.getByRole("button", {
-      name: "Approve and fix 312 customers",
-    });
-    expect(approve).toBeDisabled();
+    const approve = screen.getByRole("button", { name: "Approving…" });
+    expect(approve).toHaveAttribute("aria-disabled", "true");
     expect(approve).toHaveTextContent("Approving…");
+  });
+
+  it("can take focus on its heading once an approval lands", () => {
+    renderIn("en", view(esimRunning));
+    expect(screen.getByRole("heading", { name: "Fix" })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
   });
 
   it("lists the plan's playbooks with where they run", () => {

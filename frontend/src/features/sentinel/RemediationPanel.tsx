@@ -56,7 +56,7 @@ export function RemediationPanel({
       className="rounded-lg border border-line bg-surface p-5 shadow-e1"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="sentinel-fix" className="text-md font-semibold">
+        <h3 id="sentinel-fix" tabIndex={-1} className="text-md font-semibold">
           {t("remediation.title")}
         </h3>
         <Chip tone={stateTone[r.state]} dot size="md">

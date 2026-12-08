@@ -1319,7 +1319,7 @@ completion.
 `tiles.*` (label + hint for each of six), `ticker.*`, `incidents.*`, `detail.*`, `triangulation.*`
 (`cell`, `cohort`, `line`, `row.1..6`, `state.high|normal|na`, value templates such as
 `"{rate} vs {baseline} baseline (n = {n})"`), `change.*`, `cohortTable.*`, `remediation.*`
-(`approve: "Approve and fix {count}"` with plural forms, `reason.blast_radius: "{count} customers is over the 200 cap"`,
+(`approve: "Approve and fix {count}"` with plural forms, `reason.blast_radius: "{count} customers: over the 200 cap"` with plural forms,
 `reason.risk_tier`, `reason.partner_system`, `autoActor`, progress labels), `notifications.*`,
 `human.*`, `playbooks.*` (`enabled`, `stopped`, `runsAt.soob|aggregator`), `guardrails.*` (the §11
 lines), `status.incident.open|mitigating|resolved`, `status.precase.open|remediating|verifying|resolved|escalated|false_positive`,

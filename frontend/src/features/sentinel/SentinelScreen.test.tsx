@@ -118,7 +118,7 @@ describe("SentinelScreen", () => {
     });
     await userEvent.click(approve);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(approve).toBeDisabled();
+    expect(approve).toHaveAttribute("aria-disabled", "true");
   });
 
   it("switches the detail when another incident is clicked", async () => {

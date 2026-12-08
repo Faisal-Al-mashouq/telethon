@@ -18,7 +18,7 @@ describe("ApprovalBar", () => {
     );
     const bar = screen.getByRole("group", { name: "Needs your approval" });
     expect(
-      within(bar).getByText("312 customers is over the 200 cap"),
+      within(bar).getByText("312 customers: over the 200 cap"),
     ).toBeInTheDocument();
     expect(
       within(bar).getByText("Runs on Nova Mobile's systems"),
@@ -31,16 +31,68 @@ describe("ApprovalBar", () => {
     expect(onApprove).toHaveBeenCalledWith("inc_002");
   });
 
-  it("disables the button while the approval is on its way", () => {
+  it("keeps the button focusable but inert while the approval is on its way", async () => {
+    const onApprove = vi.fn();
     renderIn(
       "en",
-      <ApprovalBar incident={esimIncident} busy onApprove={() => {}} />,
+      <ApprovalBar incident={esimIncident} busy onApprove={onApprove} />,
     );
-    const approve = screen.getByRole("button", {
-      name: "Approve and fix 312 customers",
-    });
-    expect(approve).toBeDisabled();
+    const approve = screen.getByRole("button", { name: "Approving…" });
+    expect(approve).not.toBeDisabled();
+    expect(approve).toHaveAttribute("aria-disabled", "true");
     expect(approve).toHaveTextContent("Approving…");
+    await userEvent.click(approve);
+    expect(onApprove).not.toHaveBeenCalled();
+  });
+
+  it("moves keyboard focus to the Fix panel once the approval lands", () => {
+    const fixPanel = (
+      <h3 id="sentinel-fix" tabIndex={-1}>
+        Fix
+      </h3>
+    );
+    const { rerender } = renderIn(
+      "en",
+      <>
+        <ApprovalBar incident={esimIncident} busy onApprove={() => {}} />
+        {fixPanel}
+      </>,
+    );
+    screen.getByRole("button", { name: "Approving…" }).focus();
+    rerender(
+      <>
+        <ApprovalBar incident={esimRunning} busy={false} onApprove={() => {}} />
+        {fixPanel}
+      </>,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Fix" }),
+    );
+  });
+
+  it("leaves focus alone when it wasn't on the approval", () => {
+    const { rerender } = renderIn(
+      "en",
+      <>
+        <ApprovalBar
+          incident={esimIncident}
+          busy={false}
+          onApprove={() => {}}
+        />
+        <h3 id="sentinel-fix" tabIndex={-1}>
+          Fix
+        </h3>
+      </>,
+    );
+    rerender(
+      <>
+        <ApprovalBar incident={esimRunning} busy={false} onApprove={() => {}} />
+        <h3 id="sentinel-fix" tabIndex={-1}>
+          Fix
+        </h3>
+      </>,
+    );
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("renders nothing once the plan is approved", () => {
@@ -58,6 +110,9 @@ describe("ApprovalBar", () => {
     );
     expect(
       screen.getByRole("group", { name: "بانتظار موافقتك" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("312 عميلًا، أكثر من الحد (200)"),
     ).toBeInTheDocument();
   });
 });

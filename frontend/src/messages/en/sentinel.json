@@ -184,7 +184,10 @@
     },
     "approving": "Approving…",
     "reason": {
-      "blast_radius": "{count} customers is over the 200 cap",
+      "blast_radius": {
+        "one": "{count} customer: over the 200 cap",
+        "other": "{count} customers: over the 200 cap"
+      },
       "risk_tier": "Includes a medium-risk action",
       "partner_system": "Runs on {aggregator}'s systems"
     },

@@ -1,12 +1,13 @@
 "use client";
 
 import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { aggregators } from "@/data/fixtures";
 import { useL, useT } from "@/i18n/I18nProvider";
 import type { ApprovalReason, SentinelIncident } from "./types";
 
-/** "312 customers is over the 200 cap", "Runs on Nova Mobile's systems", … */
+/** "312 customers: over the 200 cap", "Runs on Nova Mobile's systems", … */
 export function useApprovalReason(incident: SentinelIncident) {
   const t = useT("sentinel");
   const l = useL();
@@ -36,15 +37,21 @@ export function ApproveButton({
   onApprove: (incidentId: string) => void;
 }) {
   const t = useT("sentinel");
+  // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
   return (
     <Button
       variant="primary"
       size="lg"
-      disabled={busy}
-      aria-label={t("remediation.approveLabel", {
-        count: incident.blastRadius,
-      })}
-      onClick={() => onApprove(incident.id)}
+      aria-disabled={busy || undefined}
+      className={busy ? "cursor-wait opacity-70" : undefined}
+      aria-label={
+        busy
+          ? t("remediation.approving")
+          : t("remediation.approveLabel", { count: incident.blastRadius })
+      }
+      onClick={() => {
+        if (!busy) onApprove(incident.id);
+      }}
     >
       <ShieldCheck aria-hidden="true" />
       {busy
@@ -53,6 +60,9 @@ export function ApproveButton({
     </Button>
   );
 }
+
+/** The Fix panel's heading (RemediationPanel), where focus goes once the approval lands. */
+export const FIX_PANEL_HEADING = "sentinel-fix";
 
 /**
  * The approval in the incident's header, so the presenter never scrolls for it (and the counter
@@ -70,11 +80,28 @@ export function ApprovalBar({
   const t = useT("sentinel");
   const reason = useApprovalReason(incident);
   const r = incident.remediation;
-  if (r.state !== "awaiting_approval") return null;
+  const shown = r.state === "awaiting_approval";
+  const focusInside = useRef(false);
+  useEffect(() => {
+    // The bar unmounts once the approval lands. If it held keyboard focus, hand it to the Fix
+    // panel rather than letting it fall back to the top of the page.
+    if (shown || !focusInside.current) return;
+    focusInside.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    document.getElementById(FIX_PANEL_HEADING)?.focus();
+  }, [shown]);
+  if (!shown) return null;
   return (
     <div
       role="group"
       aria-label={t("status.remediation.awaiting_approval")}
+      onFocus={() => {
+        focusInside.current = true;
+      }}
+      onBlur={(e) => {
+        if (e.relatedTarget) focusInside.current = false;
+      }}
       className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-warning-line bg-warning-soft p-3"
     >
       <ApproveButton incident={incident} busy={busy} onApprove={onApprove} />

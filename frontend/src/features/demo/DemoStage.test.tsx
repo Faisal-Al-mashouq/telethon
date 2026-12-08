@@ -75,9 +75,7 @@ describe("DemoStage", () => {
     expect(relayDriver.prepare).toHaveBeenCalledOnce();
     expect(step()).toBe("watching");
     expect(
-      screen.getByText(
-        "Sentinel watches every service event, before anyone calls.",
-      ),
+      screen.getByText("Sentinel watches every event before anyone calls."),
     ).toBeInTheDocument();
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!)).toMatchObject({
       step: 0,
@@ -140,22 +138,93 @@ describe("DemoStage", () => {
     expect(relayDriver.ensureSpawned).not.toHaveBeenCalled();
   });
 
-  it("steps through the operator sizes on the last frame, and keys 1-3 pick one", async () => {
+  it("opens the money frame on the national operator; keys 1-3 switch, Next does nothing", async () => {
     await mount();
-    press("8", { code: "Digit8", shiftKey: true });
+    press("7", { code: "Digit7", shiftKey: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    press("PageDown");
+    expect(step()).toBe("scale");
     const chosen = () =>
       screen
         .getAllByRole("button", { pressed: true })
         .map((b) => b.textContent);
+    expect(chosen()[0]).toContain("National operator");
+    expect(screen.getByText("SAR 15.6M cut a year · 2.4×")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700);
+    });
+    press("PageDown");
+    expect(chosen()[0]).toContain("National operator");
+    press("1", { code: "Digit1" });
     expect(chosen()[0]).toContain("Digital brand");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(700);
     });
     press("PageDown");
-    expect(chosen()[0]).toContain("Mid-size MVNO");
-    press("3", { code: "Digit3" });
-    expect(chosen()[0]).toContain("National operator");
-    expect(screen.getByText("SAR 15.6M cut a year · 2.4×")).toBeInTheDocument();
+    press("PageDown");
+    expect(step()).toBe("scale");
+    expect(chosen()[0]).toContain("Digital brand");
+    expect(screen.getByRole("button", { name: /Next/ })).toBeDisabled();
+  });
+
+  it("finishes L1's checks at once on a Next during them, and moves on with the next", async () => {
+    await mount();
+    press("5", { code: "Digit5", shiftKey: true });
+    const verdict = () => document.querySelector("[data-verdict]");
+    expect(verdict()).toHaveAttribute("aria-hidden", "true");
+    press("PageDown");
+    expect(step()).toBe("investigate");
+    expect(verdict()).toHaveAttribute("aria-hidden", "false");
+    expect(document.querySelectorAll("[data-calls] li")).toHaveLength(7);
+    press("PageDown");
+    expect(step()).toBe("approve");
+  });
+
+  it("moves on with A A once the case is approved, as Next does", async () => {
+    await mount();
+    press("6", { code: "Digit6", shiftKey: true });
+    press("a", { code: "KeyA" });
+    press("a", { code: "KeyA" });
+    expect(relayDriver.approve).toHaveBeenCalledOnce();
+    expect(step()).toBe("approve");
+    press("a", { code: "KeyA" });
+    press("a", { code: "KeyA" });
+    expect(step()).toBe("partner");
+  });
+
+  it("has Nova fix it and both Arabic updates on Hana's phone within 6 s", async () => {
+    await mount();
+    press("7", { code: "Digit7", shiftKey: true });
+    expect(step()).toBe("partner");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4000);
+    });
+    expect(
+      document.querySelectorAll("[data-agent-steps] [data-kind]"),
+    ).toHaveLength(3);
+    expect(screen.getAllByText("Fixed in 17 s").length).toBeGreaterThan(0);
+    // Hana's second update, the fix, has reached her phone.
+    expect(
+      screen.getByText(/أصدرت نوفا موبايل شريحتك الإلكترونية/),
+    ).toBeInTheDocument();
+  });
+
+  it("plays itself on P at the target pace, and any key takes back control", async () => {
+    await mount();
+    press("p", { code: "KeyP" });
+    expect(document.querySelector("[data-autoplay=true]")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5600);
+    });
+    expect(step()).toBe("detect");
+    press("x", { code: "KeyX" });
+    expect(document.querySelector("[data-autoplay=true]")).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(step()).toBe("detect");
   });
 
   it("blanks the artboard on B and brings it back on any key", async () => {

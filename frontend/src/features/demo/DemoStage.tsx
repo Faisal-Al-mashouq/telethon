@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocale, useT } from "@/i18n/I18nProvider";
+import { autoPress } from "./autoPlay";
 import { stageCaption, type Translate } from "./captions";
 import { useRelayDriver } from "./relayDriver";
 import { useSentinelDriver } from "./sentinelDriver";
@@ -21,6 +22,7 @@ import {
   revealing,
   stageReducer,
 } from "./stageMachine";
+import { pacedPartner } from "./stagedRelay";
 import { StageCaptionBar, StageTopBar } from "./StageNav";
 import { LAST_STEP, STEPS, stepNeeds } from "./steps";
 import { useStageClock } from "./useStageClock";
@@ -95,6 +97,8 @@ export function DemoStage() {
   const [stage, dispatch] = useReducer(stageReducer, 0, initialStage);
   const [pressed, setPressed] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const lastAutoPress = useRef(0);
   const preparedAt = useRef<number | undefined>(undefined);
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -104,12 +108,18 @@ export function DemoStage() {
   const relay = useRelayDriver({ now });
   const reveal = revealElapsed(stage, now);
   const id = STEPS[stage.step].id;
+  // Frame 7 plays Nova's fix at the stage's pace (≤ 6 s); the live agent finishes behind it.
+  const relayView =
+    id === "partner"
+      ? pacedPartner(relay.view, motion ? reveal : Infinity, stage.startedAt)
+      : relay.view;
 
   const prepare = useCallback(async () => {
     clearTimeout(pressTimer.current);
     setPressed(false);
     approveAsked.current = false;
     setResetting(true);
+    setAutoPlay(false);
     dispatch({ type: "reset", now: Date.now() });
     await Promise.all([sentinel.prepare(), relay.prepare()]);
     preparedAt.current = Date.now();
@@ -163,6 +173,8 @@ export function DemoStage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the drivers' actions are stable
   }, [stage.step, stage.settled, resetting, spawnOn]);
 
+  const approved = () =>
+    approveAsked.current || relay.view.approval.state === "approved";
   const onNext = () => {
     const at = Date.now();
     if (revealing(stage, at)) {
@@ -180,11 +192,7 @@ export function DemoStage() {
       return;
     }
     // The first Next on the L2 frame is the approval (like A A); the next one moves on.
-    if (
-      id === "approve" &&
-      !approveAsked.current &&
-      relay.view.approval.state !== "approved"
-    ) {
+    if (id === "approve" && !approved()) {
       approveAsked.current = true;
       relay.approve();
       return;
@@ -197,10 +205,30 @@ export function DemoStage() {
     dispatch({ type: "back", now: Date.now() });
   };
 
+  // Auto-play (P): presses Next itself at the target pace, approving on the L2 frame.
+  useEffect(() => {
+    if (!autoPlay || stage.blank || resetting) return;
+    const at = Date.now();
+    if (
+      autoPress(
+        stage.step,
+        at - stage.startedAt,
+        at - lastAutoPress.current,
+        approved(),
+      )
+    ) {
+      lastAutoPress.current = at;
+      onNext();
+    }
+  });
+
   const armed = useStageKeys({
     blank: stage.blank,
     approveEnabled: id === "approve",
     sizesEnabled: id === "scale",
+    autoPlay,
+    onAutoPlay: () => setAutoPlay((on) => !on),
+    onTakeBack: () => setAutoPlay(false),
     onNext,
     onBack,
     onJump: (step) => dispatch({ type: "jump", step, now: Date.now() }),
@@ -208,7 +236,12 @@ export function DemoStage() {
     onBlank: (on) => dispatch({ type: "blank", on }),
     onFullscreen: toggleFullscreen,
     onReset: () => void prepare(),
+    // A A approves; once approved it moves on, like Next.
     onApprove: () => {
+      if (approved()) {
+        onNext();
+        return;
+      }
       approveAsked.current = true;
       relay.approve();
     },
@@ -222,11 +255,11 @@ export function DemoStage() {
     step: stage.step,
     sizeIndex: stage.build,
     sentinel: sentinel.view,
-    relay: relay.view,
+    relay: relayView,
     locale,
   });
-  const atEnd =
-    stage.step === LAST_STEP && stage.build >= STEPS[LAST_STEP].builds - 1;
+  // Next does nothing on the money frame once its figures have landed.
+  const atEnd = stage.step === LAST_STEP && !revealing(stage, now);
 
   let frame: ReactNode;
   switch (id) {
@@ -280,7 +313,7 @@ export function DemoStage() {
       );
       break;
     case "partner":
-      frame = <PartnerFixStep relay={relay.view} now={now} />;
+      frame = <PartnerFixStep relay={relayView} now={now} />;
       break;
     case "scale":
       frame = (
@@ -303,6 +336,7 @@ export function DemoStage() {
       <div
         data-step={id}
         data-blank={stage.blank}
+        data-autoplay={autoPlay}
         className="grid h-full grid-rows-[96px_816px_168px]"
       >
         <StageTopBar
@@ -311,6 +345,7 @@ export function DemoStage() {
           ready={ready}
           armed={armed}
           resetting={resetting}
+          autoPlay={autoPlay}
         />
         <main
           key={id}
@@ -323,8 +358,14 @@ export function DemoStage() {
           number={number}
           canBack={stage.step > 0}
           canNext={!atEnd}
-          onBack={onBack}
-          onNext={onNext}
+          onBack={() => {
+            setAutoPlay(false);
+            onBack();
+          }}
+          onNext={() => {
+            setAutoPlay(false);
+            onNext();
+          }}
         />
       </div>
       {stage.blank && (

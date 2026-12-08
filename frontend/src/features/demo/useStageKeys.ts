@@ -16,6 +16,8 @@ export interface StageKeyHandlers {
   approveEnabled: boolean;
   /** Keys 1–3 pick an operator size only on the scale frame. */
   sizesEnabled: boolean;
+  /** Auto-play is running: any key but P stops it (onTakeBack), then does its job. */
+  autoPlay?: boolean;
   onNext(): void;
   onBack(): void;
   onJump(step: number): void;
@@ -24,6 +26,10 @@ export interface StageKeyHandlers {
   onFullscreen(): void;
   onReset(): void;
   onApprove(): void;
+  /** P: start or stop auto-play. */
+  onAutoPlay(): void;
+  /** Any other key while auto-play runs: the presenter has control again. */
+  onTakeBack(): void;
 }
 
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Enter"]);
@@ -42,7 +48,8 @@ function activatesTarget(e: KeyboardEvent) {
 
 /**
  * The stage's clicker-friendly keys (DEMO-FLOW.md §2.2). Returns the key armed by a first press of
- * R or A, so the stage can say "press again". Typing in a field, held-down repeats and shortcuts
+ * R or A, so the stage can say "press again". P starts or stops auto-play; while it runs, any
+ * other key hands control back to the presenter and then does what it always does. Typing in a field, held-down repeats and shortcuts
  * with Ctrl, Alt or Meta are left alone, and so is Shift+D (the presenter bar's).
  */
 export function useStageKeys(handlers: StageKeyHandlers): ArmKey | null {
@@ -74,6 +81,12 @@ export function useStageKeys(handlers: StageKeyHandlers): ArmKey | null {
       if (isTypingTarget(e.target) || MODIFIERS.has(e.key)) return;
       const letter = shortcutKey(e);
       if (e.shiftKey && letter === "d") return;
+      if (letter === "p" && !e.shiftKey) {
+        e.preventDefault();
+        h.onAutoPlay();
+        return;
+      }
+      if (h.autoPlay) h.onTakeBack();
 
       if (h.blank) {
         e.preventDefault();

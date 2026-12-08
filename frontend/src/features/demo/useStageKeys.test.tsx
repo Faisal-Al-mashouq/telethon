@@ -15,6 +15,8 @@ function handlers(patch: Partial<StageKeyHandlers> = {}): StageKeyHandlers {
     onFullscreen: vi.fn(),
     onReset: vi.fn(),
     onApprove: vi.fn(),
+    onAutoPlay: vi.fn(),
+    onTakeBack: vi.fn(),
     ...patch,
   };
 }
@@ -146,5 +148,30 @@ describe("useStageKeys", () => {
     renderHook(() => useStageKeys(h));
     press("f", { code: "KeyF" });
     expect(h.onFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles auto-play on P, and any other key takes back control before doing its job", () => {
+    const h = handlers({ autoPlay: true });
+    renderHook(() => useStageKeys(h));
+    press("p", { code: "KeyP" });
+    expect(h.onAutoPlay).toHaveBeenCalledOnce();
+    expect(h.onTakeBack).not.toHaveBeenCalled();
+    press("PageDown");
+    expect(h.onTakeBack).toHaveBeenCalledOnce();
+    expect(h.onNext).toHaveBeenCalledOnce();
+    press("x", { code: "KeyX" });
+    expect(h.onTakeBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't take back control when auto-play is off, or on the presenter bar's Shift+D", () => {
+    const off = handlers();
+    renderHook(() => useStageKeys(off));
+    press("PageDown");
+    expect(off.onTakeBack).not.toHaveBeenCalled();
+    const on = handlers({ autoPlay: true });
+    renderHook(() => useStageKeys(on));
+    press("D", { code: "KeyD", shiftKey: true });
+    press("Shift");
+    expect(on.onTakeBack).not.toHaveBeenCalled();
   });
 });

@@ -187,6 +187,14 @@ Walk 1 (`telethon-pitch/work/DEMO-FLOW-WALK-1.md`) found five defects; all are f
 5. **Captions** are ≤ 8 words in EN and AR, shown whole (no ellipsis), one tangible number per frame.
 
 Pace: chat 0.7 s a bubble (replay ~6.5 s), L1's checks 0.6 s each (checks + verdict ~4.7 s), step 7 ~3.7 s.
+**Review pass (2026-12-08).** Step 0's top line is "Live service monitoring" (not the incident); the counter reads
+1/9 to 9/9; detection reads "Flagged in ≤ 1 s, before any call" (the live run's tick jitter, 0.4 to 1.0 s, never
+shows); L1's checks are seven "check → result" rows in the stage's language with generic names (Order, Traces,
+Logs, Our deploys, Metrics, Partner status, Runbook); step 7's chip says "21 customers wrote in" beside Nova's 23
+released profiles. The stage is always light (it forces `data-theme="light"` while mounted). **Keep the pitch on
+/demo:** /sentinel, /incidents and /overview have no staged fallback and show a reconnecting state if the backend
+is down.
+
 Auto-play dwell per frame (`autoPlay.ts`, from the frame's start): **5 · 10 · 7 · 11 · 10 · 9.5 · 6 (approve at 2) ·
 7.5 s**, then step 8 is read (~15 s): steps 0–8 in ~81 s. `scripts/stage-walk.mjs` walks it at a normal clicking pace
 and fails over 100 s.
@@ -197,10 +205,10 @@ and fails over 100 s.
 | 1 | One phone group fails after Nova's change. | مجموعة أجهزة واحدة تتعطل بعد تغيير نوفا. | 312 customers affected / 312 عميلًا متأثرًا |
 | 2 | Over our 200 cap, so a person approves. | فوق حدّنا البالغ 200، لذلك يوافق شخص. | 312 > 200 |
 | 3 | Counted fixed only once the download completes. | لا يُحتسب الإصلاح إلا بعد اكتمال التنزيل. | 309 fixed before anyone called / 309 أُصلحت قبل أي اتصال |
-| 4 | Hana writes in Arabic about her eSIM. | هناء تكتب بالعربية عن شريحتها الإلكترونية. | 0 order numbers asked / بلا رقم طلب |
+| 4 | Another fault, no alarm: Hana writes first. | عطل آخر بلا إنذار: هناء تكتب أولًا. | 0 order numbers asked / بلا رقم طلب |
 | 5 | L1 runs seven checks, each with evidence. | L1 يجري سبعة فحوصات، لكل منها دليل. | 92% sure it's Nova Mobile / ثقة 92٪: الخلل لدى نوفا موبايل |
-| 6 | A person approves the diagnosis: A A. | شخص يوافق على التشخيص: A A. | 1 approval → 21 customers / موافقة واحدة ← 21 عميلًا |
-| 7 | Nova's agent fixes it; Hana is told. | وكيل نوفا يصلحها، وتصل هناء رسالة. | Fixed in 17 s / أُصلحت خلال 17 ث |
+| 6 | One approval tells every customer in the group. | موافقة واحدة تُبلغ كل عملاء المجموعة. | 1 approval → 21 customers / موافقة واحدة ← 21 عميلًا |
+| 7 | Nova's agent fixes it; Hana is told. | وكيل نوفا يصلحها، وتصل هناء رسالة. | Hand-off to fix: 17 s / من الإحالة إلى الإصلاح: 17 ث |
 | 8 | At your scale, from our money model. | على حجمكم، من نموذجنا المالي. | SAR 15.6M cut a year · 2.4× |
 
 ### 2.5 Component and module plan (all new unless marked)
@@ -488,10 +496,13 @@ Western digits. The stage shows, per size: human contacts avoided, costs cut, en
 fee, return ×; the number panel shows fault contacts prevented and the payback month. The source note under
 step 8 (EN/AR in `demo.json`), 22 px:
 
-> CaseRelay money model v2.2, base case. An avoided contact saves SAR 6.59 (agent wage at the SAR 4,000
-> Nitaqat floor [F:C15] + GOSI + seat cost [A]); 25 % of freed engineer hours counted as cash; churn (revenue
-> protected) is not in the return. Zain KSA lines [F:R01]; the 250k and 2M rows are buyer profiles, not named
-> operators. Pessimistic (CFO) case: Zain-size 1.4×.
+> Money model v2.2, base case · SAR 6.59 per avoided contact · details in the appendix
+
+(One line since the 2026-12-08 review: seven lines of citations can't be read in 15 s, and the stage names no
+real operator. The full sourcing, [F:C15] [A] [F:R01] and the CFO case, lives in the appendix.) Above it, one line
+on what it plugs into: "Reads your existing events and ticket system · runs in your cloud · partners connect over
+MCP". The return is labelled **steady-state**, the payback **incl. setup & ramp**, and the fault contacts read as
+the subset Sentinel stops of the human contacts avoided.
 
 Do not quote the demo's own SAR tile as money: model §6 says the tile's "contacts avoided" counts every fixed
 customer as a call (an upper bound). Step 8's bridge line therefore says "309 of 312 fixed before anyone called",

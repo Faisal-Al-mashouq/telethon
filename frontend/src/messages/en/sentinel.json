@@ -7,7 +7,7 @@
   },
   "offline": {
     "title": "Can't reach Sentinel",
-    "body": "Trying again on its own. Check that the CaseRelay server is running."
+    "body": "Trying again on its own. The demo stage keeps running."
   },
   "live": {
     "label": "Live · {rate} events/s",

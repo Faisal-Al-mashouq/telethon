@@ -7,7 +7,8 @@
 //   BASE=http://localhost:3710 node scripts/stage-walk.mjs
 //
 // LOCALES=en,ar and SIZES=1920x1080,1366x768 narrow the run; OUT sets the screenshot folder
-// (default ../docs/demo/shots); MOTION=reduce runs with reduced motion. The walk waits on each frame
+// (default ../docs/demo/shots); MOTION=reduce runs with reduced motion; SCHEME=dark runs the browser
+// in dark mode (the stage must stay light). Every frame is also checked for squeezed lines. The walk waits on each frame
 // as long as the pitch would, so a full run takes a few minutes. Start each locale on a fresh tab:
 // the walk resets the run with R R first, so the backend (if any) starts from a clean demo.
 import { mkdir } from "node:fs/promises";
@@ -49,6 +50,8 @@ for (const [width, height] of SIZES) {
       viewport: { width, height },
       reducedMotion:
         process.env.MOTION === "reduce" ? "reduce" : "no-preference",
+      // SCHEME=dark walks a presenter laptop in dark mode: the stage must still be light.
+      colorScheme: process.env.SCHEME === "dark" ? "dark" : "light",
     });
     const page = await context.newPage();
     page.on("pageerror", (e) => problems.push(`${tag} pageerror ${e.message}`));
@@ -122,9 +125,28 @@ for (const [width, height] of SIZES) {
               : null;
           })
           .filter(Boolean);
+        // Any line of text whose line height is shorter than its font: its glyphs spill onto the
+        // line above or below (how "Layla Al-Qahtani" ran into "L2 reviewer").
+        const squeezed = [...(art?.querySelectorAll("*") ?? [])]
+          .filter(
+            (el) =>
+              el.childElementCount === 0 &&
+              el.textContent.trim() !== "" &&
+              !el.closest("[data-big-number]"),
+          )
+          .filter((el) => {
+            const cs = getComputedStyle(el);
+            const lh = parseFloat(cs.lineHeight);
+            return Number.isFinite(lh) && lh < parseFloat(cs.fontSize) * 0.95;
+          })
+          .map((el) => el.textContent.trim().slice(0, 30));
+        const bg = getComputedStyle(art ?? doc).backgroundColor.match(/\d+(\.\d+)?/g);
+        const dark = bg ? (Number(bg[0]) + Number(bg[1]) + Number(bg[2])) / 3 < 128 : false;
         const cap = document.querySelector("[data-caption]");
         return {
           overlaps,
+          squeezed,
+          dark,
           captionCut: cap
             ? cap.scrollWidth > cap.clientWidth + 1 ||
               cap.getClientRects().length > 1 ||
@@ -151,6 +173,11 @@ for (const [width, height] of SIZES) {
         problems.push(
           `${tag} ${NAMES[i]}: overlaps ${fit.overlaps.join(", ")}`,
         );
+      if (fit.squeezed.length)
+        problems.push(
+          `${tag} ${NAMES[i]}: lines squeezed ${fit.squeezed.join(" | ")}`,
+        );
+      if (fit.dark) problems.push(`${tag} ${NAMES[i]}: stage renders dark`);
       if (fit.captionCut)
         problems.push(`${tag} ${NAMES[i]}: caption cut or wrapped`);
       if (fit.clipped.length)

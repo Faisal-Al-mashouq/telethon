@@ -124,7 +124,8 @@
     "chat": "Support chat",
     "overview": "Overview",
     "agents": "L0 and L1 agents",
-    "sentinel": "Sentinel"
+    "sentinel": "Sentinel",
+    "demo": "Demo flow"
   },
   "appearance": {
     "title": "Appearance",
@@ -154,5 +155,8 @@
       "air": "Air",
       "oasis": "Oasis"
     }
+  },
+  "phone": {
+    "caption": "Customer's phone"
   }
 }

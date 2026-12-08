@@ -63,6 +63,19 @@ async function verify() {
 }
 
 describe("ChatScreen", () => {
+  it("fills the window on a phone and the PhoneFrame's screen from md", () => {
+    const { container } = renderIn("en", <ChatScreen replyDelayMs={0} />);
+    const root = container.querySelector("[data-chat-root]");
+    expect(root).toHaveClass(
+      "h-[calc(100dvh-var(--presenter-h))]",
+      "max-w-md",
+      "md:h-full",
+      "md:max-w-none",
+    );
+    // The frame draws the edges from md; the chat adds no side borders of its own.
+    expect(root?.className).not.toMatch(/md:border-x/);
+  });
+
   it("greets the customer in a polite live log", () => {
     renderIn("en", <ChatScreen replyDelayMs={0} />);
     expect(log()).toHaveAttribute("aria-live", "polite");

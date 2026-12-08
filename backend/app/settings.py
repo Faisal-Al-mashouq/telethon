@@ -54,6 +54,8 @@ class Settings:
     l0_base_url: str = "https://api.groq.com/openai/v1"
     l0_api_key: str = field(default="", repr=False)
     l0_model: str = "openai/gpt-oss-120b"
+    # Sentinel's value metric: SAR saved per customer contact avoided (a labelled assumption).
+    sentinel_cost_per_contact_sar: float = 25.0
 
     def __post_init__(self) -> None:
         if self.environment == "production":
@@ -128,6 +130,16 @@ def _positive_seconds(name: str, raw: str) -> float:
     return seconds
 
 
+def _positive_amount(name: str, raw: str) -> float:
+    try:
+        amount = float(raw)
+    except ValueError:
+        raise SettingsError(f"{name} must be a number") from None
+    if not math.isfinite(amount) or amount <= 0:
+        raise SettingsError(f"{name} must be greater than 0")
+    return amount
+
+
 def _environment(raw: str) -> Environment:
     value = raw.lower()
     if value == "development":
@@ -174,6 +186,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     environment, log_level, state_file = var("ENVIRONMENT"), var("LOG_LEVEL"), var("STATE_FILE")
     stream_max, workers = var("STREAM_MAX_SECONDS"), var("WEB_CONCURRENCY")
     l0_base_url, l0_model = var("L0_BASE_URL"), var("L0_MODEL")
+    cost = var("SENTINEL_COST_PER_CONTACT_SAR")
     if not origin and environment.lower() == "production":
         # The default is the local dev server's origin, which a deployed front end never is.
         raise SettingsError("FRONTEND_ORIGIN must be set in production")
@@ -193,6 +206,11 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         l0_base_url=_l0_base_url(l0_base_url) if l0_base_url else defaults.l0_base_url,
         l0_api_key=var("L0_API_KEY"),
         l0_model=l0_model or defaults.l0_model,
+        sentinel_cost_per_contact_sar=(
+            _positive_amount("SENTINEL_COST_PER_CONTACT_SAR", cost)
+            if cost
+            else defaults.sentinel_cost_per_contact_sar
+        ),
     )
 
 

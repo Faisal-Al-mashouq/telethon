@@ -20,6 +20,8 @@ from app.logs import configure_logging
 from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
 from app.persistence import StateFile, StateWriter
 from app.routes import aggregator, customer, demo, investigations
+from app.routes import sentinel as sentinel_routes
+from app.sentinel.runtime import FAST_LOOP_S, SentinelRuntime, run_sentinel_loop
 from app.settings import Settings, get_settings
 from app.store import DemoStore, run_ticker
 
@@ -60,10 +62,16 @@ def create_app(
     store: DemoStore | None = None,
     l0: Complete | None = None,
     l1: Complete | None = None,
+    sentinel: SentinelRuntime | None = None,
 ) -> FastAPI:
     """The API. A given `store` is used as is, without STATE_FILE (tests drive their own).
-    A given `l0` or `l1` replaces the model from the settings. L1 shares L0's model settings."""
+    A given `l0` or `l1` replaces the model from the settings. L1 shares L0's model settings.
+    A given `sentinel` runtime is used as is (tests tick it themselves); otherwise one is built,
+    cheaply: Sentinel generates its world only when first used."""
     settings = settings or get_settings()
+    runtime = sentinel or SentinelRuntime(
+        cost_per_contact_sar=settings.sentinel_cost_per_contact_sar
+    )
     writer: StateWriter | None = None
     if store is None:
         store, writer = open_store(settings)
@@ -79,10 +87,12 @@ def create_app(
         try:
             async with anyio.create_task_group() as tg:
                 tg.start_soon(run_ticker, store, settings.tick_seconds)
+                tg.start_soon(run_sentinel_loop, runtime, FAST_LOOP_S)
                 try:
                     yield
                 finally:
                     store.close()
+                    runtime.close()
                     await app.state.l1_runs.aclose()
                     tg.cancel_scope.cancel()
         finally:
@@ -105,6 +115,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.store = store
+    app.state.sentinel = runtime
     app.state.l0 = l0 if l0 is not None else l0_model(settings)
     l1_complete = l1 if l1 is not None else l0_model(settings)
     app.state.l1_runs = InvestigationRuns(
@@ -120,7 +131,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=[demo.REVISION_HEADER],
     )
-    for module in (demo, aggregator, customer, investigations):
+    for module in (demo, aggregator, customer, investigations, sentinel_routes):
         app.include_router(module.router)
     return app
 

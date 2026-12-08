@@ -1555,6 +1555,34 @@ idempotent per reset).
 | 27 | `auto_fix_rate` | Kept as the spec defines it (auto only, terminal pre-cases); human-approved fixes are not counted | Matches the spec's name; 1.0 in the demo |
 | 28 | Hashed IDs (unspecified) | HMAC-SHA256 keyed pseudonyms; ingest refuses digit runs of 7+ in payload strings | An unkeyed hash of a phone number reverses by brute force |
 
+Backend build notes (engine, 2026-12-08). Where this document was silent or contradicted itself,
+the engine does the following; none of it changes the §3 contract:
+
+| # | This document said | The engine does | Why |
+|---|---|---|---|
+| 29 | §1.1: `attribute(signals, rule, linked_change)` | `attribute(signals, rule, aggregator_id)` | §5.1: the owner never depends on the linked change; the step owner resolves to the pre-case's own aggregator |
+| 30 | INV-02 / INV-05 are P2 | Registered and live (the expectation heap is generic) | Free to build; they stay quiet on the demo path: every planted, control, background and outcome-plan completion is followed by `line.enabled` within 90 s (tested by T6 and the generator tests). No generator emits `order.completed`, so INV-02 is dormant. They have no cohort statistic, so their cohort signal is `na` |
+| 31 | Incident triangulation from per-pre-case signals (unspecified) | Cell / line state `high` only when more than half of the pre-cases saw it; cell `value` = the worst cell ratio among them; `row` = the most common row (ties: the lower row) | One owner per incident; a single bad cell must not flip a cohort incident |
+| 32 | INV-01 cohort: "share of captures with no order" | A capture counts as missing its order only once its 60 s window has passed | Otherwise a live capture whose order is 2 s away counts as a failure |
+| 33 | `lineBad`: "≥ 2 failures of the same step" | The rule's own step: INV-04 `esim.download`, SIL-01 `session`, INV-05 `line`, INV-02 `provisioning`, INV-01 `order` | "Same step" needs a step per rule |
+
+Backend build notes (playbooks, API and stream, 2026-12-08). None of these changes the §3 contract:
+
+| # | This document said | The backend does | Why |
+|---|---|---|---|
+| 34 | §5.3 idempotency: none "within the rule's window after the last one was detected" | Also none for a **trigger** that happened inside that window (`firstEventAt − last.detectedAt < window`) | The auto-fix closes the first pre-case within ~4 s, so a second capture inside the window would otherwise open a new one 60 s later (T2) |
+| 35 | §6.1 `remediating` = "queued for this tick's batch" | Every not-yet-acted pre-case of a started plan (approved, or auto after the delay) is `remediating` until its batch runs | The 312 show as queued right after the click instead of `open`; `pending` still counts them |
+| 36 | §6 policy 5: the kill switch drops queued actions | An `awaiting_approval` incident has nothing queued, so it stays `awaiting_approval`; approving it answers 409 `kill_switch` while the switch is off | Throwing a switch must not push 312 un-approved customers into the human queue |
+| 37 | `ActionRecord.result` `"failed"` | Never set: an executed action is `ok`; a failed verify shows as no `verifiedAt` plus attempt 2 or the escalation | `executed` (§6.1) counts `ok` actions, so an incident whose actions all failed must still read `mitigating`, not `open` |
+| 38 | Retries in an approved plan (unspecified actor) | Attempt 2 records the approver as `by`, like attempt 1; only `by: "sentinel"` counts for `autoFixRate` | The person approved the plan, including its one retry |
+| 39 | A standalone pre-case needing approval goes to `needs_human` | After `AUTO_DELAY_MS` from detection, so a group that reaches 5 in that time becomes an incident instead | Same delay as auto-runs |
+| 40 | `POST /precases/{id}/remediate` | Runs the next attempt (1, or 2 if attempt 1 failed) from the next tick; 409 without a code once both attempts were used | Two attempts per pre-case, also for a person |
+| 41 | "a `notify.sent` event per message" | Ingested (not counted in events/s) with `payload {template, kind}` and no message text; shows in the ticker; `notificationsSent` counts them | The ticker shows the messages going out; no content in events (§11) |
+| 42 | Owner response time for the ETA: Nova 4 h, Rawabi 6 h, Sahab 8 h, Soob 4 h | `operator` and `unknown` use 8 h | Must be total |
+| 43 | `create_app(..., sentinel=...)` | As written; the routes module is imported as `sentinel_routes` | Keeps the documented keyword |
+| 44 | `events_per_second` over the last 5 s | Over the time since the reset when that is shorter (min 1 s) | The opening frame right after a reset showed ~8/s instead of the real rate |
+| 45 | `preventedValueSar` | A float on the wire (`925.0`, `18775.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
+
 ---
 
 ## 16. Not built (cut scope)

@@ -8,10 +8,11 @@ import { Chip, type Tone } from "@/components/ui/Chip";
 import { formatLatency } from "@/features/sentinel/format";
 import { SentinelOwnerChip } from "@/features/sentinel/SentinelOwnerChip";
 import { useLocale, useT } from "@/i18n/I18nProvider";
-import type {
-  LaneIncidentStatus,
-  SentinelSummary,
-  SentinelView,
+import {
+  laneStatus,
+  type LaneIncidentStatus,
+  type SentinelSummary,
+  type SentinelView,
 } from "./select";
 
 /** Sentinel's page draws Fixing in the accent; here the accent belongs to Approve. */
@@ -25,6 +26,12 @@ const statusWord = {
   fixing: "mitigating",
   fixed: "resolved",
 } as const;
+
+/** Every fix out, some lines left with a person: Sentinel's chip says "Fixed · N with a person". */
+const fixedWithPeople = (only: SentinelSummary["only"]) =>
+  only !== undefined &&
+  only.status === "mitigating" &&
+  laneStatus(only) === "fixed";
 
 /**
  * Sentinel as a second lane under the relay's stages: it finds, attributes, waits for a person
@@ -155,7 +162,9 @@ export function SentinelLane({ sentinel }: { sentinel: SentinelView }) {
               : s.approved.count > 0
                 ? t("lane.customers", { count: s.approved.customers })
                 : t("lane.cap"),
-            s.toPerson > 0 && t("lane.toPerson", { count: s.toPerson }),
+            s.toPerson > 0 &&
+              !fixedWithPeople(s.only) &&
+              t("lane.toPerson", { count: s.toPerson }),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -182,17 +191,10 @@ function IncidentStatuses({ summary }: { summary: SentinelSummary }) {
   const ts = useT("sentinel");
   const { only, statuses } = summary;
   if (only) {
-    const fixedWithPeople =
-      only.status === "mitigating" && only.remediation.state === "done";
-    const status: LaneIncidentStatus =
-      only.status === "resolved" || fixedWithPeople
-        ? "fixed"
-        : only.status === "mitigating"
-          ? "fixing"
-          : "open";
+    const status = laneStatus(only);
     return (
       <Chip plain dot tone={statusTone[status]}>
-        {fixedWithPeople
+        {fixedWithPeople(only)
           ? ts("status.incident.fixedWithPeople", {
               count: only.remediation.escalated,
             })

@@ -90,6 +90,38 @@ describe("SentinelLane", () => {
     expect(ar).toHaveTextContent("تم الإصلاح · 3 عند موظف");
   });
 
+  it("doesn't repeat the lines with a person under Approve when the status already says so", () => {
+    renderIn(
+      "en",
+      <SentinelLane
+        sentinel={live({
+          ...fullDemoSnapshot,
+          incidents: [esimDone],
+          humanQueue: fullDemoSnapshot.humanQueue.slice(0, 3),
+        })}
+      />,
+    );
+    const [detect, , approve] = cells();
+    expect(detect).toHaveTextContent("Fixed · 3 with a person");
+    expect(approve).toHaveTextContent("1 fix approved by a person");
+    expect(approve).toHaveTextContent("312 customers");
+    expect(approve).not.toHaveTextContent(/handed to a person/);
+  });
+
+  it("calls the person who takes a line the same in Arabic as Sentinel's page: a member of staff", () => {
+    renderIn(
+      "ar",
+      <SentinelLane
+        sentinel={live({ ...fullDemoSnapshot, incidents: [paymentIncident] })}
+      />,
+    );
+    const approve = within(
+      screen.getByRole("list", { name: "مسار الحارس" }),
+    ).getAllByRole("listitem")[2];
+    expect(approve).toHaveTextContent("حُوّلت إلى موظف");
+    expect(approve).not.toHaveTextContent("لشخص");
+  });
+
   it("never draws a Sentinel status in the accent, which belongs to Approve", () => {
     renderIn(
       "en",

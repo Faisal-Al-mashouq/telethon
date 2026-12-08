@@ -54,7 +54,7 @@
   "agents": {
     "heading": "AI agents",
     "open": "Knowledge, settings and tools",
-    "note": "L0 and L1: what they know, how they're set up, and their tools."
+    "note": "What L0 and L1 know and how they're set up."
   },
   "headline": "CaseRelay relays every complaint to whoever owns the fault, and back to the customer.",
   "thesis": "AI investigates; a person approves every diagnosis. Hours, not days.",
@@ -66,11 +66,11 @@
     "legend": {
       "ai": "AI agent",
       "person": "A person decides",
-      "sample": "Seeded history, and the trend lines before today"
+      "sample": "Seeded history, and each trend line except today's dot"
     },
     "label": "The relay's five stages",
     "person": "Person",
-    "open": "{name}: {value} {unit}. Open {page}",
+    "open": "Open {page}",
     "pages": {
       "agents": "Agents",
       "console": "Review"
@@ -122,7 +122,10 @@
         "other": "customers told · 24 h"
       },
       "none": "Sent on approval and on fix",
-      "split": "{ack} on approval · {fixed} on fix"
+      "split": {
+        "one": "{count} update: {ack} on approval, {fixed} on fix",
+        "other": "{count} updates: {ack} on approval, {fixed} on fix"
+      }
     },
     "summary": {
       "day": "Last 24 hours: {opened}, {diagnosed}, {fixed}, {told}.",
@@ -235,7 +238,8 @@
         "one": "{count} contact from them",
         "other": "{count} contacts from them"
       },
-      "idle": "Watching for faults · nothing found yet",
+      "watching": "Watching",
+      "idle": "Nothing found yet. Customers hit by a fault show here once Sentinel finds it.",
       "pending": "Connecting to Sentinel…",
       "lost": "Can't reach Sentinel right now"
     },

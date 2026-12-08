@@ -128,7 +128,13 @@ export function ProofStrip({
         {sentinel && (
           <Item
             title={t("proof.before.title")}
-            value={found ? formatNumber(s.affected, locale) : undefined}
+            value={
+              found
+                ? formatNumber(s.affected, locale)
+                : s?.idle
+                  ? t("proof.before.watching")
+                  : undefined
+            }
             caption={beforeCaption}
             extra={
               found

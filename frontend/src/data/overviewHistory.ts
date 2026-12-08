@@ -6,13 +6,15 @@
  * Each relay stage's figure at the close of the six days before today, oldest first, at the
  * seeded demo's scale (about nine cases a day). Report, Diagnose, Fix and Tell are per day, like
  * the 24-hour figures they lead to; Approve is the review queue at close, like "waiting now".
+ * Each stage moves on its own: the queue rises and drains apart from what was opened, and Fix
+ * and Tell trail Diagnose by about a day.
  */
 export const stageHistory = {
-  report: [7, 11, 8, 12, 6, 10],
-  diagnose: [7, 10, 8, 11, 6, 9],
-  approve: [4, 7, 5, 8, 3, 5],
-  fix: [2, 3, 1, 3, 2, 2],
-  tell: [4, 5, 2, 5, 4, 4],
+  report: [8, 11, 9, 7, 12, 10],
+  diagnose: [8, 9, 9, 7, 11, 10],
+  approve: [3, 5, 6, 6, 4, 7],
+  fix: [2, 2, 3, 2, 2, 4],
+  tell: [3, 4, 5, 3, 4, 6],
 } as const satisfies Record<string, readonly number[]>;
 
 export type StageKey = keyof typeof stageHistory;

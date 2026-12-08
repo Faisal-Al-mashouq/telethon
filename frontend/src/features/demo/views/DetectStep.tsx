@@ -12,7 +12,7 @@ import { BigNumber } from "./BigNumber";
 import { DotGrid } from "./DotGrid";
 import { Eyebrow, LiveRegion, SideRegion } from "./StagePanel";
 
-/** The owner as a chip: an aggregator, in the aggregator purple the product uses. */
+/** The owner as a chip: an operator, in the partner violet the product uses. */
 export function OwnerTag({
   aggregatorId,
   className,

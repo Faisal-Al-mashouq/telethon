@@ -23,7 +23,7 @@ describe("STAGED_RELAY", () => {
       "logfire.query_logs",
       "deploys.recent",
       "logfire.query_metrics",
-      "aggregator.status",
+      "operator.status",
       "runbooks.search",
     ]);
     expect(STAGED_CALLS.filter((c) => !c.signal).map((c) => c.tool)).toEqual([

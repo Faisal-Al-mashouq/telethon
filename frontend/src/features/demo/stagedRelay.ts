@@ -139,8 +139,8 @@ export const STAGED_CALLS: readonly L1CallView[] = [
   },
   {
     id: "c6",
-    tool: "aggregator.status",
-    args: "aggregator=nova",
+    tool: "operator.status",
+    args: "operator=nova",
     finding:
       "Nova Mobile: degraded · eSIM profile release degraded since 09:40",
     signal: true,
@@ -150,7 +150,7 @@ export const STAGED_CALLS: readonly L1CallView[] = [
     tool: "runbooks.search",
     args: "query=esim profile not released",
     finding:
-      "RB-ESIM-07 eSIM profile not released by the aggregator: the aggregator must release the profiles on its SM-DP+",
+      "RB-ESIM-07 eSIM profile not released by the operator: the operator must release the profiles on its SM-DP+",
     signal: true,
   },
 ];

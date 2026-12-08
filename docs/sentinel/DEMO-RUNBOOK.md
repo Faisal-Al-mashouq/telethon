@@ -169,7 +169,7 @@ alphabet), and the Arabic reads formal: «عميلنا العزيز، تعذّر
 | t | Tab | Click | On screen |
 |---|---|---|---|
 | 0:45 | 2 chat | Paste the message, Enter; phone `552147731`, Enter; OTP `482916`; tap the first **هذا هو** (5G unlimited eSIM) | Arabic replies, OTP, the order picked from a description (no order number), then "case opened" and the 4-step tracker |
-| 1:03 | 3 console | Click the new **eSIM profile download fails** case at the top of "To review" | L1's live checks run (7–12 s with four tabs open; talk over them), then **L1 verdict 92 %**: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+"; Across aggregators **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35**. **How L1 got here** (7 checks, each tool call and what it returned) is just below the evidence |
+| 1:03 | 3 console | Click the new **eSIM profile download fails** case at the top of "To review" | L1's live checks run (7–12 s with four tabs open; talk over them), then **L1 verdict 92 %**: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+"; Across operators **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35**. **How L1 got here** (7 checks, each tool call and what it returned) is just below the evidence |
 | 1:18 | 3 console | Press **A**, then **A** again (or click **Approve and send**) | "Approved and sent · With Nova Mobile"; the listing is paused on Soob |
 | 1:22 | 4 Nova | none | The case arrives with its timer; Nova's agent (Auto) picks it up over MCP and posts the fix in ~20 s. `/ar/nova/mcp` shows the tool calls |
 | 1:40 | 2 chat | none | Two Arabic updates (the cause, then the fix); the tracker reads تم الإصلاح |

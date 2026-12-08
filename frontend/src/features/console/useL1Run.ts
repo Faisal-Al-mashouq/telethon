@@ -30,16 +30,18 @@ export function useL1Run(
   useEffect(() => {
     if (!caseId || settled || !fetcher) return;
     let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Each request waits for the one before: a slow server gets one at a time, not one a second.
     const load = async () => {
       const next = await fetcher(caseId);
-      if (!stopped && next && next.caseId === caseId)
-        setState({ caseId, run: next });
+      if (stopped) return;
+      if (next && next.caseId === caseId) setState({ caseId, run: next });
+      timer = setTimeout(() => void load(), L1_POLL_MS);
     };
     void load();
-    const timer = setInterval(() => void load(), L1_POLL_MS);
     return () => {
       stopped = true;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
     // The fetcher is fixed for the page's life; only the case and whether to keep polling matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps

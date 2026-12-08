@@ -35,6 +35,11 @@ import type {
 
 export const STORAGE_KEY = "caserelay-demo-v1";
 const DATA_VERSION = 1;
+/**
+ * A demo stored longer ago than this starts over on load: its clocks kept running, so yesterday's
+ * rehearsal would open with every SLA long overdue.
+ */
+const STALE_AFTER_MS = 12 * 60 * 60_000;
 
 /**
  * What an action returns. Locally it has already been applied: undefined. Remotely, a promise of
@@ -411,7 +416,12 @@ export async function hydrateDemo(target: Audience = "staff") {
   }
 
   const { data } = useDemo.getState();
-  if (!data || data.version !== DATA_VERSION || data.demoStartedAt === 0) {
+  if (
+    !data ||
+    data.version !== DATA_VERSION ||
+    data.demoStartedAt === 0 ||
+    Date.now() - data.demoStartedAt > STALE_AFTER_MS
+  ) {
     useDemo.setState({ data: engine.createInitialData(Date.now()) });
   }
   useDemo.setState({ ready: true });

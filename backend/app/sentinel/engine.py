@@ -85,7 +85,7 @@ from app.sentinel.models import (
     SentinelSnapshot,
     TickerMark,
 )
-from app.sentinel.notifications import message, preview, template_for
+from app.sentinel.notifications import credited, message, preview, template_for
 from app.sentinel.playbooks import NotifyKind, Plan, Remediator
 
 FAST_LOOP_MS = 500
@@ -614,10 +614,8 @@ class SentinelEngine:
 
     def _close(self, pc: PreCase, kind: NotifyKind, now: int) -> None:
         """Send the customer's message (simulated: a `notify.sent` event, no text in it)."""
-        plan = self.remediator.plan_for(pc)
-        playbook_ids = plan.playbook_ids if plan is not None else RULES[pc.rule_id].playbooks
         owner, owner_aggregator_id = self._owner(pc)
-        message(pc, kind, playbook_ids, now, owner, owner_aggregator_id)  # rendered, then sent
+        message(pc, kind, now, owner, owner_aggregator_id)  # rendered, then sent
         pc.notified = kind
         self.notifications_sent += 1
         self._last_sent[pc.incident_id or pc.id] = now
@@ -630,7 +628,10 @@ class SentinelEngine:
             subscriber_id=pc.subscriber_id,
             msisdn_masked=pc.msisdn_masked,
             aggregator_id=pc.aggregator_id,
-            payload={"template": template_for(pc.rule_id, playbook_ids), "kind": kind},
+            payload={
+                "template": template_for(pc.rule_id, credited=credited(pc, kind)),
+                "kind": kind,
+            },
         )
         self.ingest([event], now, live=False)
 
@@ -647,9 +648,14 @@ class SentinelEngine:
             record.remediation = self.remediator.remediation(plan, playbook_ids, mine, now)
             executed = any(a.result == "ok" for pc in mine for a in pc.actions)
             record.status = derive_status((pc.status for pc in mine), executed)
+            credit_planned = (
+                "PB-08" in (plan.playbook_ids if plan is not None else playbook_ids)
+                and self.remediator.enabled["PB-08"]
+                and not (plan is not None and plan.blocked)
+            )
             record.notifications = preview(
                 mine,
-                playbook_ids,
+                credit_planned,
                 record.owner,
                 record.owner_aggregator_id,
                 now,

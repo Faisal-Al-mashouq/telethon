@@ -24,7 +24,7 @@ RESPONSE_HOURS: dict[str, int] = {"nova": 4, "rawabi": 6, "sahab": 8, "soob": 4}
 DEFAULT_RESPONSE_HOURS = 8
 
 Kind = Literal["fixed", "fixing"]
-Template = Literal["order", "esim", "data_credit", "service"]
+Template = Literal["order", "esim", "data", "data_credit", "service"]
 
 TEMPLATES: dict[tuple[Template, Kind], tuple[str, str]] = {
     ("order", "fixed"): (
@@ -50,6 +50,20 @@ TEMPLATES: dict[tuple[Template, Kind], tuple[str, str]] = {
         "We expect it to be sorted by {eta}, and we'll message you as soon as it's done.",
         "لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ {line} ونشتغل على حلها. "
         "نتوقع تنحل قبل {eta}، وبنرسل لك أول ما تخلص.",
+    ),
+    ("data", "fixed"): (
+        "Your mobile data on the line ending {line} wasn't connecting, even though your bundle "
+        "was active. We've updated your network settings and it's working now. There's nothing "
+        "you need to do.",
+        "الإنترنت على الرقم المنتهي بـ {line} ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات "
+        "الشبكة والحين يشتغل. ما يحتاج تسوي أي شي.",
+    ),
+    ("data", "fixing"): (
+        "Your mobile data on the line ending {line} isn't connecting, even though your bundle is "
+        "active. We're fixing it and expect it to work by {eta}, and we'll message you as soon "
+        "as it's done.",
+        "الإنترنت على الرقم المنتهي بـ {line} ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها "
+        "ونتوقع يرجع قبل {eta}، وبنرسل لك أول ما تخلص.",
     ),
     ("data_credit", "fixed"): (
         "Your mobile data on the line ending {line} wasn't connecting, even though your bundle "
@@ -82,13 +96,24 @@ TEMPLATES: dict[tuple[Template, Kind], tuple[str, str]] = {
 }
 
 
-def template_for(rule_id: RuleId, playbook_ids: tuple[str, ...]) -> Template:
+def credited(pc: PreCase, kind: Kind) -> bool:
+    """The credit sentence is true for this pre-case: its PB-08 credit ran (and, for a `fixed`
+    message, the ledger confirmed it). Never from the plan: a kill switch can stop the credit."""
+    return any(
+        a.playbook_id == "PB-08"
+        and a.result == "ok"
+        and (kind == "fixing" or a.verified_at is not None)
+        for a in pc.actions
+    )
+
+
+def template_for(rule_id: RuleId, *, credited: bool) -> Template:
     if rule_id == "INV-01":
         return "order"
     if rule_id in ("INV-04", "COH-01", "INV-05"):
         return "esim"
-    if rule_id == "SIL-01" and "PB-08" in playbook_ids:
-        return "data_credit"
+    if rule_id == "SIL-01":
+        return "data_credit" if credited else "data"
     return "service"
 
 
@@ -144,36 +169,63 @@ def render(
 def message(
     pc: PreCase,
     kind: Kind,
-    playbook_ids: tuple[str, ...],
+    at: int,
+    owner: str,
+    owner_aggregator_id: str | None,
+    *,
+    credit: bool | None = None,
+) -> Localized:
+    """Both languages of one pre-case's message; the customer gets `pc.language`'s.
+
+    The credit sentence follows what ran for this pre-case (`credited`) unless `credit` says
+    otherwise (the preview, before anything has been sent).
+    """
+    when = eta(at, response_hours(owner, owner_aggregator_id))
+    has_credit = credited(pc, kind) if credit is None else credit
+    return render(template_for(pc.rule_id, credited=has_credit), kind, pc.msisdn_masked, when)
+
+
+def _shown(
+    precases: list[PreCase],
+    kind: Kind,
+    credit_planned: bool,
     at: int,
     owner: str,
     owner_aggregator_id: str | None,
 ) -> Localized:
-    """Both languages of one pre-case's message; the customer gets `pc.language`'s."""
-    when = eta(at, response_hours(owner, owner_aggregator_id))
-    return render(template_for(pc.rule_id, playbook_ids), kind, pc.msisdn_masked, when)
+    """What customers read for `kind`: the most common message actually sent (ties go to the one
+    without a credit); before any was sent, what the plan will send."""
+    sent = [pc for pc in precases if pc.notified == kind]
+    if not sent:
+        return message(precases[0], kind, at, owner, owner_aggregator_id, credit=credit_planned)
+    with_credit = [pc for pc in sent if credited(pc, kind)]
+    without = [pc for pc in sent if not credited(pc, kind)]
+    pick = with_credit[0] if len(with_credit) > len(without) else without[0]
+    return message(pick, kind, at, owner, owner_aggregator_id)
 
 
 def preview(
     precases: list[PreCase],
-    playbook_ids: tuple[str, ...],
+    credit_planned: bool,
     owner: str,
     owner_aggregator_id: str | None,
     now: int,
     last_sent_at: int | None,
     fixing_at: int | None = None,
 ) -> NotificationPreview:
-    """The incident's preview, rendered for its first pre-case, plus what was sent.
+    """The incident's preview plus what was sent.
 
-    Once a "fixing" message has gone out, its ETA is the one the customer read (from `fixing_at`),
-    so the preview doesn't drift forward with the clock.
+    Each message is rendered from what was sent (`_shown`), so a credit the kill switch stopped is
+    never promised. Once a "fixing" message has gone out, its ETA is the one the customer read
+    (from `fixing_at`), so the preview doesn't drift forward with the clock.
     """
     by_language: Counter[Locale] = Counter(pc.language for pc in precases)
     sent = Counter(pc.notified for pc in precases if pc.notified is not None)
-    first = precases[0]
     return NotificationPreview(
-        fixed=message(first, "fixed", playbook_ids, now, owner, owner_aggregator_id),
-        fixing=message(first, "fixing", playbook_ids, fixing_at or now, owner, owner_aggregator_id),
+        fixed=_shown(precases, "fixed", credit_planned, now, owner, owner_aggregator_id),
+        fixing=_shown(
+            precases, "fixing", credit_planned, fixing_at or now, owner, owner_aggregator_id
+        ),
         sent=SentCounts(fixed=sent["fixed"], fixing=sent["fixing"]),
         by_language=dict(by_language),
         last_sent_at=last_sent_at,

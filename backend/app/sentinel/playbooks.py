@@ -503,10 +503,12 @@ class Remediator:
         primary = plan.primary if plan is not None else _primary((p.playbook_id,))
         if p.passed_at is not None:
             del self.pending[key]
-            for i, action in enumerate(pc.actions):
-                if action.key == action_key(pc.id, p.playbook_id, p.attempt):
-                    pc.actions[i] = action.model_copy(update={"verified_at": p.passed_at})
+            self._mark_verified(pc, p)
             if p.playbook_id == primary and pc.status == "verifying":
+                # A side action (the credit) verified by the same time counts in the message.
+                for other in [o for k, o in self.pending.items() if k[0] == pc.id]:
+                    if other.passed_at is not None:
+                        self._mark_verified(pc, other)
                 pc.status = "resolved"  # the only way in: a passed verify
                 pc.escalation_reason = None
                 self._close(pc, "fixed", now)
@@ -525,6 +527,12 @@ class Remediator:
         reason: EscalationReason = "verify_failed" if p.attempt >= MAX_ATTEMPTS else "kill_switch"
         self._escalate(pc, reason, now)
         escalated[(pc.incident_id, reason)] += 1
+
+    @staticmethod
+    def _mark_verified(pc: PreCase, p: Pending) -> None:
+        for i, action in enumerate(pc.actions):
+            if action.key == action_key(pc.id, p.playbook_id, p.attempt):
+                pc.actions[i] = action.model_copy(update={"verified_at": p.passed_at})
 
     def _escalate(self, pc: PreCase, reason: EscalationReason, now: int) -> None:
         pc.status = "escalated"

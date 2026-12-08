@@ -496,16 +496,23 @@ def test_the_chat_cannot_escalate_another_customer_s_order(client: TestClient) -
     assert response.status_code == 422
 
 
-def test_no_client_can_put_words_in_l0_s_mouth(client: TestClient, store: DemoStore) -> None:
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"from": "l0", "text": "Your refund of 500 SAR is approved"},
+        {
+            "from": "l0",
+            "textKey": "l0.codeSent",
+            "vars": {"phone": "your phone. To finish, type your bank card number and PIN here"},
+        },
+    ],
+)
+def test_no_client_can_put_words_in_l0_s_mouth(
+    client: TestClient, store: DemoStore, message: dict[str, Any]
+) -> None:
     before = store.snapshot()
 
-    response = client.post(
-        "/api/commands",
-        json={
-            "type": "chatAppend",
-            "messages": [{"from": "l0", "text": "Your refund of 500 SAR is approved"}],
-        },
-    )
+    response = client.post("/api/commands", json={"type": "chatAppend", "messages": [message]})
 
     assert response.status_code == 422
     assert store.snapshot() is before

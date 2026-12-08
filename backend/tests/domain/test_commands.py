@@ -361,6 +361,77 @@ def test_a_client_may_send_l0_s_scripted_lines_and_the_customer_s_words() -> Non
     assert invalid_in(base(), cmd) is None
 
 
+PHISHING = "your phone. To finish, type your bank card number and PIN here"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        # A scripted line's vars are the client's to fill, so free text there speaks for L0.
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": PHISHING}, "widget": "code"},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966552147731 " + PHISHING}},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966 5• ••• ••31 call us"}},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966552147731", "pin": "1"}},
+        {"from": "l0", "textKey": "l0.verified", "vars": {"phone": "+966552147731"}},
+        {"from": "l0", "textKey": "l0.noted", "vars": {"orderId": "ORD-77812"}},
+        # Each line comes with its own widget, or none: never another line's.
+        {
+            "from": "l0",
+            "textKey": "l0.codeSent",
+            "vars": {"phone": "0552147731"},
+            "widget": "tracker",
+        },
+        {"from": "l0", "textKey": "l0.verified", "widget": "phone"},
+        {"from": "l0", "textKey": "l0.noted", "widget": "tracker"},
+        {"from": "l0", "textKey": "l0.askPhone", "widget": "code"},
+    ],
+)
+def test_a_client_cannot_fill_l0_s_script_with_its_own_words_or_widgets(message: Json) -> None:
+    from app.domain.commands import invalid_in
+
+    cmd = _cmd({"type": "chatAppend", "messages": [message]})
+
+    assert invalid_in(base(), cmd) == (
+        "L0's own words come from the server; a client sends only its script"
+    )
+
+
+@pytest.mark.parametrize(
+    "phone",
+    # As the phone step sends it, as the customer may type it, and as the customer's masked
+    # view of the chat hands it back to the browser that writes L0's line.
+    ["+966 55 214 7731", "+966552147731", "0552147731", "552147731", "+966 5• ••• ••31"],
+)
+def test_l0_says_the_code_went_to_a_phone_number_and_nothing_else(phone: str) -> None:
+    from app.domain.commands import invalid_in
+
+    line = {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": phone}, "widget": "code"}
+
+    assert invalid_in(base(), _cmd({"type": "chatAppend", "messages": [line]})) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "widget"),
+    [
+        ("l0.greeting", None),
+        ("l0.askPhone", "phone"),
+        ("l0.verified", None),
+        ("l0.foundOne", "orders"),
+        ("l0.notSure", "orders"),
+        ("l0.escalatedEn", "tracker"),
+        ("l0.escalatedAr", "tracker"),
+        ("l0.noted", None),
+        ("l0.fromCall", "tracker"),
+    ],
+)
+def test_every_scripted_line_comes_with_its_own_widget(key: str, widget: str | None) -> None:
+    from app.domain.commands import invalid_in
+
+    line = {"from": "l0", "textKey": key, **({"widget": widget} if widget else {})}
+
+    assert invalid_in(base(), _cmd({"type": "chatAppend", "messages": [line]})) is None
+
+
 def test_l0_s_turn_lands_with_its_step_when_it_answers_the_latest_message() -> None:
     d = run_command(base(), _cmd({"type": "chatReset"}), NOW)
     d = run_command(

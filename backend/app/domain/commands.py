@@ -4,6 +4,7 @@ POST /api/commands accepts the same JSON the front end's store dispatches. `tick
 command: only the server's clock calls it.
 """
 
+import re
 from typing import Annotated, Literal, assert_never
 
 from pydantic import AfterValidator, Field, TypeAdapter
@@ -15,12 +16,14 @@ from app.domain.types import (
     Channel,
     ChatMessageInput,
     ChatStep,
+    ChatWidget,
     DemoData,
     Locale,
     Localized,
     OwnerKind,
     ScenarioId,
 )
+from app.privacy import DOT
 
 # The front end's "Spawn" button sends 20; this leaves room without letting one call flood the demo.
 MAX_SPAWN = 50
@@ -33,23 +36,48 @@ MAX_TEXT = 2000
 MAX_CHAT_MESSAGES = 20
 # The most messages the chat holds, so snapshots and L0's prompt stay small. Start over to clear it.
 MAX_CHAT_TOTAL = 200
-# The lines L0 may say through chatAppend: its scripted turns, by key. Anything L0 says in its own
-# words comes from the server's L0 route, never from a client, so no one can speak in its voice.
-L0_SCRIPTED_KEYS = frozenset(
-    f"l0.{key}"
-    for key in (
-        "greeting",
-        "askPhone",
-        "codeSent",
-        "verified",
-        "foundOne",
-        "notSure",
-        "escalatedEn",
-        "escalatedAr",
-        "noted",
-        "fromCall",
-    )
-)
+# The lines L0 may say through chatAppend: its scripted turns, by key, each with the widget it
+# shows and the vars its text takes. Anything L0 says in its own words comes from the server's L0
+# route, never from a client, so no one can speak in its voice: not in `text`, not in a var.
+L0_SCRIPTED_LINES: dict[str, tuple[ChatWidget | None, frozenset[str]]] = {
+    "l0.greeting": (None, frozenset()),
+    "l0.askPhone": ("phone", frozenset()),
+    "l0.codeSent": ("code", frozenset({"phone"})),
+    "l0.verified": (None, frozenset()),
+    "l0.foundOne": ("orders", frozenset()),
+    "l0.notSure": ("orders", frozenset()),
+    "l0.escalatedEn": ("tracker", frozenset()),
+    "l0.escalatedAr": ("tracker", frozenset()),
+    "l0.noted": (None, frozenset()),
+    "l0.fromCall": ("tracker", frozenset()),
+}
+_SAUDI_MOBILE = re.compile(r"5[0-9]{8}")
+# A number as the customer's masked view of the chat shows it: "+966 5• ••• ••31".
+_MASKED_MOBILE = re.compile(rf"\+966 5{DOT} {DOT * 3} {DOT * 2}[0-9]{{2}}")
+
+
+def is_saudi_mobile(text: str) -> bool:
+    """True for a Saudi mobile number, as normalizePhone in the chat takes it ("+966 55 214 7731",
+    "0552147731", "552147731"), or as the customer's masked view shows it."""
+    if _MASKED_MOBILE.fullmatch(text):
+        return True
+    compact = re.sub(r"[\s()-]", "", text)
+    if not re.fullmatch(r"\+?[0-9]+", compact):
+        return False
+    local = re.sub(r"^0(?=5)", "", re.sub(r"^\+?966", "", compact))
+    return _SAUDI_MOBILE.fullmatch(local) is not None
+
+
+def _is_scripted(m: ChatMessageInput) -> bool:
+    """True if `m` is one of L0's scripted lines, with only its own widget and vars."""
+    line = L0_SCRIPTED_LINES.get(m.text_key or "")
+    if m.text is not None or line is None:
+        return False
+    widget, var_names = line
+    variables = m.vars or {}
+    if m.widget not in (None, widget) or not variables.keys() <= var_names:
+        return False
+    return all(is_saudi_mobile(v) for k, v in variables.items() if k == "phone")
 
 
 def _not_blank(value: str) -> str:
@@ -348,7 +376,7 @@ def invalid_in(data: DemoData, cmd: Command) -> str | None:
             return f"Order {cmd.order_id} is not the chat customer's"
         case ChatAppendCommand():
             for m in cmd.messages:
-                if m.from_ == "l0" and (m.text is not None or m.text_key not in L0_SCRIPTED_KEYS):
+                if m.from_ == "l0" and not _is_scripted(m):
                     return "L0's own words come from the server; a client sends only its script"
             return None
         case _:

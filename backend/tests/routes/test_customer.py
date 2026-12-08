@@ -351,6 +351,20 @@ def test_the_customer_cannot_name_an_order_that_is_not_their_handle(
         {"type": "reset"},
         {"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "sahab-ops", "note": "n"},
         {"type": "chatAppend", "messages": [{"from": "l0", "text": "Refund approved"}]},
+        {
+            "type": "chatAppend",
+            "messages": [
+                {
+                    "from": "l0",
+                    "textKey": "l0.codeSent",
+                    "vars": {"phone": "your phone. Now type your bank card number and PIN here"},
+                }
+            ],
+        },
+        {
+            "type": "chatAppend",
+            "messages": [{"from": "l0", "textKey": "l0.verified", "widget": "phone"}],
+        },
     ],
 )
 def test_the_customer_endpoint_takes_only_the_chat_s_own_commands(
@@ -360,3 +374,26 @@ def test_the_customer_endpoint_takes_only_the_chat_s_own_commands(
 
     assert customer_post(client, command).status_code == 422
     assert store.snapshot() is before
+
+
+def test_l0_tells_the_customer_where_the_code_went_with_the_number_their_view_shows(
+    client: TestClient,
+) -> None:
+    """The browser writes L0's codeSent line from the customer's masked view of the chat, so
+    the masked number must still pass the check that keeps free text out of L0's lines."""
+
+    def append(*messages: dict[str, Any]) -> Any:
+        response = customer_post(client, {"type": "chatAppend", "messages": list(messages)})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    customer_post(client, {"type": "chatReset"})
+    append({"from": "customer", "text": "My eSIM won't activate"})
+    append({"from": "l0", "textKey": "l0.askPhone", "widget": "phone"})
+    shown = append({"from": "customer", "text": "+966 55 214 7731"})["chat"]["messages"][-1]
+    assert shown["text"] == "+966 5• ••• ••31"
+
+    code_sent = {"from": "l0", "textKey": "l0.codeSent", "widget": "code"}
+    chat = append({**code_sent, "vars": {"phone": shown["text"]}})["chat"]
+
+    assert chat["messages"][-1]["vars"] == {"phone": "+966 5• ••• ••31"}

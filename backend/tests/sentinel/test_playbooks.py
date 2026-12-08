@@ -4,7 +4,7 @@ import pytest
 
 from app.sentinel.engine import SentinelEngine
 from app.sentinel.generator import MIN, Population
-from app.sentinel.models import CaseEscalatedNotice, PreCase
+from app.sentinel.models import CaseEscalatedNotice, CaseVerifiedNotice, PreCase
 from app.sentinel.playbooks import (
     ACTIONS_PER_TICK,
     AUTO_DELAY_MS,
@@ -323,8 +323,11 @@ def test_verify_now_needs_a_verifying_precase(engine: SentinelEngine, clock: Fak
     assert pc.status == "verifying"
     clock.advance(2_500)
     engine._release(clock())
-    engine.verify(pc.id, clock())
+    _, notices = engine.verify(pc.id, clock())
     assert pc.status == "resolved"
+    assert [(type(n), n.incident_id, n.count) for n in notices] == [
+        (CaseVerifiedNotice, pc.incident_id, 1)
+    ]
 
 
 def test_a_resolved_precase_cannot_be_remediated(engine: SentinelEngine, clock: FakeClock) -> None:

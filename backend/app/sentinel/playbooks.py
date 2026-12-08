@@ -452,10 +452,20 @@ class Remediator:
         return hit
 
     def verify_step(self, now: int, notices: list[Notice]) -> bool:
+        return self._verify(list(self.pending), now, notices)
+
+    def verify_now(self, pc: PreCase, now: int, notices: list[Notice]) -> None:
+        """Check one verifying pre-case's actions now (POST /precases/{id}/verify)."""
+        if pc.status != "verifying":
+            raise NotActionable(f"{pc.id} is {pc.status}, not verifying")
+        self._verify([k for k in self.pending if k[0] == pc.id], now, notices)
+
+    def _verify(self, keys: list[tuple[str, PlaybookId]], now: int, notices: list[Notice]) -> bool:
+        """Checks the given pending actions and adds one notice per incident and outcome."""
         verified: Counter[str | None] = Counter()
         escalated: Counter[tuple[str | None, EscalationReason]] = Counter()
         executed: Counter[tuple[str | None, PlaybookId, int, str]] = Counter()
-        for key in list(self.pending):
+        for key in keys:
             self._check(key, now, verified, escalated, executed)
         for incident_id, count in verified.items():
             notices.append(CaseVerifiedNotice(incident_id=incident_id, count=count, at=now))
@@ -475,16 +485,6 @@ class Remediator:
                 )
             )
         return bool(verified or escalated or executed)
-
-    def verify_now(self, pc: PreCase, now: int, notices: list[Notice]) -> None:
-        """Check one verifying pre-case's actions now (POST /precases/{id}/verify)."""
-        if pc.status != "verifying":
-            raise NotActionable(f"{pc.id} is {pc.status}, not verifying")
-        verified: Counter[str | None] = Counter()
-        escalated: Counter[tuple[str | None, EscalationReason]] = Counter()
-        executed: Counter[tuple[str | None, PlaybookId, int, str]] = Counter()
-        for key in [k for k in self.pending if k[0] == pc.id]:
-            self._check(key, now, verified, escalated, executed)
 
     def _check(
         self,

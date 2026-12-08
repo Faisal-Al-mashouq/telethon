@@ -17,6 +17,7 @@
   },
   "tiles": {
     "label": "Sentinel headline numbers",
+    "eyebrow": "Today · live",
     "none": "–",
     "latency": {
       "label": "Detection latency",
@@ -101,7 +102,54 @@
   "allClear": {
     "title": "All clear",
     "body": "{count} subscribers watched, 0 pre-cases.",
-    "bodyStandalone": "{count} subscribers watched. {precases} pre-cases handled on their own, none big enough for an incident."
+    "bodyStandalone": "{count} subscribers watched. {precases} pre-cases handled on their own, none big enough for an incident.",
+    "today": "All clear today",
+    "noneToday": "0 pre-cases open",
+    "handledToday": {
+      "one": "{count} pre-case handled on its own, none big enough for an incident",
+      "other": "{count} pre-cases handled on their own, none big enough for an incident"
+    }
+  },
+  "history": {
+    "title": "Caught and fixed earlier · last 7 days",
+    "titleFound": "Found by Sentinel · last 7 days",
+    "intro": "Every fault Sentinel found in the week before today, who fixed it and who approved it.",
+    "sample": "Sample",
+    "sampleTitle": "Seeded 7-day history, not this demo's live state. Never added to today's tiles.",
+    "label": "Incidents Sentinel caught in the last 7 days, newest first",
+    "open": "Open Sentinel",
+    "trend": "Customers found per day, oldest first: {values}",
+    "trendCaption": "Customers found per day",
+    "stat": {
+      "incidents": "Incidents",
+      "affected": "Customers affected",
+      "verified": "Fixed and verified",
+      "toPerson": "To a person",
+      "latency": "Median detection",
+      "value": "Value protected"
+    },
+    "footnote": "Plus {lone} single pre-cases fixed on their own: {found} customers found in all. Value assumes SAR {cost} per avoided contact.",
+    "col": {
+      "when": "When",
+      "incident": "Incident",
+      "customers": "Customers",
+      "fix": "Fix time",
+      "approval": "Approved by",
+      "value": "Value"
+    },
+    "daysAgo": {
+      "one": "Yesterday",
+      "other": "{count} days ago"
+    },
+    "verified": {
+      "one": "{count} verified",
+      "other": "{count} verified"
+    },
+    "toPerson": {
+      "one": "{count} to a person",
+      "other": "{count} to a person"
+    },
+    "auto": "Auto"
   },
   "detail": {
     "detected": "Detected {time} after it became detectable",

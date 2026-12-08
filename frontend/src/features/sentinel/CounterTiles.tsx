@@ -83,6 +83,9 @@ export function CounterTiles({
 
   return (
     <section aria-label={t("tiles.label")} className="space-y-2">
+      <p className="text-xs font-semibold text-fg-muted uppercase ltr:tracking-wide">
+        {t("tiles.eyebrow")}
+      </p>
       <dl className="grid grid-cols-6 gap-3">
         {tiles.map((tile) => (
           <TileView

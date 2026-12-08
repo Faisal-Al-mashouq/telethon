@@ -23,7 +23,7 @@ describe("SentinelOwnerChip", () => {
   it("gives the operator network a neutral chip", () => {
     renderIn("en", <SentinelOwnerChip owner="operator" />);
     expect(
-      screen.getByText("Operator network").closest("[data-tone]"),
+      screen.getByText("Host network").closest("[data-tone]"),
     ).toHaveAttribute("data-tone", "neutral");
   });
 

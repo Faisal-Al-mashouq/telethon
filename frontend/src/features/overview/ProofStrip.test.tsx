@@ -179,9 +179,23 @@ describe("ProofStrip", () => {
       <ProofStrip {...props()} sentinel={live(openingSnapshot)} />,
     );
     const before = item("Found before the call");
-    expect(figure(before)).toBeUndefined();
-    expect(before).toHaveTextContent("Watching for faults · nothing found yet");
+    // A figure-sized word fills the slot, so the card doesn't read as a missing tile.
+    expect(figure(before)).toBe("Watching");
+    expect(before).toHaveTextContent(
+      "Nothing found yet. Customers hit by a fault show here once Sentinel finds it.",
+    );
     expect(before).not.toHaveTextContent(/12,000/);
+    expect(figure(before)).not.toBe("0");
+  });
+
+  it("says the same in Arabic while Sentinel has found nothing", () => {
+    renderIn(
+      "ar",
+      <ProofStrip {...props()} sentinel={live(openingSnapshot)} />,
+    );
+    const before = item("قبل أن يتصلوا");
+    expect(figure(before)).toBe("يراقب");
+    expect(before).toHaveTextContent("لا خلل حتى الآن");
   });
 
   it("speaks Arabic, formally", () => {

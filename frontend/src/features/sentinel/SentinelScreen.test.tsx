@@ -114,6 +114,7 @@ describe("SentinelScreen", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("log")).toBeInTheDocument();
+    expect(screen.getByTestId("sentinel-side")).toHaveClass("sticky");
     expect(screen.getByText("Live · 21.0 events/s")).toBeInTheDocument();
     expect(
       screen.getByRole("table", { name: "Playbooks" }),

@@ -181,21 +181,21 @@ export function slaHealth(d: DemoData, now: number): SlaLane[] {
   return [lane("review", review, now), lane("owners", owners, now)];
 }
 
-/** Customers who got an update in the last 24 hours, once each, and the messages by kind. */
+/**
+ * Customers who got an update in the last 24 hours, once each, and the updates by kind. A
+ * customer told on approval and again on fix counts once in `customers` and twice in `updates`,
+ * so the split (`ack` + `fixed`) adds up to `updates`, never to `customers`.
+ */
 export function customersUpdated(d: DemoData, now: number) {
   const recent = d.notifications.filter((n) => within24h(n.at, now));
   return {
     customers: new Set(recent.map((n) => n.customerId)).size,
+    updates: recent.length,
     ack: recent.filter((n) => n.kind === "ack").length,
     fixed: recent.filter((n) => n.kind === "fixed").length,
   };
 }
 
-/**
- * How long every fix on record took, from the case opening to the owner's fix. Leads with the
- * longest, because a median of two isn't a statistic; `count` says how many there are and
- * `seeded` how many of them came with the seed, fixed before the demo started.
- */
 /**
  * Each relay stage's last seven days: six seeded days, then the live figure the stage leads
  * with today, so the line always ends on the number beside it.
@@ -214,6 +214,11 @@ export function stageTrends(
   };
 }
 
+/**
+ * How long every fix on record took, from the case opening to the owner's fix. Leads with the
+ * longest, because a median of two isn't a statistic; `count` says how many there are and
+ * `seeded` how many of them came with the seed, fixed before the demo started.
+ */
 export function fixTimes(
   d: DemoData,
 ):
@@ -277,7 +282,9 @@ export interface SentinelSummary {
     ownerAggregatorId?: string;
     confidence: number;
   };
-  /** Who owns the open incidents in the snapshot, once each, in the order first seen. */
+  /**
+   * Who owns the incidents the lane doesn't call Fixed, once each, in the order first seen.
+   */
   owners: { owner: SentinelOwner; aggregatorId?: string; count: number }[];
   /** Fixes held for a person (over the 200 cap, or on a partner's systems). */
   awaiting: { count: number; customers: number };
@@ -295,8 +302,12 @@ export interface SentinelSummary {
 
 export type LaneIncidentStatus = "open" | "fixing" | "fixed";
 
-function laneStatus(
-  i: SentinelSnapshot["incidents"][number],
+/**
+ * An incident's status as Sentinel's page shows it (`IncidentStatusChip`): one whose fixes are
+ * all out reads Fixed, even while the backend keeps it mitigating for the lines with a person.
+ */
+export function laneStatus(
+  i: Pick<SentinelSnapshot["incidents"][number], "status" | "remediation">,
 ): LaneIncidentStatus {
   if (i.status === "resolved") return "fixed";
   if (i.status === "mitigating")
@@ -333,7 +344,7 @@ export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
   const lead = sortIncidents(s.incidents)[0];
   const owners: SentinelSummary["owners"] = [];
   for (const i of s.incidents) {
-    if (i.status === "resolved") continue;
+    if (laneStatus(i) === "fixed") continue;
     const same = owners.find(
       (o) => o.owner === i.owner && o.aggregatorId === i.ownerAggregatorId,
     );

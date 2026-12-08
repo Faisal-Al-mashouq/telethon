@@ -56,21 +56,8 @@ export function RelayHero({
   const headingId = useId();
   const n = (v: number) => formatNumber(v, locale);
   const href = (path: string) => `/${locale}/${path}`;
-  const linkLabel = (
-    stage: Stage,
-    value: number,
-    unit: string,
-    page: "agents" | "console",
-  ) =>
-    t("hero.open", {
-      name: t(`hero.steps.${stage}`),
-      value: n(value),
-      unit,
-      page: t(`hero.pages.${page}`),
-    });
-
-  const reportUnit = t("hero.report.unit");
-  const diagnoseUnit = t("hero.diagnose.unit");
+  const goTo = (page: "agents" | "console") =>
+    t("hero.open", { page: t(`hero.pages.${page}`) });
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
@@ -124,23 +111,14 @@ export function RelayHero({
           stage="report"
           trend={trends?.report}
           index={0}
-          link={{
-            href: href("agents"),
-            label: linkLabel(
-              "report",
-              agents.l0.handedOver,
-              reportUnit,
-              "agents",
-            ),
-          }}
+          link={{ href: href("agents"), goTo: goTo("agents") }}
           tag={<AiTag />}
           name={t("hero.report.name")}
           value={n(agents.l0.handedOver)}
-          unit={reportUnit}
+          unit={t("hero.report.unit")}
           sub={
             <span className="flex flex-wrap items-center gap-1.5">
-              {t("hero.report.resolved", { count: l0Resolved })}
-              <SampleTag />
+              {t("hero.report.resolved", { count: l0Resolved })} <SampleTag />
             </span>
           }
         />
@@ -148,19 +126,11 @@ export function RelayHero({
           stage="diagnose"
           trend={trends?.diagnose}
           index={1}
-          link={{
-            href: href("console"),
-            label: linkLabel(
-              "diagnose",
-              agents.l1.verdicts,
-              diagnoseUnit,
-              "console",
-            ),
-          }}
+          link={{ href: href("console"), goTo: goTo("console") }}
           tag={<AiTag />}
           name={t("hero.diagnose.name")}
           value={n(agents.l1.verdicts)}
-          unit={diagnoseUnit}
+          unit={t("hero.diagnose.unit")}
           sub={t("hero.diagnose.now", { count: stats.investigating })}
         />
         <ApproveCard stats={stats} trend={trends?.approve} />
@@ -194,7 +164,11 @@ export function RelayHero({
           sub={
             told.customers === 0
               ? t("hero.tell.none")
-              : t("hero.tell.split", { ack: told.ack, fixed: told.fixed })
+              : t("hero.tell.split", {
+                  count: told.updates,
+                  ack: told.ack,
+                  fixed: told.fixed,
+                })
           }
         />
       </ol>
@@ -275,16 +249,16 @@ function Figure({
           className="tabular text-[1.75rem] leading-9 font-semibold tracking-tight text-fg"
         >
           {value}
-        </span>
+        </span>{" "}
         {trend && (
           <span className="mb-1">
             <TileTrend points={trend} accent={accent} />
           </span>
         )}
-      </span>
+      </span>{" "}
       <span className="truncate text-xs text-fg-muted" title={unit}>
         {unit}
-      </span>
+      </span>{" "}
       <span className="mt-auto pt-2 text-xs text-fg-muted">{sub}</span>
     </>
   );
@@ -303,8 +277,11 @@ function StageCard({
 }: {
   stage: Stage;
   index: number;
-  /** Only stages with a page of their own link out; the label is the card in a few words. */
-  link?: { href: string; label: string };
+  /**
+   * Only stages with a page of their own link out. The link takes its name from the whole card,
+   * so screen readers hear the sample trend and tags too, then where it goes (`goTo`).
+   */
+  link?: { href: string; goTo: string };
   tag?: ReactNode;
   name: string;
   value: string;
@@ -312,18 +289,18 @@ function StageCard({
   sub: ReactNode;
   trend?: number[];
 }) {
+  // The spaces between parts are dropped by the flex layout but keep the link's name readable.
   const body = (
     <>
       <span className="flex h-5 items-center justify-between gap-2">
-        <StepLabel stage={stage} index={index} />
-        {tag}
-      </span>
+        <StepLabel stage={stage} index={index} /> {tag}
+      </span>{" "}
       <span
         className="mt-0.5 truncate text-sm font-medium text-fg"
         title={name}
       >
         {name}
-      </span>
+      </span>{" "}
       <Figure value={value} unit={unit} sub={sub} trend={trend} />
     </>
   );
@@ -337,10 +314,9 @@ function StageCard({
       {link ? (
         <Link
           href={link.href}
-          aria-label={link.label}
           className={cn(box, "transition-colors hover:bg-sunk")}
         >
-          {body}
+          {body} <span className="sr-only">{link.goTo}</span>
         </Link>
       ) : (
         <div className={box}>{body}</div>

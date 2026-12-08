@@ -14,9 +14,9 @@ CaseRelay turns a customer's complaint into one structured case and relays it th
 1. **L0** is an AI front door that talks to the customer in Arabic or English.
 2. **L1** is an AI investigator that names the fault's owner, with its confidence and evidence.
 3. **L2** is a Soob engineer who approves, edits, rejects or reassigns that verdict.
-4. **The owner** fixes the fault: Soob, an aggregator such as Nova Mobile, or the customer.
+4. **The owner** fixes the fault: Soob, an operator such as Nova Mobile, or the customer.
 
-An aggregator gets the case in its own portal, or its own AI agent picks it up over MCP. An SLA clock
+An operator gets the case in its own portal, or its own AI agent picks it up over MCP. An SLA clock
 runs, with reminders, until the fix is posted. Every affected customer hears what happened in their own
 language. Nothing leaves Soob until a person approves it. Product truth is in [PRODUCT.md](PRODUCT.md).
 
@@ -27,7 +27,7 @@ language. Nothing leaves Soob until a person approves it. Product truth is in [P
 | Front end (`frontend/`) | Done. Every screen in EN and AR, with full RTL. Runs on its own or against the backend. |
 | Backend (`backend/`) | Done for the demo. A FastAPI port of the front end's engine, hardened for a single-instance deploy. |
 | AI (L0, L1) | **Model when keyed, rigged without.** With `L0_API_KEY` set, L0 answers the chat's open turns and L1 picks its own read-only tool calls (`backend/app/l1/`) over fake telemetry. Without a key, or when the model fails, L0 follows fixed rules and L1 runs each scenario's scripted tool calls and returns its seeded verdict. The case's verdict stays the seeded one either way. Without a backend, L1 shows the scripted steps in `scenarios.ts`. |
-| MCP | The tool contract is served over HTTP with a token per aggregator. The real MCP transport isn't built yet. |
+| MCP | The tool contract is served over HTTP with a token per operator. The real MCP transport isn't built yet. |
 | Voice (HUMAIN) | Mocked in the browser. |
 | Deploy | `backend/Dockerfile` is ready. No host has been chosen. |
 
@@ -53,11 +53,11 @@ All routes sit under `/en/…` or `/ar/…`. `/{l}` lands on Overview.
 | Overview | `/{l}/overview` | Soob staff | What CaseRelay is in one line (the page title), then the relay live: Report (L0) → Diagnose (L1) → Approve (you) → Fix (owner) → Tell (customer), each leading with its last 24 hours, with Sentinel's lane underneath, and a proof strip (hours not days, a person approves, found before the call, AI you can check; seeded cases and sample history are labelled). Below: "Needs your review", SLA health, open incidents and where open cases sit. See `docs/OVERVIEW.md`. Every row links into the case or incident. |
 | Review console (L2) | `/{l}/console?case=` | Soob reviewer | The queue sorted by time left, with search and filters (assignee, owner, channel, past SLA). The case shows L1's live steps, then its verdict and evidence. The decision rail has approve, edit, reject and reassign, and keys A (press twice), E, R and G. The tab opens on "No case selected". |
 | Incidents | `/{l}/incidents`, `/{l}/incidents/[id]` | Soob staff | Customers grouped by root cause. Personal data is masked, and revealing it is logged. Shows the owner's status with its SLA timer, the timeline, and the update in both languages. |
-| Sentinel | `/{l}/sentinel` | Soob staff | Proactive detection: watches 12,000 subscribers' service events, opens pre-cases for broken journeys and silent lines, groups them into attributed incidents (cell, cohort or line), runs verified playbooks (auto on Soob's systems, a person approves anything over 200 customers or on a partner's systems) and tells customers in their language. Needs the backend. Overview shows a one-line Sentinel tile. Design: [docs/sentinel/DESIGN.md](docs/sentinel/DESIGN.md), 70 s script in §14. |
+| Sentinel | `/{l}/sentinel` | Soob staff | Proactive detection: watches 12,000 subscribers' service events, opens pre-cases for broken journeys and silent lines, groups them into attributed incidents (cell, cohort or line), runs verified playbooks (auto on Soob's systems, a person approves anything over 200 customers or on a partner's systems) and tells customers in their language. Needs the backend. Overview shows Sentinel as a lane under the relay and in the "Found before the call" proof card. Design: [docs/sentinel/DESIGN.md](docs/sentinel/DESIGN.md), 70 s script in §14. |
 | Scorecard | `/{l}/scorecard` | Soob support lead | Owners compared on time to fix and how often reminders were needed, plus AI accuracy. |
-| Agents | `/{l}/agents` | Soob staff | What L0 and L1 know, their tools and their settings. Each tool says how it runs: **Model tool** (L1's, the ones `backend/app/l1/tools.py` implements), **Scripted flow** (L0's model only talks; the chat finds the order, opens the case and sends updates in code) or **Planned** (not built: `check_payment`, `handoff_to_human`, `absher.match_id`, `group_into_incident`; no switch, not counted on the tab). The settings are stored in the browser but **don't change the demo engine yet**. |
-| Nova's portal | `/{l}/nova`, `/{l}/nova/cases/[id]` | The aggregator's team | Nova Mobile's own app: open cases from Soob, the evidence pack and "Post fix". It has its own address. Soob's screens show the owner's status but don't link into it. |
-| MCP connection | `/{l}/nova/mcp` | The aggregator's team | The connection, the tool list and Nova's agent activity as it happens. |
+| Agents | `/{l}/agents` | Soob staff | What L0 and L1 know, their tools and their settings. Each tool says how it runs: **L1 tool** (the ones `backend/app/l1/tools.py` implements; the model calls them, or the scripted L1 when there's no key), **Scripted flow** (L0's model only talks; the chat finds the order, opens the case and sends updates in code) or **Planned** (not built: `check_payment`, `handoff_to_human`, `absher.match_id`, `group_into_incident`; listed in their own group, not counted on the tab). Tools are read-only: nothing in an investigation reads an on/off switch, so none is offered. The header says Online only when `/api/health` names a model; without a key it says "Rule-based" (L0) or "Scripted" (L1). The 30-day figures carry the Sample tag. The settings are stored in the browser but **don't change the demo engine yet**. |
+| Nova's portal | `/{l}/nova`, `/{l}/nova/cases/[id]` | The operator's team | Nova Mobile's own app: open cases from Soob, the evidence pack and "Post fix". It has its own address. Soob's screens show the owner's status but don't link into it. |
+| MCP connection | `/{l}/nova/mcp` | The operator's team | The connection, the tool list and Nova's agent activity as it happens. |
 | Customer chat and voice | `/{l}/chat` (390px) | The customer | The customer describes the problem in their own words, then confirms with phone and OTP, picks the order and watches a live status tracker. "Call instead" opens the mocked voice call. Order IDs are never shown. |
 
 ### On every screen
@@ -73,9 +73,9 @@ All routes sit under `/en/…` or `/ar/…`. `/{l}` lands on Overview.
   1. Payment taken, but no order created (Soob).
   2. The Nafath identity callback times out (Soob).
   3. A bundle isn't applied after a top-up (L1 isn't sure: owner unknown, 31%).
-  4. Activation is stuck at the aggregator's provisioning step.
+  4. Activation is stuck at the operator's provisioning step.
   5. The eSIM profile download fails (Nova).
-  6. A number port-in is rejected (aggregator, 58% confidence).
+  6. A number port-in is rejected (operator, 58% confidence).
   7. The data bundle is active but there's no internet: mobile data is set to the other SIM (customer).
 - **Customer as owner** (scenario 7): approving sends the customer the fix steps and opens no partner case. Customer faults are never grouped into an incident.
 - **Presenter panel:** hidden until **Shift+D**, with nothing left on screen when it's closed, and hidden again on every load. It does the following:
@@ -93,7 +93,7 @@ customer chat ─┐                          ┌──────────�
 console ───────┤  useDemo store           │ POST /api/commands ─► run_command() ─► new state       │
 incidents ─────┼─ dispatch(Command) ──────┤ GET  /api/stream   ◄─ SSE snapshot on every change     │
 portal ────────┘   local: runCommand()    │ ticker: L1 steps, SLA reminders, Nova's agent          │
-                   remote: HTTP + SSE     │ /api/aggregator/*  bearer token per aggregator (MCP)   │
+                   remote: HTTP + SSE     │ /api/aggregator/*  bearer token per operator (MCP)     │
                                           │ /api/customer/tracker  (no order IDs)                  │
                                           └────────────────────────────────────────────────────────┘
 ```
@@ -113,7 +113,7 @@ portal ────────┘   local: runCommand()    │ ticker: L1 steps
 - **API:**
   - `/api`: `health`, `state`, `stream` (SSE) and `commands`.
   - `/api/customer/tracker`.
-  - `/api/aggregator/cases`, `/cases/{id}`, `/cases/{id}/evidence`, `/cases/{id}/status` and `/cases/{id}/fix`. These are the MCP tools `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`. Each needs that aggregator's bearer token, returns only its cases, masks personal data and logs every call.
+  - `/api/aggregator/cases`, `/cases/{id}`, `/cases/{id}/evidence`, `/cases/{id}/status` and `/cases/{id}/fix`. These are the MCP tools `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`. Each needs that operator's bearer token, returns only its cases, masks personal data and logs every call.
   - Full detail is in [backend/PLAN.md](backend/PLAN.md) §6.
 - **Limits:**
   - The demo holds at most 500 cases. Past that, the API answers 409 `demo_full` and the UI asks for a reset.
@@ -193,10 +193,10 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 
 ## Rules added on 8 Dec 2026
 
-- **The comparison across aggregators.** Soob sells for every aggregator, so the others are a control group no single operator has. Scenario 5 carries it (`evidence.peers`): Nova 0 of 23 eSIM profiles released since 09:40, the others 61 of 63. The reviewer sees it per aggregator under the verdict. The owner's evidence pack and the evidence API carry the owner's own count against one total for everyone else, with no names.
-- **Same fault.** L1 groups two reports only when the failure state, the aggregator and the product all match (`sameFault` in the engine). A report that differs on any of them stands alone.
+- **The comparison across operators.** Soob sells for every operator, so the others are a control group no single operator has. Scenario 5 carries it (`evidence.peers`): Nova 0 of 23 eSIM profiles released since 09:40, the others 61 of 63. The reviewer sees it per operator under the verdict. The owner's evidence pack and the evidence API carry the owner's own count against one total for everyone else, with no names.
+- **Same fault.** L1 groups two reports only when the failure state, the operator and the product all match (`sameFault` in the engine). A report that differs on any of them stands alone.
 - **Standing approval.** A later report of the same fault goes to the owner on the incident's approval, with no second review. The console shows how many joined this way, and a reviewer can stop it (`stopAutoJoin`). After that, later reports join the incident and wait for review; approving one adds it to the case the owner already has.
-- **Return to Soob.** An aggregator can say a case isn't theirs, with a required reason (`returnCase`, `POST /api/aggregator/cases/{id}/return`, a folded form in the portal). Its clock, reminders and agent stop, every case it covered goes back to review with the reason on it, and no customer is told anything new. The reviewer sends it again, which opens a new case, or changes the owner. It is not an MCP tool yet.
+- **Return to Soob.** An operator can say a case isn't theirs, with a required reason (`returnCase`, `POST /api/aggregator/cases/{id}/return`, a folded form in the portal). Its clock, reminders and agent stop, every case it covered goes back to review with the reason on it, and no customer is told anything new. The reviewer sends it again, which opens a new case, or changes the owner. It is not an MCP tool yet.
 - **The scorecard says its 30-day history is sample data.**
 
 ## Known gaps and open decisions
@@ -209,7 +209,7 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 - **The deploy host**, and staff sign-in before any real data. Right now `/api/state`, `/api/commands` and `/api/stream` have no authentication, so keep the API on a private network.
 
 **Not built yet:**
-- The real MCP transport around the aggregator routes.
+- The real MCP transport around the operator routes.
 - HUMAIN voice: `startCall()` in `features/chat/voice.ts` would emit the same `TranscriptLine` events.
 - Logfire queries: `logfireUrl()` builds links, but the evidence comes from fixtures.
 - An SMS OTP provider.

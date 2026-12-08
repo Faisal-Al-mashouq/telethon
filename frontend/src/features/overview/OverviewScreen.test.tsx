@@ -60,6 +60,11 @@ describe("OverviewScreen", () => {
       "href",
       "/en/agents",
     );
+    // Short enough to read whole at 1280, and free to wrap rather than cut off.
+    const agentsNote = screen.getByText(
+      "What L0 and L1 know and how they're set up.",
+    );
+    expect(agentsNote).not.toHaveClass("truncate");
     expect(
       screen.getByRole("img", {
         name: "Waiting for your review: 2 on track, 3 under 2 hours left, 1 past SLA",

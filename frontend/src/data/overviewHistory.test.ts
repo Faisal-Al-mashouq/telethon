@@ -46,6 +46,33 @@ describe("stageHistory", () => {
   });
 });
 
+describe("stageHistory's shapes", () => {
+  /** Each day against the one before: up, down or flat. */
+  const shape = (days: readonly number[]) =>
+    days
+      .slice(1)
+      .map((v, i) => Math.sign(v - days[i]))
+      .join(",");
+
+  it("gives every stage its own rise and fall, so the five lines don't read as one copied zigzag", () => {
+    const shapes = Object.values(stageHistory).map(shape);
+    expect(new Set(shapes).size).toBe(shapes.length);
+  });
+
+  it("doesn't move the review queue in step with the cases opened", () => {
+    expect(shape(stageHistory.approve)).not.toBe(shape(stageHistory.report));
+  });
+
+  it("lets Fix and Tell trail Diagnose by about a day", () => {
+    // The day after Diagnose's busiest day, Fix is at its own busiest.
+    const busiest = (days: readonly number[]) =>
+      days.indexOf(Math.max(...days));
+    expect(busiest(stageHistory.fix)).toBe(busiest(stageHistory.diagnose) + 1);
+    expect(shape(stageHistory.fix)).not.toBe(shape(stageHistory.diagnose));
+    expect(shape(stageHistory.tell)).not.toBe(shape(stageHistory.diagnose));
+  });
+});
+
 describe("lastSevenDays", () => {
   it("ends on today's live value, after the latest six past days", () => {
     expect(lastSevenDays([1, 2, 3, 4, 5, 6, 7, 8], 9)).toEqual([

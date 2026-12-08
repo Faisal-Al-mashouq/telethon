@@ -17,7 +17,7 @@ def test_the_tools_are_the_l1_agents_read_only_tools() -> None:
         "logfire.query_metrics",
         "orders.read",
         "payments.read",
-        "aggregator.status",
+        "operator.status",
         "deploys.recent",
         "runbooks.search",
     )
@@ -103,15 +103,20 @@ def test_orders_and_payments_read_the_seeded_records(tools: CaseTools) -> None:
     assert "89.00 SAR" in payment.finding
 
 
-def test_aggregator_status_is_seeded_for_the_scenarios_aggregator(tools: CaseTools) -> None:
-    nova = tools.run("aggregator.status", {"aggregator": "nova"})
+def test_operator_status_is_seeded_for_the_scenarios_operator(tools: CaseTools) -> None:
+    nova = tools.run("operator.status", {"operator": "nova"})
     assert nova.signal
     assert "degraded" in nova.finding
     assert nova.ref.startswith("status:nova@")
-    rawabi = tools.run("aggregator.status", {"aggregator": "rawabi"})
+    assert nova.args == {"operator": "nova"}
+    rawabi = tools.run("operator.status", {"operator": "rawabi"})
     assert not rawabi.signal
     assert "operational" in rawabi.finding
-    assert tools.run("aggregator.status", {"aggregator": "acme"}).error
+    assert tools.run("operator.status", {"operator": "acme"}).error
+
+
+def test_no_tool_description_says_aggregator() -> None:
+    assert not [s["name"] for s in tool_specs() if "aggregator" in str(s).lower()]
 
 
 def test_recent_deploys_filter_by_service_and_age(tools: CaseTools) -> None:

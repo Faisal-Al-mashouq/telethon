@@ -344,7 +344,7 @@ def unknown_reference(data: DemoData, cmd: Command) -> str | None:
         case PostFixCommand() | ReturnCaseCommand() if (
             cmd.aggregator_case_id not in data.aggregator_cases
         ):
-            return f"Unknown aggregator case {cmd.aggregator_case_id}"
+            return f"Unknown operator case {cmd.aggregator_case_id}"
         case StopAutoJoinCommand() if cmd.incident_id not in data.incidents:
             return f"Unknown incident {cmd.incident_id}"
         case EscalateCommand() if cmd.order_id not in data.orders:
@@ -364,11 +364,11 @@ def invalid_in(data: DemoData, cmd: Command) -> str | None:
         case EditCommand(patch=VerdictPatch(owner="aggregator", aggregator_id=None)) if (
             data.cases[cmd.case_id].verdict.aggregator_id is None
         ):
-            return f"Case {cmd.case_id} has no aggregator; name one with aggregatorId"
+            return f"Case {cmd.case_id} has no operator; name one with aggregatorId"
         case PostFixCommand() | ReturnCaseCommand():
             owner = data.aggregator_cases[cmd.aggregator_case_id].aggregator_id
             if cmd.by != f"{owner}-ops":
-                return f"Aggregator case {cmd.aggregator_case_id} belongs to {owner}, not {cmd.by}"
+                return f"Operator case {cmd.aggregator_case_id} belongs to {owner}, not {cmd.by}"
             return None
         case EscalateCommand() if (
             data.orders[cmd.order_id].customer_id != content().chat_customer.id
@@ -415,17 +415,17 @@ def why_unchanged(data: DemoData, cmd: Command, now: int) -> str | None:
                 return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not awaiting review"
             if c.verdict.owner == "unknown":
                 return f"Case {c.id} has no owner to send it to; edit its verdict first"
-            return f"Case {c.id} has no aggregator to send it to; edit its verdict first"
+            return f"Case {c.id} has no operator to send it to; edit its verdict first"
         case MarkFixedCommand():
             c = data.cases[cmd.case_id]
             stage = engine.stage_at(c, now)
             if stage != "with_owner":
                 return f"Case {c.id} is {_STAGE_PHRASES[stage]}, not with its owner"
-            return f"Case {c.id} is with an aggregator, which posts its own fix"
+            return f"Case {c.id} is with an operator, which posts its own fix"
         case PostFixCommand() | ReturnCaseCommand():
             if data.aggregator_cases[cmd.aggregator_case_id].status == "returned":
-                return f"Aggregator case {cmd.aggregator_case_id} was returned to Soob"
-            return f"Aggregator case {cmd.aggregator_case_id} is already fixed"
+                return f"Operator case {cmd.aggregator_case_id} was returned to Soob"
+            return f"Operator case {cmd.aggregator_case_id} is already fixed"
         case StopAutoJoinCommand():
             if data.incidents[cmd.incident_id].auto_join_stopped:
                 return f"Incident {cmd.incident_id} has already stopped joining reports"

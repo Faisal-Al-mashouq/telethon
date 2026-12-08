@@ -70,19 +70,19 @@ export const people: Record<string, Person> = {
   "nova-ops": person({
     id: "nova-ops",
     name: { en: "Nova support", ar: "دعم نوفا" },
-    role: { en: "Aggregator team", ar: "فريق المجمّع" },
+    role: { en: "Operator team", ar: "فريق المشغّل" },
     kind: "human",
   }),
   "rawabi-ops": person({
     id: "rawabi-ops",
     name: { en: "Rawabi support", ar: "دعم روابي" },
-    role: { en: "Aggregator team", ar: "فريق المجمّع" },
+    role: { en: "Operator team", ar: "فريق المشغّل" },
     kind: "human",
   }),
   "sahab-ops": person({
     id: "sahab-ops",
     name: { en: "Sahab support", ar: "دعم سحاب" },
-    role: { en: "Aggregator team", ar: "فريق المجمّع" },
+    role: { en: "Operator team", ar: "فريق المشغّل" },
     kind: "human",
   }),
   caserelay: person({
@@ -102,21 +102,21 @@ export const aggregators: Record<string, Aggregator> = {
     name: { en: "Nova Mobile", ar: "نوفا موبايل" },
     slaHours: 4,
     agentConnected: true,
-    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/aggregators/nova",
+    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/operators/nova",
   },
   rawabi: {
     id: "rawabi",
     name: { en: "Rawabi Connect", ar: "روابي كونكت" },
     slaHours: 6,
     agentConnected: false,
-    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/aggregators/rawabi",
+    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/operators/rawabi",
   },
   sahab: {
     id: "sahab",
     name: { en: "Sahab Telecom", ar: "سحاب للاتصالات" },
     slaHours: 8,
     agentConnected: false,
-    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/aggregators/sahab",
+    mcpEndpoint: "https://mcp.caserelay.soob.sa/v1/operators/sahab",
   },
 };
 

@@ -14,6 +14,7 @@ import { useDemo } from "@/store/demo";
 import { AgentOverview } from "./AgentOverview";
 import { AgentPicker } from "./AgentPicker";
 import { AgentSettings } from "./AgentSettings";
+import { useAgentModel } from "./agentModel";
 import { KnowledgeList } from "./KnowledgeList";
 import { agentStats } from "./select";
 import { ToolList } from "./ToolList";
@@ -44,6 +45,7 @@ export function AgentsScreen() {
   const now = useNow();
   const load = useAgentConfig((s) => s.load);
   const stats = useMemo(() => agentStats(data, now), [data, now]);
+  const model = useAgentModel();
   const tabIds = useId();
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
     knowledge: null,
@@ -106,11 +108,11 @@ export function AgentsScreen() {
   return (
     <div className={`grid grid-cols-[20rem_minmax(0,1fr)] gap-2 ${paneHeight}`}>
       <aside className="glass relative min-h-0 overflow-y-auto rounded-2xl">
-        <AgentPicker current={agentId} />
+        <AgentPicker current={agentId} model={model} />
       </aside>
       <div className="frame min-h-0 overflow-y-auto">
         <div className="mx-auto max-w-[60rem] space-y-8 px-10 pt-9 pb-16">
-          <AgentOverview agent={agent} stats={stats} />
+          <AgentOverview agent={agent} stats={stats} model={model} />
           <div className="space-y-6">
             <div
               role="tablist"

@@ -225,3 +225,14 @@ async def test_a_spent_time_budget_hands_over_to_the_rigged_l1() -> None:
 
 async def test_case_facts_is_none_for_an_unknown_case() -> None:
     assert case_facts(engine.create_initial_data(T0), "CR-0") is None
+
+
+async def test_the_prompt_calls_them_operators_and_keeps_the_owner_enum() -> None:
+    model = FakeModel(verdict(evidence=[]))
+    await run(model)
+    prompt = "\n".join(m["content"] for m in model.seen[0])
+    assert "operator.status" in prompt
+    assert 'write "operator"' in prompt
+    assert '"aggregator"' in prompt  # the owner value the verdict still returns
+    ids_only = prompt.replace('"aggregator"', "").replace("soob|aggregator|", "")
+    assert "aggregator" not in ids_only.replace("aggregatorId", "").lower()

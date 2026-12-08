@@ -15,7 +15,7 @@ describe("OwnerSplit", () => {
     const meters = within(region).getAllByRole("meter");
     expect(meters.map((m) => m.getAttribute("aria-label"))).toEqual([
       "Soob: 2 of 9",
-      "Aggregators: 5 of 9",
+      "Operators: 5 of 9",
       "Customer: 1 of 9",
       "Owner unknown: 1 of 9",
     ]);

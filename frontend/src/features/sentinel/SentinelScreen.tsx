@@ -92,7 +92,11 @@ export function SentinelScreen() {
         assumptions={snapshot.assumptions}
       />
       <div className="grid grid-cols-[22rem_minmax(0,1fr)] items-start gap-4">
-        <div className="space-y-4">
+        {/* The side column is much shorter than the incident detail: it travels with the page instead of leaving a gap. */}
+        <div
+          data-testid="sentinel-side"
+          className="sticky top-4 max-h-[calc(100dvh-var(--presenter-h)-2rem)] space-y-4 overflow-y-auto overscroll-contain"
+        >
           <EventTicker lines={snapshot.ticker} />
           <IncidentList
             incidents={incidents}

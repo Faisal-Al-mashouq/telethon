@@ -43,11 +43,18 @@ def snapshot_of(event: dict[str, str]) -> Any:
     return json.loads(event["data"])
 
 
-def test_health(client: TestClient) -> None:
+def test_health_says_no_model_runs_the_agents_without_a_key(client: TestClient) -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "model": None}
+
+
+def test_health_names_the_model_l0_and_l1_call_when_a_key_is_set(store: DemoStore) -> None:
+    settings = Settings(l0_api_key="test-key", l0_model="openai/gpt-oss-120b")
+    client = TestClient(create_app(settings=settings, store=store))
+
+    assert client.get("/api/health").json() == {"status": "ok", "model": "openai/gpt-oss-120b"}
 
 
 def test_state_is_the_snapshot_exactly_as_the_front_end_reads_it(
@@ -120,7 +127,7 @@ def test_the_server_stamps_who_and_when(
         ({"type": "approve", "caseId": "CR-missing"}, "Unknown case CR-missing"),
         (
             {"type": "postFix", "aggregatorCaseId": "AC-missing", "by": "nova-ops", "note": "x"},
-            "Unknown aggregator case AC-missing",
+            "Unknown operator case AC-missing",
         ),
         (
             {
@@ -371,11 +378,11 @@ def test_approving_a_case_twice_is_a_conflict_the_second_time(
         ),
         (
             {"type": "markFixed", "caseId": "CR-24790"},
-            "Case CR-24790 is with an aggregator, which posts its own fix",
+            "Case CR-24790 is with an operator, which posts its own fix",
         ),
         (
             {"type": "postFix", "aggregatorCaseId": "AC-1034", "by": "rawabi-ops", "note": "x"},
-            "Aggregator case AC-1034 is already fixed",
+            "Operator case AC-1034 is already fixed",
         ),
     ],
 )
@@ -425,7 +432,7 @@ def test_routing_to_an_aggregator_without_naming_one_is_a_422(
 
     assert response.status_code == 422
     assert response.json() == {
-        "detail": "Case CR-24811 has no aggregator; name one with aggregatorId"
+        "detail": "Case CR-24811 has no operator; name one with aggregatorId"
     }
     assert store.snapshot() is before
 
@@ -478,7 +485,7 @@ def test_one_aggregator_cannot_post_a_fix_on_another_s_case(
     )
 
     assert response.status_code == 422
-    assert response.json() == {"detail": "Aggregator case AC-1036 belongs to sahab, not nova-ops"}
+    assert response.json() == {"detail": "Operator case AC-1036 belongs to sahab, not nova-ops"}
     assert store.snapshot() is before
 
 

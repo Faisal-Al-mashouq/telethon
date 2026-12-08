@@ -8,7 +8,7 @@
     "overview": "Overview",
     "console": "Review",
     "incidents": "Incidents",
-    "aggregator": "Aggregator portal",
+    "aggregator": "Operator portal",
     "chat": "Customer chat",
     "scorecard": "Scorecard",
     "sentinel": "Sentinel",
@@ -31,7 +31,7 @@
   },
   "owner": {
     "soob": "Soob",
-    "aggregator": "Aggregator",
+    "aggregator": "Operator",
     "unknown": "Unknown",
     "customer": "Customer"
   },

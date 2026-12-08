@@ -59,7 +59,22 @@ describe("RelayHero", () => {
     // CR-24790's approval and CR-24772's fix reached their customers.
     expect(figure(tell)).toBe("2");
     expect(tell).toHaveTextContent("customers told · 24 h");
-    expect(tell).toHaveTextContent("1 on approval · 1 on fix");
+    expect(tell).toHaveTextContent("2 updates: 1 on approval, 1 on fix");
+  });
+
+  it("splits Tell by updates, not customers, so a customer told twice doesn't make it add up wrong", () => {
+    renderIn(
+      "en",
+      <RelayHero
+        {...props()}
+        told={{ customers: 3, updates: 4, ack: 2, fixed: 2 }}
+      />,
+    );
+    const tell = stages()[4];
+    expect(figure(tell)).toBe("3");
+    expect(tell).toHaveTextContent("customers told · 24 h");
+    expect(tell).toHaveTextContent("4 updates: 2 on approval, 2 on fix");
+    expect(tell).not.toHaveTextContent("2 on approval · 2 on fix");
   });
 
   it("marks Approve as the reviewer's stage visually, with the queue and its call to action", () => {
@@ -98,17 +113,17 @@ describe("RelayHero", () => {
       expect(li.querySelector(".bg-surface")).not.toBeNull();
   });
 
-  it("links only the stages that have a page of their own, each with a short name", () => {
+  it("links only the stages that have a page of their own, named by everything on the card", () => {
     renderIn("en", <RelayHero {...props()} />);
     const [report, diagnose, , fix, tell] = stages();
-    expect(
-      within(report).getByRole("link", {
-        name: "Report: 9 cases opened · 24 h. Open Agents",
-      }),
-    ).toHaveAttribute("href", "/en/agents");
+    const reportLink = within(report).getByRole("link", {
+      name: /^1 · Report .*9 .*cases opened · 24 h.* Open Agents$/,
+    });
+    expect(reportLink).toHaveAttribute("href", "/en/agents");
+    expect(reportLink).not.toHaveAttribute("aria-label");
     expect(
       within(diagnose).getByRole("link", {
-        name: "Diagnose: 9 diagnosed · 24 h. Open Review",
+        name: /^2 · Diagnose .*diagnosed · 24 h.* Open Review$/,
       }),
     ).toHaveAttribute("href", "/en/console");
     expect(within(fix).queryByRole("link")).not.toBeInTheDocument();
@@ -124,6 +139,18 @@ describe("RelayHero", () => {
     ).toBeInTheDocument();
     expect(report).toHaveTextContent("+19 resolved on their own");
     expect(within(report).getByText("Sample")).toBeInTheDocument();
+  });
+
+  it("lets screen readers hear the sample trend, the AI tag and L0's sample figure on the linked cards", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const [report, diagnose] = stages();
+    const link = within(report).getByRole("link", {
+      name: /Sample trend, last 7 days.*\+19 resolved on their own Sample/,
+    });
+    expect(link).toHaveAccessibleName(/AI/);
+    expect(
+      within(diagnose).getByRole("link", { name: /Sample trend, last 7 days/ }),
+    ).toHaveAccessibleName(/AI/);
   });
 
   it("draws each stage's last seven days beside its figure, sample until today", () => {
@@ -143,10 +170,10 @@ describe("RelayHero", () => {
 
   it("says once, in the legend, that the trend lines are sample history", () => {
     renderIn("en", <RelayHero {...props()} />);
-    const legend = screen.getByText(/trend lines/).closest("li")!;
+    const legend = screen.getByText(/trend line/).closest("li")!;
     expect(within(legend).getByText("Sample")).toBeInTheDocument();
     expect(legend).toHaveTextContent(
-      "Seeded history, and the trend lines before today",
+      /^Sample\s*Seeded history, and each trend line except today's dot$/,
     );
   });
 
@@ -168,7 +195,10 @@ describe("RelayHero", () => {
   it("reads calm, not broken, before any customer has been told", () => {
     renderIn(
       "en",
-      <RelayHero {...props()} told={{ customers: 0, ack: 0, fixed: 0 }} />,
+      <RelayHero
+        {...props()}
+        told={{ customers: 0, updates: 0, ack: 0, fixed: 0 }}
+      />,
     );
     const tell = stages()[4];
     expect(figure(tell)).toBe("0");
@@ -183,7 +213,7 @@ describe("RelayHero", () => {
       <RelayHero {...p} stats={{ ...p.stats, ownerOverdue: 1 }} />,
     );
     const fix = stages()[3];
-    expect(fix).toHaveTextContent("1 past aggregator SLA");
+    expect(fix).toHaveTextContent("1 past operator SLA");
     expect(fix.querySelector(".bg-danger")).not.toBeNull();
   });
 
@@ -233,6 +263,29 @@ describe("RelayHero", () => {
     expect(list[0]).toHaveTextContent(/^1 · البلاغ/);
     expect(list[2]).toHaveTextContent("L2 · أنت");
     expect(list[0]).toHaveTextContent("فُتحت · آخر 24 ساعة");
+    expect(list[0]).toHaveTextContent("حُلّت دون تحويل");
+  });
+
+  it("gives the first and last stages clearly different Arabic names", () => {
+    renderIn("ar", <RelayHero {...props()} />);
+    const list = stages("مراحل المسار الخمس");
+    expect(list[0]).toHaveTextContent(/^1 · البلاغ/);
+    expect(list[4]).toHaveTextContent(/^5 · التحديث/);
+    expect(list[4]).toHaveTextContent("إخطار العميل");
+    expect(list[4]).not.toHaveTextContent(/الإبلاغ|إبلاغ/);
+  });
+
+  it("words Tell in Arabic for one customer and for updates", () => {
+    renderIn(
+      "ar",
+      <RelayHero
+        {...props()}
+        told={{ customers: 1, updates: 2, ack: 1, fixed: 1 }}
+      />,
+    );
+    const tell = stages("مراحل المسار الخمس")[4];
+    expect(tell).toHaveTextContent("عميل وصله التحديث · آخر 24 ساعة");
+    expect(tell).toHaveTextContent("تحديثان: 1 عند الاعتماد، 1 عند الإصلاح");
   });
 
   it("counts in Arabic with the right plural for each number", () => {

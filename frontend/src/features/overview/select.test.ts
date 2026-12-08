@@ -10,6 +10,7 @@ import {
   esimIncident,
   esimRunning,
   fullDemoSnapshot,
+  silentIncident,
   openingSnapshot,
   paymentIncident,
 } from "@/test/sentinelFixture";
@@ -19,6 +20,7 @@ import {
   customersUpdated,
   dayPart,
   fixTimes,
+  laneStatus,
   needsReview,
   openIncidents,
   overviewStats,
@@ -246,7 +248,7 @@ describe("customersUpdated", () => {
     expect(overviewStats(d, NOW).fixed24h).toBeGreaterThan(0);
     expect(told.fixed).toBeGreaterThanOrEqual(overviewStats(d, NOW).fixed24h);
     // CR-24790's approval (7 h ago) and CR-24772's fix (23 h ago); the rest are older.
-    expect(told).toEqual({ customers: 2, ack: 1, fixed: 1 });
+    expect(told).toEqual({ customers: 2, updates: 2, ack: 1, fixed: 1 });
   });
 
   it("counts each customer once, and each message by kind, within the last 24 hours", () => {
@@ -261,9 +263,24 @@ describe("customersUpdated", () => {
     };
     expect(customersUpdated(d, NOW)).toEqual({
       customers: 2,
+      updates: 3,
       ack: 2,
       fixed: 1,
     });
+  });
+
+  it("counts updates apart from customers, so the split adds up when one customer is told twice", () => {
+    const d = {
+      ...seeded(),
+      notifications: [
+        note("c01", "ack", NOW - HOUR),
+        note("c01", "fixed", NOW - 10 * MIN),
+      ],
+    };
+    const told = customersUpdated(d, NOW);
+    expect(told.customers).toBe(1);
+    expect(told.updates).toBe(told.ack + told.fixed);
+    expect(told).toEqual({ customers: 1, updates: 2, ack: 1, fixed: 1 });
   });
 });
 
@@ -421,6 +438,18 @@ describe("sentinelSummary", () => {
     ]);
   });
 
+  it("leaves out the owner of an incident the lane already calls Fixed", () => {
+    // eSIM: every fix out, three lines with a person (Fixed · 3 with a person). Rawabi: open.
+    const s = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimDone, silentIncident],
+    });
+    expect(s.statuses).toEqual({ open: 1, fixing: 0, fixed: 1 });
+    expect(s.owners).toEqual([
+      { owner: "aggregator", aggregatorId: "rawabi", count: 1 },
+    ]);
+  });
+
   it("remembers a big fix a person approved, after it starts running", () => {
     const running = sentinelSummary({
       ...esimAwaitingSnapshot,
@@ -454,6 +483,16 @@ describe("sentinelSummary", () => {
     const s = sentinelSummary(fullDemoSnapshot);
     expect(s.toPerson).toBe(fullDemoSnapshot.humanQueue.length);
     expect(s.verified).toBe(fullDemoSnapshot.counters.verified);
+  });
+});
+
+describe("laneStatus", () => {
+  it("reads each incident as Sentinel's own page does", () => {
+    expect(laneStatus(esimIncident)).toBe("open");
+    expect(laneStatus(esimRunning)).toBe("fixing");
+    // Every fix out, a few lines with a person: the backend says mitigating, the page says Fixed.
+    expect(laneStatus(esimDone)).toBe("fixed");
+    expect(laneStatus(paymentIncident)).toBe("fixed");
   });
 });
 

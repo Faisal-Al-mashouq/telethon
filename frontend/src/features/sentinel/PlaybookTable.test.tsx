@@ -19,7 +19,7 @@ describe("PlaybookTable", () => {
     expect(pb03).toHaveTextContent(
       "Re-send the eSIM profile on the last good template",
     );
-    expect(pb03).toHaveTextContent("Aggregator");
+    expect(pb03).toHaveTextContent("Operator");
     expect(pb03).toHaveTextContent("Approval");
     expect(rows[0]).toHaveTextContent("Auto");
   });

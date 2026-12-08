@@ -193,7 +193,7 @@ export function OverviewScreen({
             <span className="block text-sm font-semibold text-fg">
               {t("agents.heading")}
             </span>
-            <span className="block truncate text-xs text-fg-muted">
+            <span className="block text-xs text-fg-muted">
               {t("agents.note")}
             </span>
           </span>

@@ -24,19 +24,25 @@ describe("TileTrend", () => {
     ).toBeInTheDocument();
   });
 
-  it("draws one line through the week and marks today at its end", () => {
+  it("draws the six sample days dashed, then a solid step into today's live dot", () => {
     renderIn("en", <TileTrend points={week} />);
     const svg = screen.getByRole("img");
-    const line = svg.querySelector("polyline")!;
-    const xs = line
+    const sample = svg.querySelector("[data-sample]")!;
+    const xs = sample
       .getAttribute("points")!
       .trim()
       .split(" ")
       .map((p) => Number(p.split(",")[0]));
-    expect(xs).toHaveLength(7);
-    expect(xs[6]).toBeGreaterThan(xs[0]);
+    expect(xs).toHaveLength(6);
+    expect(sample).toHaveAttribute("stroke-dasharray");
+    const live = svg.querySelector("[data-live]")!;
+    expect(live).not.toHaveAttribute("stroke-dasharray");
+    expect(Number(live.getAttribute("x1"))).toBe(xs[5]);
     const today = svg.querySelector("[data-today]")!;
-    expect(Number(today.getAttribute("cx"))).toBe(xs[6]);
+    expect(Number(live.getAttribute("x2"))).toBe(
+      Number(today.getAttribute("cx")),
+    );
+    expect(Number(today.getAttribute("cx"))).toBeGreaterThan(xs[5]);
   });
 
   it("keeps the accent for the reviewer's stage; every other trend marks today in ink", () => {
@@ -62,7 +68,7 @@ describe("TileTrend", () => {
     renderIn("en", <TileTrend points={[0, 0, 0, 0, 0, 0, 0]} />);
     const ys = screen
       .getByRole("img")
-      .querySelector("polyline")!
+      .querySelector("[data-sample]")!
       .getAttribute("points")!
       .trim()
       .split(" ")

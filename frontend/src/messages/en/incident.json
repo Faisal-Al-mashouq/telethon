@@ -84,7 +84,7 @@
     "unknownTitle": "No owner yet",
     "unknownBody": "L1 couldn't tell who owns this fault. A reviewer has to set the owner before anything is sent.",
     "soobTitle": "Soob owns the fix",
-    "soobBody": "Routed to {team} on approval. No aggregator is involved.",
+    "soobBody": "Routed to {team} on approval. No operator is involved.",
     "soobWaiting": "With {team}. Customers are updated when they mark it fixed.",
     "soobFixed": "Fixed by {team}.",
     "customerTitle": "The customer fixes it",
@@ -108,7 +108,7 @@
       "reopened": "On sale again"
     },
     "body": {
-      "paused": "Not for sale while {aggregator} fixes the fault, so no new orders run into it. Shoppers are shown other aggregators' plans meanwhile.",
+      "paused": "Not for sale while {aggregator} fixes the fault, so no new orders run into it. Shoppers are shown other operators' plans meanwhile.",
       "verifying": "{aggregator} posted a fix. It stays paused until the first install confirms it.",
       "on_sale": "One install confirmed the fix. Shoppers can buy it again."
     },

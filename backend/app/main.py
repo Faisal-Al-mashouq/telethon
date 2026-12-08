@@ -139,9 +139,9 @@ def create_app(
         CUSTOMER_COMMANDS_BURST, CUSTOMER_COMMANDS_PER_MINUTE
     )
     l1_complete = l1 if l1 is not None else l0_model(settings)
-    app.state.l1_runs = InvestigationRuns(
-        store, l1_complete, settings.l0_model if l1_complete is not None else None
-    )
+    agent_model = settings.l0_model if l1_complete is not None else None
+    app.state.agent_model = agent_model
+    app.state.l1_runs = InvestigationRuns(store, l1_complete, agent_model)
     # Added before CORS, so CORS wraps them and the front end can still read a 413 or a 500.
     app.add_middleware(CatchAll)
     app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)

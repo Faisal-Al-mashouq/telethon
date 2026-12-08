@@ -68,12 +68,12 @@
       },
       "deploys": [],
       "runbooks": [
-        { "id": "RB-BND-05", "title": "Bundle paid but not active", "tags": ["bundle", "confirmation", "event", "top-up"], "snippet": "If the aggregator says activated and Soob saw no event, ask the aggregator to replay bundle.activated. Owner unclear until one side finds the event." }
+        { "id": "RB-BND-05", "title": "Bundle paid but not active", "tags": ["bundle", "confirmation", "event", "top-up"], "snippet": "If the operator says activated and Soob saw no event, ask the operator to replay bundle.activated. Owner unclear until one side finds the event." }
       ],
       "plan": [
         { "tool": "payments.read", "args": { "order": "{order}" } },
         { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
-        { "tool": "aggregator.status", "args": { "aggregator": "nova" } },
+        { "tool": "operator.status", "args": { "operator": "nova" } },
         { "tool": "logfire.query_logs", "args": { "service": "soob-events", "window": 60, "limit": 5 } },
         { "tool": "logfire.query_metrics", "args": { "service": "soob-events", "metric": "bundle_confirmations", "window": 60 } },
         { "tool": "runbooks.search", "args": { "query": "bundle confirmation missing" } }
@@ -94,12 +94,12 @@
       },
       "deploys": [],
       "runbooks": [
-        { "id": "RB-ACT-04", "title": "Activation stuck at provisioning", "tags": ["activation", "provisioning", "hlr", "pending"], "snippet": "Soob-side steps done and the aggregator job pending past 24 h: the aggregator owns it. Ask them to re-queue the HLR job." }
+        { "id": "RB-ACT-04", "title": "Activation stuck at provisioning", "tags": ["activation", "provisioning", "hlr", "pending"], "snippet": "Soob-side steps done and the operator job pending past 24 h: the operator owns it. Ask them to re-queue the HLR job." }
       ],
       "plan": [
         { "tool": "orders.read", "args": { "order": "{order}" } },
         { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
-        { "tool": "aggregator.status", "args": { "aggregator": "rawabi" } },
+        { "tool": "operator.status", "args": { "operator": "rawabi" } },
         { "tool": "logfire.query_metrics", "args": { "service": "rawabi-prov", "metric": "pending_hlr_jobs", "window": 240 } },
         { "tool": "deploys.recent", "args": { "service": "soob-sim", "hours": 48 } }
       ]
@@ -121,7 +121,7 @@
         { "id": "dep-api-1192", "service": "soob-api", "version": "v5.13.0", "minutesAgo": 4380, "note": "partner dashboard filters" }
       ],
       "runbooks": [
-        { "id": "RB-ESIM-07", "title": "eSIM profile not released by the aggregator", "tags": ["esim", "sm-dp+", "profile", "released", "download", "install"], "snippet": "When the aggregator's API reports a profile as not released, the phone has nothing to download. Soob can't release it; the aggregator must release the profiles on its SM-DP+." },
+        { "id": "RB-ESIM-07", "title": "eSIM profile not released by the operator", "tags": ["esim", "sm-dp+", "profile", "released", "download", "install"], "snippet": "When the operator's API reports a profile as not released, the phone has nothing to download. Soob can't release it; the operator must release the profiles on its SM-DP+." },
         { "id": "RB-ESIM-02", "title": "eSIM QR code won't scan", "tags": ["esim", "qr", "activation code"], "snippet": "Re-issue the activation code from soob-esim. Only for scan errors, not download errors." }
       ],
       "plan": [
@@ -130,7 +130,7 @@
         { "tool": "logfire.query_logs", "args": { "service": "soob-esim", "window": 60, "limit": 5 } },
         { "tool": "deploys.recent", "args": { "service": "soob-esim", "hours": 24 } },
         { "tool": "logfire.query_metrics", "args": { "service": "soob-esim", "metric": "install_failures", "window": 60 } },
-        { "tool": "aggregator.status", "args": { "aggregator": "nova" } },
+        { "tool": "operator.status", "args": { "operator": "nova" } },
         { "tool": "runbooks.search", "args": { "query": "esim profile not released" } }
       ]
     },
@@ -149,13 +149,13 @@
       },
       "deploys": [],
       "runbooks": [
-        { "id": "RB-NP-01", "title": "Port-in rejected", "tags": ["port-in", "porting", "rejected", "sahab"], "snippet": "Most rejections are ID mismatches. If Absher matches, ask the aggregator what the code means before telling the customer." }
+        { "id": "RB-NP-01", "title": "Port-in rejected", "tags": ["port-in", "porting", "rejected", "sahab"], "snippet": "Most rejections are ID mismatches. If Absher matches, ask the recipient operator what the code means before telling the customer." }
       ],
       "plan": [
         { "tool": "orders.read", "args": { "order": "{order}" } },
         { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
         { "tool": "logfire.query_logs", "args": { "service": "sahab-np", "window": 120, "limit": 5 } },
-        { "tool": "aggregator.status", "args": { "aggregator": "sahab" } },
+        { "tool": "operator.status", "args": { "operator": "sahab" } },
         { "tool": "runbooks.search", "args": { "query": "PR-17 port-in rejected" } },
         { "tool": "logfire.query_metrics", "args": { "service": "sahab-np", "metric": "portin_rejections", "window": 240 } }
       ]
@@ -181,7 +181,7 @@
         { "tool": "orders.read", "args": { "order": "{order}" } },
         { "tool": "logfire.query_traces", "args": { "order": "{order}" } },
         { "tool": "logfire.query_logs", "args": { "service": "sahab-pgw", "window": 120, "limit": 5 } },
-        { "tool": "aggregator.status", "args": { "aggregator": "sahab" } },
+        { "tool": "operator.status", "args": { "operator": "sahab" } },
         { "tool": "logfire.query_logs", "args": { "service": "soob-api", "window": 120, "limit": 5 } },
         { "tool": "runbooks.search", "args": { "query": "data dual sim no internet" } }
       ]

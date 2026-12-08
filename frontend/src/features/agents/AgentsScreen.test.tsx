@@ -46,7 +46,7 @@ describe("AgentsScreen", () => {
     expect(agentHeading()).toHaveTextContent("L1 investigator");
     expect(screen.getByText("Average confidence")).toBeInTheDocument();
     expect(screen.getByRole("tabpanel")).toHaveTextContent(
-      "Aggregator error codes",
+      "Operator error codes",
     );
   });
 
@@ -80,15 +80,26 @@ describe("AgentsScreen", () => {
   it("shows the tools and settings tabs", () => {
     nav.search = "agent=l1&tab=tools";
     const { unmount } = renderIn("en", <AgentsScreen />);
-    expect(
-      screen.getByRole("switch", { name: "Allow deploys.recent" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("deploys.recent");
     unmount();
     nav.search = "agent=l1&tab=settings";
     renderIn("en", <AgentsScreen />);
     expect(
       screen.getByRole("checkbox", { name: "Customer" }),
     ).toBeInTheDocument();
+  });
+
+  it("counts the built tools on the Tools tab, the same number its first group lists", () => {
+    nav.search = "agent=l0&tab=tools";
+    renderIn("en", <AgentsScreen />);
+    expect(screen.getByRole("tab", { name: /Tools/ })).toHaveTextContent(
+      /^Tools3$/,
+    );
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .filter((li) => li.closest("ul[aria-label='Built']")),
+    ).toHaveLength(3);
   });
 
   it("counts only the tools that exist on the Tools tab, not the planned ones", () => {

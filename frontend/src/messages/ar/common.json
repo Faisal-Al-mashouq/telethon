@@ -8,7 +8,7 @@
     "overview": "نظرة عامة",
     "console": "المراجعة",
     "incidents": "الحوادث",
-    "aggregator": "بوابة المجمِّع",
+    "aggregator": "بوابة المشغّل",
     "chat": "محادثة العميل",
     "scorecard": "بطاقة الأداء",
     "sentinel": "الحارس",
@@ -31,7 +31,7 @@
   },
   "owner": {
     "soob": "صوب",
-    "aggregator": "المجمِّع",
+    "aggregator": "المشغّل",
     "unknown": "غير معروف",
     "customer": "العميل"
   },

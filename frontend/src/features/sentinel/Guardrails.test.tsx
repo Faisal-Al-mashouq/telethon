@@ -21,4 +21,13 @@ describe("Guardrails", () => {
       "ما يتنفّذ شي على أنظمة شريك بدون اعتماد موظف.",
     );
   });
+
+  it("makes no compliance claim in Arabic, only what it is built to", () => {
+    renderIn("ar", <Guardrails />);
+    const list = screen.getByRole("list", { name: "الضوابط" });
+    expect(list).not.toHaveTextContent("متوافق");
+    expect(list).toHaveTextContent(
+      "مبني على توقعات ساما وهيئة الاتصالات والفضاء والتقنية",
+    );
+  });
 });

@@ -64,15 +64,16 @@ CaseRelay relays one structured case through four layers:
 A fault reaches CaseRelay in one of two ways, and leaves in one way.
 
 - **Sentinel sees it first.** It watches the service events Soob already receives and opens an
-  incident when an expected step is overdue, before anyone calls. It then repairs each affected
-  customer: a retry on Soob's own systems, or a re-send the operator runs after a person's click.
+  incident when an expected step is overdue, before anyone calls. It then gets each affected
+  customer repaired: a retry on Soob's own systems, or a playbook that runs on the operator's
+  systems once a person approves it.
 - **A customer reports it first.** L0 takes the report, L1 diagnoses it and L2 approves it. This is
   the path for what the events don't show: a fault on the customer's side, a feed Soob doesn't
   have yet, or a customer who writes in before the fix lands.
 - **The way out is the same.** A cause that sits inside an operator still needs that operator to
   fix it. The operator bridge carries the case there with its evidence and a clock, and every
-  affected customer is told. Sentinel repairs the customers; the relay gets the cause fixed by
-  whoever owns it.
+  affected customer is told. Sentinel finds the affected customers and gets them repaired before
+  they call; the relay gets the cause fixed by the operator that owns it.
 
 Today the two halves run side by side and keep separate counts. Sending a Sentinel incident to the
 operator through the bridge is the next step, and it is not built (`docs/sentinel/DESIGN.md` §9).
@@ -99,30 +100,44 @@ the reviewer can show whose fault it is. Ticket exchange between companies alrea
 
 ## Business Model and Adoption
 
-- **The unit of value is a support contact.** The business case prices one at SAR 11
-  (`SENTINEL_COST_PER_CONTACT_SAR`, shown on screen as an assumption). Sentinel avoids contacts:
+The pitch deck (rev 7) is the source of truth for the business case, and this section follows it.
+The figures are the deck's model estimates and the price is marked "proposed" on the slide. The
+model itself (`roi_model_v2.py`, v2.2) is kept with the pitch, not in this repo.
+
+- **Who buys:** any Saudi MNO, MVNO or MVNO platform. **Soob is the pilot partner and the
+  reference, not the money case:** at about 250,000 lines its three-year return is below 1×.
+- **Price (proposed), per line per year:** SAR 0.80 for an MNO (core 0.55 + L0 0.25) and SAR 1.00
+  for an MVNO or platform (0.70 + 0.30), with a floor of SAR 15,000 a month. Billed monthly.
+- **Who joins free:** the buyer's partners. That is host MNOs, MVNEs, eSIM vendors and the MVNOs on
+  a platform (Nova, Rawabi and Sahab in the demo). The portal and the agent tools cost them
+  nothing. A fee would give them a reason to stay on email.
+- **Wording:** say "partner operators join free", never "operators join free". On the slides
+  "operator" (مشغّل) is the buyer, so a judge would hear that the buyer pays nothing.
+- **The unit of value is a support contact, at SAR 6.59:** the SAR 4,000 Nitaqat floor wage × 1.1175
+  for GOSI ÷ 739 contacts per agent a month, plus SAR 0.54 for the seat. Sentinel avoids contacts:
   customers are repaired before they call. The relay shortens the contacts that still happen and
   removes the repeats, because every affected customer is told on approval and again on the fix.
-- **Who pays:** Soob, monthly. Operators join free. Each operator that joins makes the product
-  worth more to Soob, and a fee would give them a reason to stay on email.
-- **Return:** contacts avoided at SAR 11 each, reviewer hours saved on operator-side cases, and
-  fewer complaints escalated to the regulator. The running cost is a few model calls per case,
-  plus hosting. The figures belong to the pitch's business case; this file states the structure.
-- **Why an operator joins:** the portal needs no integration, the case arrives diagnosed with
-  evidence, and they can return it with a reason. Their own agent can use the API tools.
-- **The SLA:** CaseRelay does not invent one. It times the SLA in the operator's agreement with
-  Soob and keeps the record. Each operator has its own setting (4, 6 and 8 hours in the demo).
+  The stage backend sets `SENTINEL_COST_PER_CONTACT_SAR=6.59`; the code's default is still the
+  retired SAR 11.
+- **Return for a buyer the size of Zain (8.1 million lines), model estimate:** SAR 15.6M of costs
+  cut a year against a fee of SAR 6.5M, so SAR 9.1M net. That is 2.4× (1.8× over three years), with
+  payback in month 17 and 1.4× in the pessimistic case. It breaks even at SAR 2.74 per contact.
+- **Before proof:** a 90-day pilot at SAR 50,000, credited against onboarding if the gates pass.
+- **Why a partner operator joins:** the portal needs no integration, the case arrives diagnosed
+  with evidence, and they can return it with a reason. Their own agent can use the API tools.
+- **The SLA:** CaseRelay does not invent one. It times the SLA in the partner's agreement with the
+  buyer and keeps the record. Each partner has its own setting (4, 6 and 8 hours in the demo).
 - **What a pilot measures:** contacts avoided, time to close a cross-party case, repeat contacts
   per incident, reviewer minutes per case, and how often the reviewer changes L1's verdict.
-- **Order of work after the hackathon:** a pilot on Soob's real events; Sentinel incidents sent to
-  the operator through the bridge; checking an operator's fix before a customer is told "fixed"
-  (Sentinel does this today, the relay takes the operator's word); a webhook into the operator's
+- **Order of work after the hackathon:** a pilot on real events; Sentinel incidents sent to the
+  partner through the bridge; checking a partner's fix before a customer is told "fixed"
+  (Sentinel does this today, the relay takes the partner's word); a webhook into the partner's
   ticket system; the MCP transport.
 - **Tried and removed:** pausing a failing product's listing on Soob. It stops too much for one
   fault.
 
-Assumed, and to confirm with Soob: that its operator agreements carry an SLA; the price of a
-contact; tickets per month, the share that are operator-side, and the median days to close one.
+Assumed, and to confirm in a pilot: that partner agreements carry an SLA, and the buyer's real
+ticket volume, the share that is partner-side and the days to close one.
 
 Answers for judges are in `docs/JUDGE-QA.md`.
 

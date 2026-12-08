@@ -21,7 +21,7 @@ runs, with reminders, until the fix is posted. Every affected customer hears wha
 language. Product truth is in [PRODUCT.md](PRODUCT.md).
 
 **Sentinel** is the other way in. It watches the service events Soob already receives, finds a fault
-before anyone calls and repairs each affected customer. The relay above is for what the events don't
+before anyone calls and gets each affected customer repaired. The relay above is for what the events don't
 show, and for getting a cause inside an operator fixed by that operator. The two run side by side
 today; sending a Sentinel incident to the operator through the bridge is not built.
 
@@ -151,7 +151,7 @@ bash -c 'trap "kill 0" EXIT; (cd backend && uv run --env-file ../.env uvicorn ap
 - Customer chat: `/ar/chat`. The demo OTP is `482916`.
 - Nova's portal: `/ar/nova`.
 - Press **Shift+D** for the presenter panel. Use **Reset demo** there to start over.
-- Sentinel: `/en/sentinel` (backend only). On that page the presenter panel has the 1 Payment / 2 eSIM / 3 Silent buttons and its own two-click **Reset Sentinel**. For the stage, start the backend with `STREAM_MAX_SECONDS=1800` (the value tile already defaults to SAR 11 per avoided contact); the full stage checklist, click path, resets and fallbacks are in [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md).
+- Sentinel: `/en/sentinel` (backend only). On that page the presenter panel has the 1 Payment / 2 eSIM / 3 Silent buttons and its own two-click **Reset Sentinel**. For the stage, start the backend with `STREAM_MAX_SECONDS=1800` and `SENTINEL_COST_PER_CONTACT_SAR=6.59` (the deck's value per avoided contact; the code's default is still the retired SAR 11); the full stage checklist, click path, resets and fallbacks are in [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md).
 
 **Production:**
 - `backend/Dockerfile` builds a single-worker image. The demo's state lives in one process, so keep it to one worker.
@@ -215,7 +215,7 @@ The reasons behind these rules, and the answers for judges, are in [docs/JUDGE-Q
 
 **To decide as a team:**
 - **Whether the reviewer sees the model's own verdict.** With a key, L1's model runs its own checks, but the case's verdict stays the written one. The stage runs without a key (runbook §1).
-- **Who pays, and the SLA.** The team's position is that Soob pays monthly, operators join free, and the clock times the SLA already in each operator's agreement with Soob. Nobody at Soob has confirmed either. See [PRODUCT.md](PRODUCT.md), "Business Model and Adoption".
+- **The business case.** The pitch deck (rev 7) is the source of truth: the buyer is a Saudi MNO, MVNO or MVNO platform, its partner operators join free, and Soob is the pilot partner. [PRODUCT.md](PRODUCT.md), "Business Model and Adoption", follows it. Still an assumption: that partner agreements carry the SLA the clock times.
 - **The deploy host**, and staff sign-in before any real data. Right now `/api/state`, `/api/commands` and `/api/stream` have no authentication, so keep the API on a private network.
 
 **Not built yet:**

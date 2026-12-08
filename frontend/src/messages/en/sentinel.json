@@ -84,7 +84,7 @@
       "credit": { "issued": "Credit issued" },
       "deploy": { "completed": "Deploy" },
       "config": { "changed": "Config change" },
-      "notify": { "sent": "Customer messaged" },
+      "notify": { "sent": "Message sent to customer" },
       "contact": { "inbound": "Customer contact" },
       "ticket": { "opened": "Ticket opened" }
     }

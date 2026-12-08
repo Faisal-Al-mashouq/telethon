@@ -27,6 +27,12 @@ describe("EventTicker", () => {
     expect(screen.getByText("0c7d19e2")).toHaveAttribute("dir", "ltr");
   });
 
+  it("says a sent message went out to the customer, not that a customer got in touch", () => {
+    const sent = { eventId: "n1", ts: 1, type: "notify.sent" };
+    renderIn("en", <EventTicker lines={[sent]} />);
+    expect(screen.getByText("Message sent to customer")).toBeInTheDocument();
+  });
+
   it("marks a missed step", () => {
     renderIn("en", <EventTicker lines={[violationLine]} />);
     const item = screen.getByRole("listitem");

@@ -5,11 +5,18 @@
 // - remote (NEXT_PUBLIC_CASERELAY_API_URL set): Commands go to the backend and DemoData follows its stream.
 // Either way the presenter, console, portal and chat stay in step, and screens can't tell the difference.
 // Feedback that says an action worked goes through whenApplied(), so remotely it waits for the server.
+// Remotely, the customer's chat follows only its own view of the demo (hydrateDemo("customer")): no
+// other customer's records reach a customer's browser.
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { toast } from "sonner";
-import { apiBaseUrl, createDemoApi, type DemoApi } from "@/data/api";
+import {
+  apiBaseUrl,
+  createDemoApi,
+  type Audience,
+  type DemoApi,
+} from "@/data/api";
 import { apiErrorKind, apiErrorMessage, documentLocale } from "@/i18n/apiError";
 import { messages } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
@@ -89,7 +96,10 @@ export interface DemoStore {
   stopAutoJoin(incidentId: string): ActionResult;
   tick(): void;
   setAgentAuto(on: boolean): ActionResult;
-  chatAppend(messages: Omit<ChatMessage, "id" | "at">[]): ActionResult;
+  chatAppend(
+    messages: Omit<ChatMessage, "id" | "at">[],
+    turn?: { replyTo?: string; step?: ChatSession["step"] },
+  ): ActionResult;
   chatStep(step: ChatSession["step"]): ActionResult;
   chatReset(): ActionResult;
   timer(action: "start" | "stop" | "reset"): void;
@@ -103,7 +113,25 @@ let backend: DemoApi | undefined = (() => {
   const url = apiBaseUrl();
   return url ? createDemoApi(url) : undefined;
 })();
+/** The same backend as the customer's chat sees it: its own view and its own commands only. */
+let customerBackend: DemoApi | undefined = (() => {
+  const url = apiBaseUrl();
+  return url ? createDemoApi(url, { audience: "customer" }) : undefined;
+})();
+/** Whose view this browser follows: set by hydrateDemo from the page it is on. */
+let audience: Audience = "staff";
+/** The commands the customer's own endpoint takes; anything else is the presenter's, sent as staff. */
+const CUSTOMER_COMMANDS = new Set<Command["type"]>([
+  "chatAppend",
+  "chatStep",
+  "chatReset",
+  "escalate",
+]);
+/** One more each time the store changes backend or audience: a late reply for an older one is dropped. */
+let generation = 0;
 let closeStream: (() => void) | undefined;
+/** True while a hidden tab has let go of its stream, to follow it again once it is shown. */
+let pausedWhileHidden = false;
 /** The newest server revision adopted so far; undefined until the server has sent one. */
 let revision: number | undefined;
 /** True from a dropped stream until its next snapshot. */
@@ -129,13 +157,49 @@ function streamRecovered() {
   noticeShown = false;
 }
 
-/** Point the store at a backend (or back at the local engine with undefined). For tests and tooling. */
-export function configureDemoBackend(api: DemoApi | undefined) {
+/**
+ * Point the store at a backend (or back at the local engine with undefined), and at the customer's
+ * view of it (the same backend when not given). For tests and tooling.
+ */
+export function configureDemoBackend(
+  api: DemoApi | undefined,
+  customerApi: DemoApi | undefined = api,
+) {
   closeStream?.();
   closeStream = undefined;
+  pausedWhileHidden = false;
   backend = api;
+  customerBackend = customerApi;
+  audience = "staff";
+  generation += 1;
   revision = undefined;
   streamRecovered();
+}
+
+function follow() {
+  const source = audience === "customer" ? customerBackend : backend;
+  closeStream = source?.subscribe(onStreamSnapshot, onStreamError);
+}
+
+/**
+ * Browsers allow six connections per host, and every tab's stream holds one: with six tabs open the
+ * visible one couldn't send a command. A hidden tab lets go of its stream and follows it again when
+ * shown; the first snapshot then brings it up to date.
+ */
+function onVisibilityChange() {
+  if (!backend) return;
+  if (document.visibilityState === "hidden") {
+    if (!closeStream) return;
+    closeStream();
+    closeStream = undefined;
+    pausedWhileHidden = true;
+    return;
+  }
+  if (!pausedWhileHidden) return;
+  pausedWhileHidden = false;
+  // A server restarted meanwhile counts from 1 again: take its next snapshot whatever its revision.
+  revision = undefined;
+  follow();
 }
 
 /**
@@ -204,11 +268,21 @@ export const useDemo = create<DemoStore>()(
           apply((d, now) => runCommand(d, cmd, now));
           return undefined;
         }
-        const api = backend;
+        // The customer's chat sends its own commands through its own endpoint, which answers with its
+        // own view. The presenter's other commands go as staff, and their reply (the whole demo) is
+        // not taken into the chat's view: the chat's stream brings what changed.
+        const asCustomer = audience === "customer" && customerBackend;
+        const api =
+          asCustomer && CUSTOMER_COMMANDS.has(cmd.type)
+            ? customerBackend!
+            : backend;
+        const adopts = !asCustomer || api === customerBackend;
+        const sentIn = generation;
         return api.send(cmd).then(
           (reply) => {
             // A reply from a backend that has since been switched away from is old news.
-            if (backend === api) adopt(reply.data, reply.revision);
+            if (adopts && generation === sentIn)
+              adopt(reply.data, reply.revision);
             return true;
           },
           (err: unknown) => {
@@ -247,7 +321,8 @@ export const useDemo = create<DemoStore>()(
           if (!backend) apply((d, now) => engine.tick(d, now));
         },
         setAgentAuto: (on) => dispatch({ type: "setAgentAuto", on }),
-        chatAppend: (messages) => dispatch({ type: "chatAppend", messages }),
+        chatAppend: (messages, turn) =>
+          dispatch({ type: "chatAppend", messages, ...turn }),
         chatStep: (step) => dispatch({ type: "chatStep", step }),
         chatReset: () => dispatch({ type: "chatReset" }),
         timer: (action) =>
@@ -300,15 +375,38 @@ export const useDemo = create<DemoStore>()(
 );
 
 let syncing = false;
+let watchingVisibility = false;
 
 /**
  * Local: load the browser copy (or start fresh), then follow changes made in other tabs.
  * Remote: restore the presenter's own state, then follow the backend's snapshots; ready on the first.
+ * The customer's chat passes "customer" and follows only its own view; a page that changes audience
+ * calls it again, and the store switches streams and waits for the new one's first snapshot.
  */
-export async function hydrateDemo() {
+export async function hydrateDemo(target: Audience = "staff") {
   await useDemo.persist.rehydrate();
   if (backend) {
-    closeStream ??= backend.subscribe(onStreamSnapshot, onStreamError);
+    if (target !== audience) {
+      closeStream?.();
+      closeStream = undefined;
+      audience = target;
+      generation += 1;
+      revision = undefined;
+      useDemo.setState({ ready: false });
+    }
+    if (!closeStream && !pausedWhileHidden) {
+      // A tab opened in the background waits until it is shown.
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      )
+        pausedWhileHidden = true;
+      else follow();
+    }
+    if (!watchingVisibility && typeof document !== "undefined") {
+      watchingVisibility = true;
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
     return;
   }
 

@@ -1,5 +1,6 @@
 // The model-backed L0 on the backend. It answers the chat's open turns (the customer's first
 // words, and questions once a case is open); anything else, or any failure, stays rule-based.
+// The server writes its answer into the chat itself: the turn it returns is already there.
 
 import { apiBaseUrl } from "@/data/api";
 import type { ChatStep, Locale } from "@/data/types";
@@ -44,10 +45,19 @@ export function parseTurn(body: unknown): L0Turn | null {
   };
 }
 
-/** L0's turn from the backend's model, or null to fall back to the rule-based L0. Never throws. */
+/**
+ * Asks the backend's L0 to answer: the turn it wrote into the chat, or null when it didn't (no
+ * backend, a failure, or not L0's turn) and the rule-based L0 may. Never throws. The server waits
+ * at least `delayMs` before its answer lands, so it reads like a person typing.
+ */
 export async function remoteL0Turn(
   locale: Locale,
-  deps: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number } = {},
+  deps: {
+    baseUrl?: string;
+    fetch?: typeof fetch;
+    timeoutMs?: number;
+    delayMs?: number;
+  } = {},
 ): Promise<L0Turn | null> {
   const base = ("baseUrl" in deps ? deps.baseUrl : apiBaseUrl())?.replace(
     /\/+$/,
@@ -56,12 +66,20 @@ export async function remoteL0Turn(
   if (!base) return null;
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init));
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), deps.timeoutMs ?? TIMEOUT_MS);
+  const timer = setTimeout(
+    () => abort.abort(),
+    (deps.timeoutMs ?? TIMEOUT_MS) + (deps.delayMs ?? 0),
+  );
   try {
     const res = await doFetch(`${base}/api/customer/l0/reply`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ locale }),
+      body: JSON.stringify({
+        locale,
+        ...(deps.delayMs
+          ? { delayMs: Math.min(3000, Math.round(deps.delayMs)) }
+          : {}),
+      }),
       signal: abort.signal,
     });
     if (res.status !== 200) return null;

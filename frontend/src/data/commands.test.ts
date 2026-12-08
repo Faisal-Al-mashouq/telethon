@@ -186,3 +186,34 @@ describe("runCommand", () => {
     );
   });
 });
+
+describe("runCommand: L0's turn", () => {
+  const now = Date.UTC(2026, 11, 8, 9, 0);
+  const said = () =>
+    runCommand(
+      engine.chatReset(engine.createInitialData(now)),
+      { type: "chatAppend", messages: [{ from: "customer", text: "broken" }] },
+      now,
+    );
+  const turn = (replyTo: string): Command => ({
+    type: "chatAppend",
+    messages: [{ from: "l0", textKey: "l0.askPhone", widget: "phone" }],
+    replyTo,
+    step: "phone",
+  });
+
+  it("lands with its step when it answers the latest message", () => {
+    const d = said();
+    const after = runCommand(d, turn(d.chat.messages.at(-1)!.id), now);
+    expect(after.chat.messages.at(-1)?.textKey).toBe("l0.askPhone");
+    expect(after.chat.step).toBe("phone");
+  });
+
+  it("changes nothing when another tab already answered that message", () => {
+    const d = said();
+    const answered = runCommand(d, turn(d.chat.messages.at(-1)!.id), now);
+    expect(runCommand(answered, turn(d.chat.messages.at(-1)!.id), now)).toBe(
+      answered,
+    );
+  });
+});

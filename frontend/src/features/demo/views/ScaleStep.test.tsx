@@ -1,0 +1,52 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { renderIn } from "@/test/render";
+import { ScaleStep } from "./ScaleStep";
+
+const props = { reveal: Infinity, motion: false, verified: 309, affected: 312 };
+
+describe("ScaleStep", () => {
+  it("bridges from the demo's own fix to the operator's money", () => {
+    renderIn("en", <ScaleStep sizeIndex={2} {...props} />);
+    expect(
+      screen.getByText("In our demo: 309 of 312 fixed before anyone called."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("SAR 15.6M")).toBeInTheDocument();
+    expect(screen.getByText("2.4×")).toBeInTheDocument();
+    expect(screen.getByText("2.4M")).toBeInTheDocument();
+    expect(screen.getByText("157k")).toBeInTheDocument();
+    expect(screen.getByText("81.5 FTE")).toBeInTheDocument();
+    expect(screen.getByText("SAR 6.5M")).toBeInTheDocument();
+    expect(screen.getByText("972k")).toBeInTheDocument();
+    expect(screen.getByText("Pays back in month 17")).toBeInTheDocument();
+  });
+
+  it("marks the chosen size and lets the presenter pick another", () => {
+    const onPick = vi.fn();
+    renderIn("en", <ScaleStep sizeIndex={0} {...props} onPick={onPick} />);
+    expect(
+      screen.getByRole("button", { name: /Digital brand/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Pays back after year 5")).toBeInTheDocument();
+    expect(screen.getByText("1.4×")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /National operator/ }));
+    expect(onPick).toHaveBeenCalledWith(2);
+  });
+
+  it("counts up from zero when a size is picked", () => {
+    renderIn("en", <ScaleStep sizeIndex={2} {...props} reveal={0} motion />);
+    expect(screen.getAllByText("SAR 0")).toHaveLength(2);
+    expect(screen.getByText("0.0×")).toBeInTheDocument();
+  });
+
+  it("shows where the numbers come from, in Arabic too", () => {
+    const { container } = renderIn(
+      "ar",
+      <ScaleStep sizeIndex={2} {...props} />,
+    );
+    expect(screen.getByText("15.6 مليون ر.س")).toBeInTheDocument();
+    expect(container.querySelector("[data-source]")).toHaveTextContent(
+      "نموذج CaseRelay المالي v2.2",
+    );
+  });
+});

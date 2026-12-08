@@ -144,6 +144,7 @@
     "title": "Linked change",
     "lead": "{time} before the first failure",
     "none": "No deploy or config change in the 4 h before",
+    "at": "Changed at {time}",
     "noneBody": "Sentinel checked every change to this cohort's systems.",
     "kind": {
       "deploy": "Deploy",

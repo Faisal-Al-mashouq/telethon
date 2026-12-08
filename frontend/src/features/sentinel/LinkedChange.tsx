@@ -45,16 +45,12 @@ export function LinkedChange({ change }: { change?: Change }) {
               })}
             </span>
           </div>
-          <p className="flex flex-wrap gap-x-2 text-xs text-fg-subtle">
-            <span dir="ltr" className="font-mono">
-              {change.changeId}
-            </span>
-            <span aria-hidden="true">·</span>
+          <p className="text-xs text-fg-subtle">
             <time
               className="tabular"
               dateTime={new Date(change.at).toISOString()}
             >
-              {formatClock(change.at, locale)}
+              {t("change.at", { time: formatClock(change.at, locale) })}
             </time>
           </p>
         </div>

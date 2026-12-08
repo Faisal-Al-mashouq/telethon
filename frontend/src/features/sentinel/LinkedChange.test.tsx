@@ -15,13 +15,19 @@ describe("LinkedChange", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Nova Mobile")).toBeInTheDocument();
     expect(screen.getByText("5m before the first failure")).toBeInTheDocument();
-    expect(screen.getByText("chg_nova_smdp_77")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText(/^Changed at \d\d:\d\d$/)).toBeInTheDocument();
+  });
+
+  it("never shows the internal change id", () => {
+    renderIn("en", <LinkedChange change={esimIncident.linkedChange} />);
+    expect(document.body.textContent).not.toContain("chg_");
   });
 
   it("shows a deploy by Soob in Arabic", () => {
     renderIn("ar", <LinkedChange change={paymentIncident.linkedChange} />);
     expect(screen.getByText("نشر إصدار")).toBeInTheDocument();
     expect(screen.getByText("قبل أول فشل بـ 2د")).toBeInTheDocument();
+    expect(screen.getByText(/^وقت التغيير /)).toBeInTheDocument();
   });
 
   it("says plainly when no change was found", () => {

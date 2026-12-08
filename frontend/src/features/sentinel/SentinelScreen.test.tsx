@@ -92,7 +92,7 @@ describe("SentinelScreen", () => {
       screen.getByText("12,000 subscribers watched, 0 pre-cases."),
     ).toBeInTheDocument();
     expect(screen.getByRole("log")).toBeInTheDocument();
-    expect(screen.getByText("Live · 21 events/s")).toBeInTheDocument();
+    expect(screen.getByText("Live · 21.0 events/s")).toBeInTheDocument();
     expect(
       screen.getByRole("table", { name: "Playbooks" }),
     ).toBeInTheDocument();

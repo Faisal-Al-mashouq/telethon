@@ -9,8 +9,20 @@ describe("LiveBadge", () => {
       "en",
       <LiveBadge connection="live" eventsPerSecond={21} subscribers={12000} />,
     );
-    expect(screen.getByText("Live · 21 events/s")).toBeInTheDocument();
+    expect(screen.getByText("Live · 21.0 events/s")).toBeInTheDocument();
     expect(screen.getByText("12,000 subscribers watched")).toBeInTheDocument();
+  });
+
+  it("keeps the rate at one decimal so the badge doesn't change width", () => {
+    renderIn(
+      "ar",
+      <LiveBadge
+        connection="live"
+        eventsPerSecond={14.37}
+        subscribers={12000}
+      />,
+    );
+    expect(screen.getByText("مباشر · 14.4 حدث/ث")).toBeInTheDocument();
   });
 
   it("says it is reconnecting, in Arabic", () => {

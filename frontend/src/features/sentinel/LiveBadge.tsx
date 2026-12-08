@@ -1,10 +1,11 @@
 "use client";
 
-import { useT } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 import type { Connection } from "./useSentinel";
 
-/** "Live · 21 events/s": whether Sentinel's stream is flowing, and how fast. */
+/** "Live · 21.0 events/s": whether Sentinel's stream is flowing, and how fast. */
 export function LiveBadge({
   connection,
   eventsPerSecond,
@@ -15,6 +16,7 @@ export function LiveBadge({
   subscribers?: number;
 }) {
   const t = useT("sentinel");
+  const { locale } = useLocale();
   if (connection === "disabled") return null;
   const live = connection === "live";
   return (
@@ -52,7 +54,13 @@ export function LiveBadge({
         </span>
         <span className="tabular">
           {live
-            ? t("live.label", { rate: eventsPerSecond ?? 0 })
+            ? t("live.label", {
+                // One fixed decimal, so the pill doesn't change width as the rate moves.
+                rate: formatNumber(eventsPerSecond ?? 0, locale, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                }),
+              })
             : t(
                 connection === "reconnecting"
                   ? "live.reconnecting"

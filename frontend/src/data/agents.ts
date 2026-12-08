@@ -194,8 +194,8 @@ export const agents: Record<AgentId, AgentDefinition> = {
         id: "agg-codes",
         kind: "errorCodes",
         name: {
-          en: "Aggregator error codes",
-          ar: "رموز أخطاء المجمّعين",
+          en: "Operator error codes",
+          ar: "رموز أخطاء المشغّلين",
         },
         items: 211,
         syncedMinutesAgo: 26 * 60,
@@ -273,11 +273,11 @@ export const agents: Record<AgentId, AgentDefinition> = {
         systems: ["soob-payments", "soob-wallet"],
       }),
       tool({
-        id: "aggregator.status",
+        id: "operator.status",
         wiring: "model",
         summary: {
-          en: "Asks the aggregator's API what happened on their side.",
-          ar: "يستعلم من واجهة المجمّع عمّا حدث من جهته.",
+          en: "Asks the operator's API what happened on their side.",
+          ar: "يستعلم من واجهة المشغّل عمّا حدث من جهته.",
         },
         access: "read",
         systems: ["Nova", "Rawabi", "Sahab"],

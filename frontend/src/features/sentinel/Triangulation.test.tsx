@@ -19,7 +19,7 @@ describe("Triangulation", () => {
   it("compares cell, cohort and line, and marks the one that decided", () => {
     renderIn("en", view(esimIncident));
     const cell = screen.getByRole("group", {
-      name: "Cell health · operator feed (phase 2)",
+      name: "Cell health · host network feed (phase 2)",
     });
     const cohort = screen.getByRole("group", { name: "Cohort" });
     const line = screen.getByRole("group", { name: "Line" });
@@ -60,7 +60,7 @@ describe("Triangulation", () => {
   it("says when a journey has no radio step", () => {
     renderIn("en", view(paymentIncident));
     const cell = screen.getByRole("group", {
-      name: "Cell health · operator feed (phase 2)",
+      name: "Cell health · host network feed (phase 2)",
     });
     expect(within(cell).getByText("Not applicable")).toBeInTheDocument();
     expect(
@@ -71,22 +71,22 @@ describe("Triangulation", () => {
   it("labels the cell check as the operator's feed, a phase 2 source", () => {
     renderIn("en", view(esimIncident));
     const cell = screen.getByRole("group", {
-      name: "Cell health · operator feed (phase 2)",
+      name: "Cell health · host network feed (phase 2)",
     });
     expect(within(cell).getByText("Cell health")).toBeInTheDocument();
     expect(
-      within(cell).getByText("Operator feed (phase 2)"),
+      within(cell).getByText("Host network feed (phase 2)"),
     ).toBeInTheDocument();
   });
 
   it("labels the cell check as phase 2 in Arabic", () => {
     renderIn("ar", view(esimIncident));
     const cell = screen.getByRole("group", {
-      name: "صحة البرج · بيانات المشغّل (المرحلة 2)",
+      name: "صحة البرج · بيانات الشبكة المضيفة (المرحلة 2)",
     });
     expect(within(cell).getByText("صحة البرج")).toBeInTheDocument();
     expect(
-      within(cell).getByText("بيانات المشغّل (المرحلة 2)"),
+      within(cell).getByText("بيانات الشبكة المضيفة (المرحلة 2)"),
     ).toBeInTheDocument();
   });
 

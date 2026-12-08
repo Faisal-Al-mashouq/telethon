@@ -46,7 +46,7 @@ describe("AgentsScreen", () => {
     expect(agentHeading()).toHaveTextContent("L1 investigator");
     expect(screen.getByText("Average confidence")).toBeInTheDocument();
     expect(screen.getByRole("tabpanel")).toHaveTextContent(
-      "Aggregator error codes",
+      "Operator error codes",
     );
   });
 

@@ -6,7 +6,7 @@ worth citing (`signal`). Bad input is an error result, never an exception, so a 
 
 The data is rigged: the scenario's trace, logs and metric from app/seed/content.json, plus
 app/l1/seed.json. A real deployment would put Logfire, the order and payment services and the
-aggregators' APIs behind these same signatures.
+operators' APIs behind these same signatures.
 """
 
 from collections.abc import Callable
@@ -75,7 +75,7 @@ PARAMS: dict[str, dict[str, Param]] = {
     "logfire.query_metrics": {"service": _req(), "metric": _req(), "window": WINDOW},
     "orders.read": {"order": _req()},
     "payments.read": {"order": _req()},
-    "aggregator.status": {"aggregator": _req()},
+    "operator.status": {"operator": _req()},
     "deploys.recent": {"service": Param(str), "hours": Param(int, default=24, low=1, high=168)},
     "runbooks.search": {"query": _req()},
 }
@@ -90,7 +90,7 @@ DESCRIPTIONS = {
     ),
     "orders.read": "The order record and its provisioning steps.",
     "payments.read": "The order's charge, refund or wallet entry.",
-    "aggregator.status": "The aggregator's own status API (nova, rawabi or sahab).",
+    "operator.status": "The operator's own status API (nova, rawabi or sahab).",
     "deploys.recent": "Soob deploys in the last `hours`, optionally for one service.",
     "runbooks.search": "Search the fault runbooks by keywords or an error code.",
 }
@@ -140,7 +140,7 @@ class CaseTools:
             "logfire.query_metrics": self._metrics,
             "orders.read": self._order,
             "payments.read": self._payment,
-            "aggregator.status": self._aggregator,
+            "operator.status": self._operator,
             "deploys.recent": self._deploys,
             "runbooks.search": self._runbooks,
         }
@@ -316,11 +316,11 @@ class CaseTools:
             data={"payment": p.id, "state": p.state, "amount": p.amount},
         )
 
-    def _aggregator(self, args: dict[str, Any]) -> ToolResult:
-        agg_id = args["aggregator"].lower()
+    def _operator(self, args: dict[str, Any]) -> ToolResult:
+        agg_id = args["operator"].lower()
         aggregators = content().aggregators
         if agg_id not in aggregators:
-            raise BadArgs(f"unknown aggregator {agg_id}; known: {', '.join(aggregators)}")
+            raise BadArgs(f"unknown operator {agg_id}; known: {', '.join(aggregators)}")
         name = aggregators[agg_id].name.en
         status = self.seed.aggregator if agg_id == self.aggregator_id else None
         if status is None:
@@ -328,12 +328,12 @@ class CaseTools:
         else:
             state, detail, rate = status.state, status.detail, status.error_rate
         return ToolResult(
-            "aggregator.status",
-            {"aggregator": agg_id},
+            "operator.status",
+            {"operator": agg_id},
             f"status:{agg_id}@latest",
             f"{name}: {state} · {detail}",
             signal=state != "operational",
-            data={"aggregator": agg_id, "state": state, "detail": detail, "errorRate": rate},
+            data={"operator": agg_id, "state": state, "detail": detail, "errorRate": rate},
         )
 
     def _deploys(self, args: dict[str, Any]) -> ToolResult:

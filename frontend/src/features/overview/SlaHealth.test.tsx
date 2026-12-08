@@ -15,7 +15,7 @@ describe("SlaHealth", () => {
     const bars = within(region).getAllByRole("img");
     expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual([
       "Waiting for your review: 2 on track, 3 under 2 hours left, 1 past SLA",
-      "With aggregators: 0 on track, 1 under 2 hours left, 0 past SLA",
+      "With operators: 0 on track, 1 under 2 hours left, 0 past SLA",
     ]);
   });
 
@@ -65,7 +65,7 @@ describe("SlaHealth", () => {
     expect(
       screen.getByRole("region", { name: "الالتزام بالمهلة" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("لدى المجمّعين").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("لدى المشغّلين").length).toBeGreaterThan(0);
   });
   it("sits on an opaque card, so small text never lies on the page gradient", () => {
     renderIn("en", <SlaHealth lanes={lanes()} />);

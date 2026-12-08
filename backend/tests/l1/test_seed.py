@@ -38,3 +38,13 @@ def test_scenario_5_holds_only_what_soob_can_see_from_its_side() -> None:
         assert inside_nova not in text, inside_nova
     services = {call.args["service"] for call in seed.plan if "service" in call.args}
     assert services == {"soob-esim"}
+
+
+def test_what_l1_reads_calls_them_operators() -> None:
+    seed = l1_seed()
+    prose = [f"{r.title} {r.snippet}" for r in seed.runbooks]
+    for s in seed.scenarios.values():
+        if s.aggregator:
+            prose.append(s.aggregator.model_dump_json())
+        prose += [str(call.args) for call in s.plan]
+    assert [p for p in prose if "aggregator" in p.lower()] == []

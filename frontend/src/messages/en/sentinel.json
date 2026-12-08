@@ -113,7 +113,7 @@
     "title": "Where the fault is",
     "intro": "The same symptom could be the cell, the cohort or the line. Sentinel checks all three.",
     "cell": "Cell health",
-    "cellSource": "Operator feed (phase 2)",
+    "cellSource": "Host network feed (phase 2)",
     "cohort": "Cohort",
     "line": "Line",
     "state": {
@@ -132,10 +132,10 @@
     "verdictLabel": "Decision",
     "table": "Decision table",
     "row": {
-      "1": "Cell high, cohort normal → operator network",
+      "1": "Cell high, cohort normal → host network",
       "2": "Cohort high, cell normal → owner of the failing step",
       "3": "Only the line fails → owner of the failing step",
-      "4": "Only APN rejects → the line's aggregator",
+      "4": "Only APN rejects → the line's operator",
       "5": "Cell and cohort both high → unknown, a person decides",
       "6": "No clear signal → unknown, a person decides"
     }
@@ -191,7 +191,7 @@
       "risk_tier": "Includes a medium-risk action",
       "partner_system": "Runs on {aggregator}'s systems"
     },
-    "partnerFallback": "the aggregator",
+    "partnerFallback": "the operator",
     "policy": "A person approves anything over 200 customers, any medium-risk action and anything on a partner's systems.",
     "autoActor": "Sentinel (auto)",
     "autoNote": "Low-risk fixes on Soob's own systems run on their own once grouping settles.",
@@ -271,7 +271,7 @@
     },
     "runsAt": {
       "soob": "Soob",
-      "aggregator": "Aggregator"
+      "aggregator": "Operator"
     },
     "mode": {
       "auto": "Auto",
@@ -320,7 +320,7 @@
     }
   },
   "owner": {
-    "operator": "Operator network"
+    "operator": "Host network"
   },
   "rule": {
     "INV-01": "Payment taken, no order",

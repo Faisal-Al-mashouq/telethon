@@ -10,7 +10,7 @@ describe("OperatorComparison", () => {
   it("shows how the same step went at every aggregator, the owner first", () => {
     renderIn("en", <OperatorComparison peers={peers} ownerId="nova" />);
     expect(
-      screen.getByRole("heading", { name: "Across aggregators" }),
+      screen.getByRole("heading", { name: "Across operators" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("eSIM profiles released since 09:40"),

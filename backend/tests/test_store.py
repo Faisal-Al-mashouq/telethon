@@ -91,7 +91,7 @@ def test_an_edit_that_leaves_an_aggregator_case_unrouted_is_invalid() -> None:
     store = DemoStore(now=FakeClock())
     before = store.snapshot()
 
-    with pytest.raises(InvalidCommand, match="CR-24811 has no aggregator"):
+    with pytest.raises(InvalidCommand, match="CR-24811 has no operator"):
         store.execute(EditCommand(case_id="CR-24811", patch=VerdictPatch(owner="aggregator")))
 
     assert store.snapshot() is before

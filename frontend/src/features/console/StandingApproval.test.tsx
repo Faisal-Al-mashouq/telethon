@@ -43,7 +43,7 @@ describe("StandingApproval", () => {
     expect(box).toHaveTextContent(incidentId);
     expect(box).toHaveTextContent("Layla Al-Qahtani");
     expect(box).toHaveTextContent(
-      "the aggregator, the product and the failure state all match",
+      "the operator, the product and the failure state all match",
     );
     expect(box).toHaveTextContent("Joined this way so far: 3");
   });

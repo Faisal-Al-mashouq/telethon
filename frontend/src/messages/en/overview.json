@@ -23,7 +23,7 @@
     "heading": "Where open cases sit",
     "note": "The approved owner, or L1's call while a case waits for review.",
     "soob": "Soob",
-    "aggregator": "Aggregators",
+    "aggregator": "Operators",
     "customer": "Customer",
     "unknown": "Owner unknown",
     "share": "{owner}: {count} of {total}",
@@ -41,7 +41,7 @@
     "heading": "SLA health",
     "note": "Open work with an SLA clock running, by time left.",
     "review": "Waiting for your review",
-    "owners": "With aggregators",
+    "owners": "With operators",
     "bands": {
       "onTrack": "On track",
       "atRisk": "Under 2 h left",
@@ -107,12 +107,12 @@
       "open": "Open Review"
     },
     "fix": {
-      "name": "Owner · Soob or aggregator",
+      "name": "Owner · Soob or operator",
       "unit": "fixed · 24 h",
       "now": "{count} with owners now",
       "overdue": {
-        "one": "{count} past aggregator SLA",
-        "other": "{count} past aggregator SLA"
+        "one": "{count} past operator SLA",
+        "other": "{count} past operator SLA"
       }
     },
     "tell": {

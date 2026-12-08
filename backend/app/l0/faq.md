@@ -1,7 +1,7 @@
 # Soob customer FAQ (L0 knowledge)
 
 Soob is a Saudi platform that sells mobile plans, eSIMs, bundles and top-ups from several
-operator brands ("aggregators", such as Nova, Sahab and Rawabi) in one app.
+mobile operators (such as Nova, Sahab and Rawabi) in one app.
 
 ## eSIM
 - **Installing an eSIM:** after paying, open the Soob app > My orders > the eSIM > "Install". On

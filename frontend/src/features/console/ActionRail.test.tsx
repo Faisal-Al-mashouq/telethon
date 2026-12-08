@@ -99,7 +99,7 @@ describe("ActionRail", () => {
   it("puts focus on the owner choice when the edit form opens", async () => {
     renderIn("en", <Live id="CR-24814" />);
     await userEvent.click(screen.getByRole("button", { name: /Edit verdict/ }));
-    expect(screen.getByRole("radio", { name: "Aggregator" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Operator" })).toHaveFocus();
   });
 
   it("blocks approval until a person sets an unknown owner", async () => {

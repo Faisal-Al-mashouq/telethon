@@ -323,7 +323,7 @@ components:
 
 CaseRelay is a room where the lights are low and nothing blinks unless it needs you. The work sits on one white sheet that floats over a soft, tinted background, next to a pane of frosted glass. Inside the sheet there are no boxes around every part: space, a few grey wells and the odd hairline do the sorting. Colour and motion are spent only where something needs a person: whose fault it is (an owner), a clock that has run out (a breach), an AI that isn't sure (a low-confidence verdict), and the one press that sends a case out (an approval). Everything else stays neutral, so those four signals are the only things that pull the eye.
 
-The L2 reviewer works the console all shift on a 1440px screen, so text is small and even (14px body), buttons are 36px tall, and nothing moves unless the system changed something. Soob's staff screens hang off a slim icon rail on the logical start side. The aggregator portal has its own white top bar in Partner Violet, so it never reads as Soob's console. Customers get a single 390px chat column. English and Arabic are equals: the Arabic layout is a true mirror, Arabic runs in IBM Plex Sans Arabic with taller lines, and numbers stay Western in both.
+The L2 reviewer works the console all shift on a 1440px screen, so text is small and even (14px body), buttons are 36px tall, and nothing moves unless the system changed something. Soob's staff screens hang off a slim icon rail on the logical start side. The operator portal has its own white top bar in Partner Violet, so it never reads as Soob's console. Customers get a single 390px chat column. English and Arabic are equals: the Arabic layout is a true mirror, Arabic runs in IBM Plex Sans Arabic with taller lines, and numbers stay Western in both.
 
 Each viewer can change the look from the Appearance menu: light, dark or system; one of ten colour schemes for light and for dark; glass or solid panes; comfortable or compact density. The rules below hold in every combination.
 
@@ -352,8 +352,8 @@ A cool, nearly colourless palette with one accent, one partner hue and three sta
 
 ### Secondary
 
-- **Partner Violet** (`agg`): the aggregator's colour. It fills the partner portal's monogram, its current-tab underline, the aggregator agent's switch and the dot on aggregator owner chips.
-- **Partner Violet Wash** (`agg-soft`), **Edge** (`agg-line`) and **Text** (`agg-fg`): the aggregator owner chip and the portal's current-tab label.
+- **Partner Violet** (`agg`): the operator's colour. It fills the partner portal's monogram, its current-tab underline, the operator agent's switch and the dot on operator owner chips.
+- **Partner Violet Wash** (`agg-soft`), **Edge** (`agg-line`) and **Text** (`agg-fg`): the operator owner chip and the portal's current-tab label.
 
 ### Neutral
 
@@ -376,7 +376,7 @@ Each state hue comes as a set of four: a solid (`danger`), a wash (`-soft`), an 
 
 ### Named Rules
 
-**The One Owner Colour Rule.** Blue means Soob and violet means the aggregator. An owner chip, a portal tab and an agent switch take their owner's hue. Blue also carries Soob's primary action, focus and the current step. The customer, as an owner, is neutral grey. Neither hue is ever used to decorate.
+**The One Owner Colour Rule.** Blue means Soob and violet means the operator. An owner chip, a portal tab and an agent switch take their owner's hue. Blue also carries Soob's primary action, focus and the current step. The customer, as an owner, is neutral grey. Neither hue is ever used to decorate.
 
 **The Four Signals Rule.** Saturated colour appears only for an owner, a breach, a low-confidence verdict or an approval. If a new element is coloured and is none of those, make it neutral.
 
@@ -392,7 +392,7 @@ Each state hue comes as a set of four: a solid (`danger`), a wash (`-soft`), an 
 
 ### Hierarchy
 
-- **Headline** (600, 1.625rem, 2rem line, -0.025em): the case title in the console and the aggregator portal's page titles.
+- **Headline** (600, 1.625rem, 2rem line, -0.025em): the case title in the console and the operator portal's page titles.
 - **Title** (600, 1.3125rem, 1.75rem line): page titles on Overview, Incidents and Scorecard, the verdict statement (tight tracking) and agent stat figures.
 - **Title Small** (600, 1.125rem, 1.625rem line): the queue heading, the Agents heading and the agent's name.
 - **Heading** (600, 1rem, 1.5rem line): the state-panel title and the partner's name in the portal header.
@@ -477,8 +477,8 @@ Precise and quiet: state over decoration. Components are hand-built on Tailwind 
 
 ### Chips
 
-- **Style:** 20px tall (24px for the medium size), 6px radius, no border, Label type, an optional 6px dot. Each tone is the wash fill and text colour of one hue: neutral (Well and Muted Text), Soob, aggregator, danger, warning and success. A `plain` chip drops the fill and keeps the text colour, for quiet list rows.
-- **Owner Chip:** always dotted. Soob in blue, the named aggregator in violet, the customer in neutral grey, "Owner unknown" in amber. It shows ownership everywhere: queue rows, the verdict, incident lists. Queue rows use the quiet, unfilled form.
+- **Style:** 20px tall (24px for the medium size), 6px radius, no border, Label type, an optional 6px dot. Each tone is the wash fill and text colour of one hue: neutral (Well and Muted Text), Soob, operator, danger, warning and success. A `plain` chip drops the fill and keeps the text colour, for quiet list rows.
+- **Owner Chip:** always dotted. Soob in blue, the named operator in violet, the customer in neutral grey, "Owner unknown" in amber. It shows ownership everywhere: queue rows, the verdict, incident lists. Queue rows use the quiet, unfilled form.
 - **Status:** stage chips (Fixed in green, Rejected in red, others neutral) and the customer-count chip on incidents.
 
 ### Cards / Containers
@@ -500,7 +500,7 @@ Precise and quiet: state over decoration. Components are hand-built on Tailwind 
 
 - **Icon rail (staff):** 64px wide, no fill. Items are 56px wide, stacked icon (18px, 1.75 stroke) over an 11px label, 10px radius. At rest they are Muted Text and fill Well on hover. The current item fills Selected with the Whisper shadow, Ink Text, and a Relay Blue Text icon. Review carries a round tabular count badge in Relay Blue at its top end corner.
 - **Appearance menu:** a 36px palette button on the rail that opens a 352px Sheet panel to its logical end (16px radius, Float shadow, Hairline ring, 20px padding). It holds a Theme segmented control (system, light, dark), light and dark colour swatches in a five-column grid, Surfaces (glass or solid), Density (comfortable or compact) and a reset. Escape or a click outside closes it. The choice is saved in the browser and set as data attributes on `<html>` before the first paint.
-- **Partner header:** 56px Sheet with a Hairline under it, the aggregator's 32px violet monogram tile and name, and text tabs whose current state is Partner Violet Text with a 2px violet underline. "Powered by CaseRelay" sits in Subtle Text from 768px.
+- **Partner header:** 56px Sheet with a Hairline under it, the operator's 32px violet monogram tile and name, and text tabs whose current state is Partner Violet Text with a 2px violet underline. "Powered by CaseRelay" sits in Subtle Text from 768px.
 - **Presenter bar:** demo-only, on ink at the bottom so it reads as "not the product". Hidden until Shift+D, with nothing left on screen when closed.
 - **Language toggle:** visible in every frame, a 32px ghost link with the languages icon; on the rail it stacks icon over label.
 
@@ -533,7 +533,7 @@ Assistant bubbles are Sheet with a Hairline border and Whisper shadow; customer 
 ### Kbd, Switch, Skeleton and State Panel
 
 - **Kbd:** an 18px Geist Mono key hint at 11px on a 10% tint of the current colour, no border. Always left to right.
-- **Switch:** 36 by 20px, fully round. Off is Well with a Field Edge border; on is solid Relay Blue (or Partner Violet for an aggregator's agent). The white thumb slides 150ms and mirrors in Arabic.
+- **Switch:** 36 by 20px, fully round. Off is Well with a Field Edge border; on is solid Relay Blue (or Partner Violet for an operator's agent). The white thumb slides 150ms and mirrors in Arabic.
 - **Skeleton:** Hairline blocks at 6px radius that pulse gently and hold still under reduced motion.
 - **State Panel:** the shared empty, error and not-found state: a 40px icon tile (Well with a Hairline border, or Breach Red Wash with a red edge for errors) at 10px radius, a Heading title, a Body line in Muted Text and an optional retry button, centred with 48px above and below.
 
@@ -561,7 +561,7 @@ All motion uses one curve, `cubic-bezier(0.23, 1, 0.32, 1)`, and appears only wh
 ### Do:
 
 - **Do** keep working surfaces neutral: one Sheet frame (`surface`) over the Canvas glow, with Well fills for anything folded or quoted.
-- **Do** show ownership with the Owner Chip: blue for Soob, violet for the aggregator, grey for the customer, amber for unknown.
+- **Do** show ownership with the Owner Chip: blue for Soob, violet for the operator, grey for the customer, amber for unknown.
 - **Do** show selection as the Selected fill with the Whisper shadow, never a border or a side bar.
 - **Do** put the AI tag on every AI output, with its confidence on every AI judgment where it is read in full, and show low confidence in red rather than hiding it.
 - **Do** use logical utilities (`ms-`, `pe-`, `start-`, `text-start`, `border-s`) and flip directional icons with `rtl:-scale-x-100`.

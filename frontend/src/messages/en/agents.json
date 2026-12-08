@@ -16,7 +16,7 @@
     "l2": "L2 reviewer",
     "l2Role": "Approves every verdict",
     "human": "Person",
-    "note": "Nothing reaches a customer or an aggregator until a person approves it."
+    "note": "Nothing reaches a customer or an operator until a person approves it."
   },
   "overview": {
     "model": "Model",
@@ -82,7 +82,7 @@
     },
     "locked": "Always on",
     "lockedReason": "Customers can always reach a person.",
-    "partner": "Aggregators' own agents connect on their side, over MCP.",
+    "partner": "Operators' own agents connect on their side, over MCP.",
     "planned": "Not built yet: on the roadmap, not in this demo."
   },
   "settings": {
@@ -135,7 +135,7 @@
     },
     "owner": {
       "soob": "Soob",
-      "aggregator": "Aggregator",
+      "aggregator": "Operator",
       "customer": "Customer",
       "unknown": "Unknown"
     },

@@ -8,7 +8,7 @@ import { demoApiKey, maskKey } from "./select";
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
 const KEY = demoApiKey("nova");
 const base = {
-  endpoint: "https://mcp.caserelay.soob.sa/v1/aggregators/nova",
+  endpoint: "https://mcp.caserelay.soob.sa/v1/operators/nova",
   apiKey: KEY,
   connected: true,
   agentName: "Nova Assist",

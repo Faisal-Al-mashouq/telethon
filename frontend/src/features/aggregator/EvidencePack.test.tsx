@@ -53,12 +53,12 @@ describe("EvidencePack", () => {
   it("sets their orders against the other aggregators' total, with no names", () => {
     renderIn("en", <EvidencePack pack={packFor(5)} />);
     const block = screen.getByRole("group", {
-      name: "Compared with the other aggregators",
+      name: "Compared with the other operators",
     });
     expect(block).toHaveTextContent("eSIM profiles released since 09:40");
     expect(block).toHaveTextContent("Your orders");
     expect(block).toHaveTextContent("0 of 23");
-    expect(block).toHaveTextContent("Other aggregators on Soob");
+    expect(block).toHaveTextContent("Other operators on Soob");
     expect(block).toHaveTextContent("61 of 63");
     expect(block).not.toHaveTextContent(/Rawabi|Sahab/);
   });
@@ -67,7 +67,7 @@ describe("EvidencePack", () => {
     renderIn("en", <EvidencePack pack={packFor(3)} />);
     expect(
       screen.queryByRole("group", {
-        name: "Compared with the other aggregators",
+        name: "Compared with the other operators",
       }),
     ).not.toBeInTheDocument();
   });

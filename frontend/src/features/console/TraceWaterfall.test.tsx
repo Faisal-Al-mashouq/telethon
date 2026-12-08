@@ -15,7 +15,7 @@ describe("TraceWaterfall", () => {
     );
     expect(failing).toHaveLength(1);
     expect(failing[0]).toHaveTextContent("Failing span");
-    expect(failing[0]).toHaveTextContent("Aggregator");
+    expect(failing[0]).toHaveTextContent("Operator");
   });
 
   it("keeps span names left-to-right inside Arabic", () => {

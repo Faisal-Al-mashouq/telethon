@@ -56,9 +56,7 @@ describe("StorefrontCard", () => {
     expect(card().querySelector("[data-tone]")).toHaveTextContent("Paused");
     expect(changeTime("Paused")).toHaveTextContent("11:02");
     expect(
-      region.getByText(
-        /Shoppers are shown other aggregators' plans meanwhile\./,
-      ),
+      region.getByText(/Shoppers are shown other operators' plans meanwhile\./),
     ).toBeInTheDocument();
     expect(region.queryByText("Fix posted")).not.toBeInTheDocument();
     expect(region.queryByText(SIMULATED)).not.toBeInTheDocument();
@@ -110,12 +108,12 @@ describe("StorefrontCard", () => {
     expect(
       region.getByText("نوفا 5G بلا حدود (شريحة إلكترونية)"),
     ).toBeInTheDocument();
-    expect(region.getByText("من المجمّع نوفا موبايل")).toBeInTheDocument();
+    expect(region.getByText("من المشغّل نوفا موبايل")).toBeInTheDocument();
     expect(card("واجهة المتجر").querySelector("[data-tone]")).toHaveTextContent(
       "موقوف مؤقتًا",
     );
     expect(
-      region.getByText(/باقات المجمّعين الآخرين في هذه الأثناء/),
+      region.getByText(/باقات المشغّلين الآخرين في هذه الأثناء/),
     ).toBeInTheDocument();
   });
 });

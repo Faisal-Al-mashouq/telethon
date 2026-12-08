@@ -8,9 +8,9 @@ Telethon hackathon, **Track 2 (telecom AI)**. We're building for **T2 (Saudi)**.
 Team: Faisal, Ajlan, Nawaf.
 
 - **Product: CaseRelay** (confidential: don't share outside the team). Soob's support runs on email,
-  and a fault at an aggregator takes days to fix. CaseRelay relays one diagnosed, approved case from the
+  and a fault at an operator takes days to fix. CaseRelay relays one diagnosed, approved case from the
   customer to whoever owns the fault, so it closes in hours.
-- **Users:** Soob customers (chat and voice, AR/EN), Soob's L2 reviewers, aggregator teams and their
+- **Users:** Soob customers (chat and voice, AR/EN), Soob's L2 reviewers, operator teams and their
   AI agents (over MCP), and Soob's support lead. Demo: Scenario 5, an eSIM fault at Nova Mobile.
   See `REPORT.md` for the click-path and `PRODUCT.md` for the product truth.
 - **Start here:** `REPORT.md` says what exists, how to run it and what's still open.

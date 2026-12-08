@@ -402,3 +402,53 @@ found in the code and left for a later pass:
   the same thing, so the network is the host network (الشبكة المضيفة).
 - **A guard test** (`frontend/src/i18n/wording.test.ts`) fails if a message, the exported demo
   content or the agents' catalogue says "aggregator" or مجمّع again.
+
+## Product calls from the judge-question rounds (8 Dec 2026)
+
+The team went through the questions a judge is likely to ask. These are the calls that came out
+of it. The agreed answers are in `docs/JUDGE-QA.md`.
+
+- **One product, two ways in.** Sentinel sees a fault first, or a customer reports it first.
+  Sentinel finds the affected customers and gets them repaired before they call; the relay gets a
+  cause inside an operator fixed by that operator.
+  The pitch needed one story, and without this the two halves read as two products that both
+  handle an eSIM fault at Nova. The join between them (a Sentinel incident going out through the
+  operator bridge) is not built and is named as the next step.
+- **One rule for approvals.** "A person approves everything" was not true of Sentinel's automatic
+  retries. The rule that holds for both halves: a person approves every diagnosis an AI writes,
+  anything sent to another company or run on its systems, and any fix over 200 customers. Only a
+  low-risk, reversible retry on Soob's own systems runs alone.
+- **One unit of value: a support contact, at SAR 6.59.** The deck's figure (floor wage, GOSI and
+  seat over 739 contacts per agent a month). SAR 11 and the first model are retired. The relay's
+  return is stated in the same unit as Sentinel's (contacts shortened and repeats removed), so the
+  business slide adds up to one number.
+- **"Fixed" should mean verified, and in the relay it doesn't yet.** Sentinel counts a customer as
+  fixed only when the follow-up event arrives. The relay takes the operator's word. The answer
+  says so and names it as the relay's next step (GAPS 29).
+- **The relay's new idea is the comparison across operators.** Soob sells for every operator, so
+  the others are a control group no single operator has. Ticket exchange between companies
+  (e-bonding, TMF621) and agents reading tickets over MCP already exist, so neither is pitched as
+  the invention.
+- **No listing pause.** #21 marked a failing product as paused on Soob after an approval, and
+  reopened it once an install confirmed the fix. Removed in #25: pausing a listing stops too much
+  for one fault.
+- **The buyer pays per line; its partners join free; Soob is the pilot, not the money case.** The
+  deck (rev 7) is the source of truth: any Saudi MNO, MVNO or MVNO platform buys, at a proposed
+  SAR 0.80 or 1.00 per line per year. An earlier draft of these docs had Soob as the only payer;
+  at about 250,000 lines its return is below 1×. Partners (host MNOs, MVNEs, eSIM vendors, the
+  MVNOs on a platform) join free, because a fee would give them a reason to stay on email. The
+  docs say "partner operators join free", since "operator" on the slides is the buyer.
+- **The clock times an SLA that already exists.** CaseRelay doesn't set one. We assume each
+  operator's agreement with Soob carries an SLA; the demo uses 4, 6 and 8 hours. Where there is
+  none, the scorecard is the record to negotiate from.
+- **A person stays at L2.** One approval names a partner as at fault and messages every affected
+  customer. The standing approval keeps that to one decision per fault.
+- **No webhook before the deadline.** It is the right next step for operators that won't watch a
+  portal, but it adds nothing a judge can see, so it is named as next and not built.
+- **The stage runs without a model key.** A wrong verdict on stage costs more than saying that L1
+  is scripted there. With a key the model chooses its own read-only checks; the case's verdict
+  stays the written one.
+- **Confidence is not accuracy.** The 92% is written into the demo case. The measure for a pilot
+  is how often the reviewer changes L1's verdict.
+- **Return to Soob and "Stop auto-join" stay out of the stage path.** Both are built and tested,
+  and kept for questions.

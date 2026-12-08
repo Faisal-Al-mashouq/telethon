@@ -309,7 +309,15 @@
     "incident": {
       "open": "مفتوحة",
       "mitigating": "قيد الإصلاح",
-      "resolved": "تم الإصلاح"
+      "resolved": "تم الإصلاح",
+      "fixedWithPeople": {
+        "zero": "تم الإصلاح · {count} عند موظف",
+        "one": "تم الإصلاح · {count} عند موظف",
+        "two": "تم الإصلاح · {count} عند موظف",
+        "few": "تم الإصلاح · {count} عند موظف",
+        "many": "تم الإصلاح · {count} عند موظف",
+        "other": "تم الإصلاح · {count} عند موظف"
+      }
     },
     "precase": {
       "open": "مفتوحة",

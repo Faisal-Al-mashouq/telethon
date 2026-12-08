@@ -72,7 +72,10 @@ export function IncidentDetail({
             size="md"
           />
           <CustomerCount count={incident.blastRadius} scope={incident.id} />
-          <IncidentStatusChip status={incident.status} />
+          <IncidentStatusChip
+            status={incident.status}
+            remediation={incident.remediation}
+          />
           <ConfidenceMeter value={incident.confidence} />
         </div>
         <p className="tabular mt-3 flex flex-wrap gap-x-2 text-sm text-fg-muted">

@@ -62,7 +62,10 @@ export function IncidentList({
                   <span className="tabular text-xs text-fg-muted">
                     {tc("customers", { count: incident.blastRadius })}
                   </span>
-                  <IncidentStatusChip status={incident.status} />
+                  <IncidentStatusChip
+                    status={incident.status}
+                    remediation={incident.remediation}
+                  />
                 </span>
                 <span aria-hidden="true" className="block">
                   <FixProgressBar

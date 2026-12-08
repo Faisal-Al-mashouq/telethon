@@ -285,7 +285,11 @@
     "incident": {
       "open": "Open",
       "mitigating": "Fixing",
-      "resolved": "Fixed"
+      "resolved": "Fixed",
+      "fixedWithPeople": {
+        "one": "Fixed · {count} with a person",
+        "other": "Fixed · {count} with a person"
+      }
     },
     "precase": {
       "open": "Open",

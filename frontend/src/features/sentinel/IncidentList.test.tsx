@@ -24,7 +24,9 @@ describe("IncidentList", () => {
     expect(esim).toHaveAttribute("aria-pressed", "true");
     expect(within(esim).getByText("Nova Mobile")).toBeInTheDocument();
     expect(within(esim).getByText("312 customers")).toBeInTheDocument();
-    expect(within(esim).getByText("Fixing")).toBeInTheDocument();
+    expect(
+      within(esim).getByText("Fixed · 3 with a person"),
+    ).toBeInTheDocument();
     expect(within(esim).getByText("Detected in 0.4 s")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /route B/ })).toHaveAttribute(
       "aria-pressed",

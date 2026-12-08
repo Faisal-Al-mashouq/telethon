@@ -60,8 +60,9 @@ export const agents: Record<AgentId, AgentDefinition> = {
       en: "Talks to customers in chat and on calls, finds their order and opens a case when it can't help.",
       ar: "يخدم العملاء في المحادثة والمكالمات، ويحدد طلبهم، ويفتح بلاغًا إذا لم يستطع حل المشكلة.",
     },
-    model: "relay-frontdoor",
-    version: "v3.2",
+    // The backend's default (L0_MODEL); with no key set, L0 is rule-based and L1 rigged.
+    model: "gpt-oss-120b",
+    version: "OpenAI-compatible API",
     knowledge: [
       source({
         id: "plans",
@@ -163,8 +164,9 @@ export const agents: Record<AgentId, AgentDefinition> = {
       en: "Reads traces, logs and records, then proposes who owns the fault. A person approves every verdict.",
       ar: "يقرأ التتبعات والسجلات والبيانات، ثم يقترح المسؤول عن العطل. ويعتمد موظف كل حكم.",
     },
-    model: "relay-investigator",
-    version: "v2.7",
+    // The backend's default (L0_MODEL); with no key set, L0 is rule-based and L1 rigged.
+    model: "gpt-oss-120b",
+    version: "OpenAI-compatible API",
     knowledge: [
       source({
         id: "runbooks",

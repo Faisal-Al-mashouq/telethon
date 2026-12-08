@@ -14,8 +14,15 @@ const stat = (label: string) =>
   screen.getByText(label, { selector: "dt" }).parentElement!;
 
 describe("AgentOverview", () => {
-  it("names the agent, its model and that it's online", () => {
-    renderIn("en", <AgentOverview agent={agents.l1} stats={stats} />);
+  it("names the agent, its model and that it's online when the backend calls a model", () => {
+    renderIn(
+      "en",
+      <AgentOverview
+        agent={agents.l1}
+        stats={stats}
+        model="openai/gpt-oss-120b"
+      />,
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: "L1 investigator" }),
     ).toBeInTheDocument();
@@ -25,6 +32,35 @@ describe("AgentOverview", () => {
       screen.getByText("gpt-oss-120b · OpenAI-compatible API"),
     ).toBeInTheDocument();
     expect(screen.getByText(/proposes who owns the fault/)).toBeInTheDocument();
+  });
+
+  it("says L1 runs scripted and L0 rule-based when there is no model key, never Online", () => {
+    const { unmount } = renderIn(
+      "en",
+      <AgentOverview agent={agents.l1} stats={stats} model={null} />,
+    );
+    expect(screen.getByText("Scripted (no model key)")).toBeInTheDocument();
+    expect(screen.queryByText("Online")).not.toBeInTheDocument();
+    expect(screen.queryByText(/gpt-oss-120b/)).not.toBeInTheDocument();
+    unmount();
+    renderIn(
+      "en",
+      <AgentOverview agent={agents.l0} stats={stats} model={null} />,
+    );
+    expect(screen.getByText("Rule-based (no model key)")).toBeInTheDocument();
+    expect(screen.queryByText("Online")).not.toBeInTheDocument();
+  });
+
+  it("claims no status while it doesn't know yet", () => {
+    renderIn("en", <AgentOverview agent={agents.l1} stats={stats} />);
+    expect(screen.queryByText("Online")).not.toBeInTheDocument();
+    expect(screen.queryByText(/no model key/)).not.toBeInTheDocument();
+  });
+
+  it("marks the 30-day figures as sample", () => {
+    renderIn("en", <AgentOverview agent={agents.l0} stats={stats} />);
+    const period = screen.getByText("Last 30 days").parentElement!;
+    expect(period).toHaveTextContent("Sample · 30 days");
   });
 
   it("shows L1's verdicts, accuracy and AI-tagged confidence", () => {
@@ -59,10 +95,28 @@ describe("AgentOverview", () => {
   });
 
   it("speaks Arabic", () => {
-    renderIn("ar", <AgentOverview agent={agents.l1} stats={stats} />);
+    const { unmount } = renderIn(
+      "ar",
+      <AgentOverview
+        agent={agents.l1}
+        stats={stats}
+        model="openai/gpt-oss-120b"
+      />,
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: "المحقق L1" }),
     ).toBeInTheDocument();
     expect(screen.getByText("متصل")).toBeInTheDocument();
+    expect(screen.getByText("آخر 30 يومًا").parentElement!).toHaveTextContent(
+      "عيّنة · 30 يومًا",
+    );
+    unmount();
+    renderIn(
+      "ar",
+      <AgentOverview agent={agents.l1} stats={stats} model={null} />,
+    );
+    expect(
+      screen.getByText("مسار مبرمج (دون مفتاح للنموذج)"),
+    ).toBeInTheDocument();
   });
 });

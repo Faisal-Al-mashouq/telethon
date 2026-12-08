@@ -27,6 +27,19 @@ describe("AgentPicker", () => {
     expect(l0).not.toHaveAttribute("aria-current");
   });
 
+  it("marks the agents online only when the backend calls a model", () => {
+    const { unmount } = renderIn(
+      "en",
+      <AgentPicker current="l1" model="openai/gpt-oss-120b" />,
+    );
+    expect(screen.getAllByTitle("Online")).toHaveLength(2);
+    unmount();
+    renderIn("en", <AgentPicker current="l1" model={null} />);
+    expect(screen.queryByTitle("Online")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Rule-based (no model key)")).toBeInTheDocument();
+    expect(screen.getByTitle("Scripted (no model key)")).toBeInTheDocument();
+  });
+
   it("shows the L2 reviewer as the last step, not as an agent to open", () => {
     renderIn("en", <AgentPicker current="l0" />);
     expect(screen.getByText("L2 reviewer")).toBeInTheDocument();

@@ -1,5 +1,4 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { agents } from "@/data/agents";
 import { initialAgentConfig, useAgentConfig } from "@/store/agentConfig";
@@ -25,11 +24,12 @@ describe("ToolList", () => {
     expect(item("group_into_incident")).toHaveTextContent("Write");
   });
 
-  it("marks what L1's model really calls, and the tools that aren't built yet, without a switch", () => {
+  it("marks what L1 really calls, and the tools that aren't built yet, without a switch", () => {
     renderIn("en", <ToolList agent={agents.l1} />);
     const traces = item("logfire.query_traces");
-    expect(traces).toHaveTextContent("Model tool");
-    expect(within(traces).getByRole("switch")).toBeInTheDocument();
+    // The scripted L1 calls these too when there's no key, so it's L1's tool, not only the model's.
+    expect(traces).toHaveTextContent("L1 tool");
+    expect(within(traces).queryByRole("switch")).not.toBeInTheDocument();
     for (const id of ["absher.match_id", "group_into_incident"]) {
       const planned = item(id);
       expect(planned).toHaveTextContent("Planned");
@@ -56,18 +56,38 @@ describe("ToolList", () => {
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
-  it("turns a tool off and on", async () => {
-    const user = userEvent.setup();
+  it("offers no switch and promises no effect, since nothing in an investigation reads one", () => {
     renderIn("en", <ToolList agent={agents.l1} />);
-    const toggle = screen.getByRole("switch", {
-      name: "Allow logfire.query_metrics",
-    });
-    expect(toggle).toBeChecked();
-    await user.click(toggle);
-    expect(toggle).not.toBeChecked();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(
-      useAgentConfig.getState().settings.tools.l1["logfire.query_metrics"],
-    ).toBe(false);
+      screen.getByText("The tools L1 calls while it investigates."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/takes effect/)).not.toBeInTheDocument();
+  });
+
+  it("draws every built tool at full strength, even one a saved setting once turned off", () => {
+    useAgentConfig.setState({
+      settings: {
+        ...useAgentConfig.getState().settings,
+        tools: {
+          ...useAgentConfig.getState().settings.tools,
+          l1: { "aggregator.status": false },
+        },
+      },
+    });
+    renderIn("en", <ToolList agent={agents.l1} />);
+    expect(item("aggregator.status")).not.toHaveClass("opacity-60");
+  });
+
+  it("lists the planned tools in their own group under the built ones", () => {
+    renderIn("en", <ToolList agent={agents.l0} />);
+    const built = screen.getByRole("list", { name: "Built" });
+    const planned = screen.getByRole("list", { name: "Planned" });
+    expect(within(built).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(planned).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      built.compareDocumentPosition(planned) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("mentions the aggregators' own agents only on L1", () => {
@@ -81,12 +101,14 @@ describe("ToolList", () => {
   it("speaks Arabic", () => {
     const { unmount } = renderIn("ar", <ToolList agent={agents.l1} />);
     expect(
-      screen.getByRole("switch", { name: "السماح بـ orders.read" }),
+      screen.getByText("الأدوات التي يستدعيها L1 أثناء التحقيق."),
     ).toBeInTheDocument();
-    expect(item("orders.read")).toHaveTextContent("أداة للنموذج");
+    expect(item("orders.read")).toHaveTextContent("أداة L1");
     expect(item("absher.match_id")).toHaveTextContent("مخطط لها");
     unmount();
     renderIn("ar", <ToolList agent={agents.l0} />);
     expect(item("lookup_order")).toHaveTextContent("خطوة مبرمجة");
+    expect(screen.getByText(/لذلك لا يمكن إيقافها/)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "مخطط لها" })).toBeInTheDocument();
   });
 });

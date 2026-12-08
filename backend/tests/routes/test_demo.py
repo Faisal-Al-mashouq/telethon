@@ -181,13 +181,14 @@ def test_notifications_only_go_to_cases_an_approval_covers(
         return response.json()
 
     seed_aggregator_cases = set(store.snapshot().aggregator_cases)
+    seeded = len(store.snapshot().notifications)
     post({"type": "spawn", "count": 3, "scenarioId": 5})
     post({"type": "trigger", "scenarioId": 5})
     post({"type": "trigger", "scenarioId": 1})
     tick_for(clock, store, 30)
 
     state = client.get("/api/state").json()
-    assert state["notifications"] == []
+    assert state["notifications"][seeded:] == []
     assert set(state["aggregatorCases"]) == seed_aggregator_cases
 
     incident_id = state["cases"][_last_scenario_5(state)]["incidentId"]
@@ -201,9 +202,9 @@ def test_notifications_only_go_to_cases_an_approval_covers(
     state = client.get("/api/state").json()
     covered = set(state["incidents"][incident_id]["caseIds"])
     assert len(covered) == 5
-    notified = {n["caseId"] for n in state["notifications"]}
+    notified = {n["caseId"] for n in state["notifications"][seeded:]}
     assert notified == covered
-    kinds = {(n["caseId"], n["kind"]) for n in state["notifications"]}
+    kinds = {(n["caseId"], n["kind"]) for n in state["notifications"][seeded:]}
     assert kinds == {(c, k) for c in covered for k in ("ack", "fixed")}
     assert len(set(state["aggregatorCases"]) - seed_aggregator_cases) == 1
 

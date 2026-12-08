@@ -48,6 +48,32 @@ def test_builds_the_same_initial_data_as_the_typescript() -> None:
         assert list(initial[key]) == list(STORY["initial"][key]), key
 
 
+def test_seeds_the_updates_the_seeded_approvals_and_fixes_already_sent() -> None:
+    d = engine.create_initial_data(T0)
+
+    def at(case_id: str, kind: str) -> int:
+        case = d.cases[case_id]
+        if kind == "fixed":
+            assert case.fixed_at is not None
+            return case.fixed_at
+        return next(a.at for a in case.actions if a.kind == "approved")
+
+    expected = [
+        ("CR-24701", "ack"),
+        ("CR-24701", "fixed"),
+        ("CR-24772", "ack"),
+        ("CR-24772", "fixed"),
+        ("CR-24790", "ack"),
+    ]
+    assert [(n.case_id, n.kind, n.at) for n in d.notifications] == [
+        (case_id, kind, at(case_id, kind)) for case_id, kind in expected
+    ]
+    assert len({n.id for n in d.notifications}) == len(expected)
+    for n in d.notifications:
+        assert n.customer_id == d.cases[n.case_id].customer_id
+        assert n.locale == d.customers[n.customer_id].language
+
+
 def test_tick_never_opens_an_aggregator_case() -> None:
     for state in story_states():
         before = set(state.aggregator_cases)
@@ -107,6 +133,7 @@ def test_a_triggered_case_reaches_review_when_l1_finishes() -> None:
 
 def test_a_case_joining_an_incident_is_notified_only_once_it_is_approved() -> None:
     d = engine.create_initial_data(T0)
+    seeded = len(d.notifications)
     d = engine.trigger_scenario(d, 5, T0)
     d = engine.trigger_scenario(d, 5, T0)
     d = engine.tick(d, T0 + 12 * SEC)
@@ -116,7 +143,7 @@ def test_a_case_joining_an_incident_is_notified_only_once_it_is_approved() -> No
 
     d = engine.spawn_customers(d, 1, 5, T0 + 20 * SEC)
     assert len(d.incidents[incident_id].case_ids) == 3
-    assert d.notifications == []
+    assert d.notifications[seeded:] == []
 
     d = engine.approve(d, lead_id, "layla", T0 + 30 * SEC)
     d = engine.spawn_customers(d, 1, 5, T0 + 40 * SEC)
@@ -124,7 +151,7 @@ def test_a_case_joining_an_incident_is_notified_only_once_it_is_approved() -> No
 
     assert late.incident_id == incident_id
     assert [a.kind for a in late.actions] == ["covered"]
-    notified = [n.case_id for n in d.notifications]
+    notified = [n.case_id for n in d.notifications[seeded:]]
     assert sorted(notified) == sorted(d.incidents[incident_id].case_ids)
 
 

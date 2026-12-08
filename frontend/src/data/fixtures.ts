@@ -346,6 +346,8 @@ export interface SeedCase {
   approvedMinutesAgo?: number;
   approvedBy?: string;
   aggregatorCaseId?: string;
+  /** This customer's own words, when the scenario's usual statement would repeat another case's. */
+  statement?: Localized;
 }
 
 export const seedCases: SeedCase[] = [
@@ -364,6 +366,10 @@ export const seedCases: SeedCase[] = [
     channel: "chat",
     openedMinutesAgo: 196,
     stage: "review",
+    statement: {
+      en: "port in rejected again, what's the reason?",
+      ar: "نقل الرقم انرفض مرة ثانية، وش السبب؟",
+    },
   },
   {
     id: "CR-24818",
@@ -382,6 +388,10 @@ export const seedCases: SeedCase[] = [
     openedMinutesAgo: 118,
     stage: "review",
     incidentId: "INC-0409",
+    statement: {
+      en: "new sim still says activating after 2 days??",
+      ar: "استلمت شريحة روابي من يومين وما فيها شبكة نهائيًا، وش السالفة؟",
+    },
   },
   {
     id: "CR-24823",
@@ -391,6 +401,10 @@ export const seedCases: SeedCase[] = [
     openedMinutesAgo: 96,
     stage: "review",
     incidentId: "INC-0409",
+    statement: {
+      en: "Got the Rawabi SIM the day before yesterday, still no signal and the app says activating.",
+      ar: "الشريحة وصلت أمس الأول وللحين مكتوب جاري التفعيل.",
+    },
   },
   {
     id: "CR-24826",
@@ -437,6 +451,10 @@ export const seedCases: SeedCase[] = [
     approvedMinutesAgo: 1580,
     approvedBy: "majed",
     aggregatorCaseId: "AC-1034",
+    statement: {
+      en: "Hi, the SIM was delivered two days ago. I put it in but there's no network, just 'Activation in progress'.",
+      ar: "السلام عليكم، شريحتي الجديدة ما تفعلت للحين، ركبتها في الجوال وما فيه شبكة.",
+    },
   },
   {
     id: "CR-24701",

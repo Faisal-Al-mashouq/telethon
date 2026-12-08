@@ -38,6 +38,27 @@ describe("fixtures", () => {
     expect(esim.purchasedMinutesAgo).toBeLessThan(540);
   });
 
+  it("words the seeded complaints of one scenario differently, in both languages", () => {
+    const byScenario = new Map<number, typeof seedCases>();
+    for (const s of seedCases)
+      byScenario.set(s.scenarioId, [
+        ...(byScenario.get(s.scenarioId) ?? []),
+        s,
+      ]);
+    for (const [, group] of byScenario) {
+      const overrides = group.filter((s) => s.statement);
+      for (const s of overrides) {
+        expect(s.statement!.en.trim() && s.statement!.ar.trim()).toBeTruthy();
+      }
+      // At most one case per scenario falls back to the scenario's own statement.
+      expect(group.length - overrides.length).toBeLessThanOrEqual(1);
+      for (const lang of ["en", "ar"] as const) {
+        const texts = overrides.map((s) => s.statement![lang]);
+        expect(new Set(texts).size).toBe(texts.length);
+      }
+    }
+  });
+
   it("links every seeded aggregator case to a seeded case of the same scenario", () => {
     for (const ac of seedAggregatorCases) {
       const source = seedCases.find((c) => c.id === ac.sourceCaseId);

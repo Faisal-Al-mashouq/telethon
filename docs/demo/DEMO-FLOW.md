@@ -106,11 +106,12 @@ plus short L1 polls. **On stage, the stage tab is the only tab open on that back
 
 | Key | Action |
 |---|---|
-| `→`, `PageDown`, `Space`, `Enter`, on-screen **Next** | Next **build**: if the step's animation or live call is still running, the first press settles it (§2.4); the next press moves on. Same in RTL (clickers send PageDown) |
+| `→`, `PageDown`, `Space`, `Enter`, on-screen **Next** | Next **always responds**: if the frame is still animating (or a live fix is still verifying), the first press finishes it instantly (§2.4a); the next press moves on. Same in RTL (clickers send PageDown). Does nothing on step 8 once its figures have landed |
 | `←`, `PageUp`, on-screen **Back** | Previous step, shown in its settled state (no re-run of live actions) |
 | `R` then `R` within 3 s | Reset run: reset Sentinel + reset relay + prepare (§2.3), back to step 0. First R shows "Press R again to reset" in the top bar |
-| `A` then `A` within 4 s (step 6 only) | Approve, like the console |
-| `1`–`3` (step 8 only) | Pick the operator size |
+| `A` then `A` within 4 s (step 6 only) | Approve, like the console; once approved, A A moves on like Next |
+| `1`–`3` (step 8 only) | Pick the operator size (step 8 opens on 3, the national operator) |
+| `P` | Auto-play: the stage advances itself at the target pace (§2.4a), approving on step 6, and stops on step 8. Any other key (or a click on Back/Next) takes back control and then does its job. Presenter bar shows "Auto-play" |
 | `0`–`8` with Shift | Jump to a step (rehearsal) |
 | `.` or `B` | Blank the artboard to the background (clicker "blank" key); any key brings it back |
 | `F` | Toggle fullscreen |
@@ -136,7 +137,8 @@ and on `e.repeat`. Don't steal Shift+D.
 
 ### 2.4 The nine frames
 
-Times are the target pace for a ~105 s slot (step 0 and 8 can overlap the slides around the demo).
+Times are the first design's pace. **The speed pass (§2.4a) overrides the pace, captions and numbers in this
+table**: the pitch is 6 minutes in all, the demo slot ~1:30–1:45.
 
 | # | Name | Next does | Live UI region (1240) | Side (600) | Caption EN / AR | Tangible number | Live source → fallback |
 |---|---|---|---|---|---|---|---|
@@ -148,7 +150,7 @@ Times are the target pace for a ~105 s slot (step 0 and 8 can overlap the slides
 | 5 | L1 investigates (15 s) | entering: `spawn(20, 5)` (flag, default on) | The 7 tool calls tick in one by one (one every ~1.2 s on screen, whatever the real `atMs` was, because the run finished during prepare): mono tool name, short args, the finding, a signal dot. Then the verdict card: **L1 verdict · 92 %**, owner **Nova Mobile**, and the comparison bars **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35** | Counter: "21 customers · 1 incident" grows from 1 as the 20 spawned cases group | "L1 checks like an engineer: seven checks, each with its evidence." / «L1 يفحص كمهندس: سبعة فحوصات، لكل منها دليلها.» | `7 checks · 92% · Nova 0 of 23` / `7 فحوصات · 92% · نوفا 0 من 23` | `useL1Run(caseId)` calls + verdict; case verdict for the comparison → staged copy of the Scenario 5 plan and findings |
 | 6 | L2 approves (6 s) | **Next or A A**: `approve(caseId)` | The L2 decision card at console scale: the verdict sentence, owner, "21 customers", the **Approve and send** button with a large **A** key cap; first A arms ("Press A again"), second approves; then "Approved and sent · With Nova Mobile" stamp with Layla's name and time | Number panel: "1 approval → 21 customers told" | "A person approves the diagnosis: two key presses." / «شخص يوافق على التشخيص: ضغطتان.» | `A A · 1 approval → 21 customers` / `A A · موافقة واحدة ← 21 عميلًا` | `approve` result; if L1 isn't done yet, queue the approve and send it the moment the case reaches review (show "Approving as soon as L1 finishes") → staged stamp |
 | 7 | Partner fixes, customer told (20 s) | – | Nova's side: the operator case card with its SLA timer and Nova Assist's MCP steps appearing as they happen (`thread[]`: picked up → confirmed → fix posted), then **Fixed in {n} s**. Small "Nova Assist · connected over MCP" chip | `PhoneFrame`: two Arabic updates arrive in Hana's chat (`ack` then `fixed` notification bodies), the tracker moves to **تم الإصلاح** | "Nova's own agent fixes it over MCP, and Hana is told in Arabic." / «وكيل نوفا يصلحها عبر MCP، وتصل هناء رسالة بالعربية.» | `Fixed in {n} s · 21 told` / `أُصلحت خلال {n} ث · وصل التحديث إلى 21` | `data.aggregatorCases`, `data.notifications` → staged 17 s timeline |
-| 8 | At your scale (15 s) | Next cycles **250k → 2M → 8.1M** (starts on 250k, ends on Zain-size); then Next does nothing | Operator-size selector (segmented, 3 options, keys 1–3). For the chosen size, five big figures with count-up (600 ms): human contacts avoided / yr · SAR costs cut / yr · engineer hours freed / yr (FTE) · our fee / yr · return (×). Bridge line on top: "In our demo: 309 of 312 fixed before anyone called." | Number panel: "Fault contacts that never happen: {a} / yr" and the payback month; source note at the bottom (§5) in 22 px | "At your scale, from our money model's base case." / «على حجمكم، من الحالة الأساسية في نموذجنا المالي.» | `SAR 15.6M cut a year · 2.4×` (for the selected size) | `features/demo/scaleModel.ts` only |
+| 8 | At your scale (15 s) | Opens on **8.1M** (Zain-size, the pitch number); keys 1–3 switch to 250k / 2M / 8.1M; Next does nothing | Operator-size selector (segmented, 3 options, keys 1–3). For the chosen size, five big figures with count-up (600 ms): human contacts avoided / yr · SAR costs cut / yr · engineer hours freed / yr (FTE) · our fee / yr · return (×). Bridge line on top: "In our demo: 309 of 312 fixed before anyone called." | Number panel: "Fault contacts that never happen: {a} / yr" and the payback month; source note at the bottom (§5) in 22 px | "At your scale, from our money model's base case." / «على حجمكم، من الحالة الأساسية في نموذجنا المالي.» | `SAR 15.6M cut a year · 2.4×` (for the selected size) | `features/demo/scaleModel.ts` only |
 
 Notes on the frames:
 
@@ -163,6 +165,43 @@ Notes on the frames:
   default **on** (tangible: one human decision, 21 customers told).
 - The stage never shows a full phone number, an `ORD-` or `CR-` ID on the phone side, or a staff-only ID in large
   type. Case/incident IDs may appear small on the staff side (mono, 22 px).
+
+### 2.4a Speed pass (after walk 1, 2026-12-08)
+
+Walk 1 (`telethon-pitch/work/DEMO-FLOW-WALK-1.md`) found five defects; all are fixed and pinned in tests:
+
+1. **Big numbers overlapped their labels** (312, 21, SAR 3.9M, 2.0×, 240k). Cause: `cn()` (tailwind-merge) dropped
+   `leading-none` when a `text-[size]` class came after it, so a 140 px figure sat on an inherited 22 px line box.
+   `BigNumber` and `Figure` now put `leading-none` after the size. The walk script checks every `[data-big-number]`
+   against the label under it.
+2. **Next seemed ignored** on step 5: the reveal window (9.4 s) outlasted the last visible change (8.4 s), so the
+   settling press changed nothing. Every `revealMs` now ends on the frame's last visible change, and a press during a
+   **live** Sentinel fix lands it on the engine's end state at once (`completeFix`: 309 verified, 3 to a person, AR 217 ·
+   EN 92, valued at the run's own cost per contact); the stream catches up to the same numbers.
+3. **Step 7 waited ~18 s** for Nova Assist. The frame now replays the agent at the stage's own pace (`PARTNER_PACE`:
+   picked up 0.8 s, confirmed 2.0 s, fixed 3.2 s; reveal 3.7 s) with the engine's words and timestamps and "Fixed in
+   17 s" (`AGENT_STEP_SECONDS`), and Hana's phone shows both Arabic updates (ack at once, fixed with the fix). The live
+   agent finishes in the background (`pacedPartner` in `stagedRelay.ts`).
+4. **Step 8** opens on the national operator (8.1M lines → **SAR 15.6M cut a year · 2.4×**); 1/2/3 switch; Next never
+   cycles sizes.
+5. **Captions** are ≤ 8 words in EN and AR, shown whole (no ellipsis), one tangible number per frame.
+
+Pace: chat 0.7 s a bubble (replay ~6.5 s), L1's checks 0.6 s each (checks + verdict ~4.7 s), step 7 ~3.7 s.
+Auto-play dwell per frame (`autoPlay.ts`, from the frame's start): **5 · 10 · 7 · 11 · 10 · 9.5 · 6 (approve at 2) ·
+7.5 s**, then step 8 is read (~15 s): steps 0–8 in ~81 s. `scripts/stage-walk.mjs` walks it at a normal clicking pace
+and fails over 100 s.
+
+| # | Caption EN | Caption AR | Number EN / AR |
+|---|---|---|---|
+| 0 | Sentinel watches every event before anyone calls. | سنتينل يراقب كل حدث قبل أي اتصال. | 12,000 pilot lines watched / 12,000 خط ضمن التجربة |
+| 1 | One phone group fails after Nova's change. | مجموعة أجهزة واحدة تتعطل بعد تغيير نوفا. | 312 customers affected / 312 عميلًا متأثرًا |
+| 2 | Over our 200 cap, so a person approves. | فوق حدّنا البالغ 200، لذلك يوافق شخص. | 312 > 200 |
+| 3 | Counted fixed only once the download completes. | لا يُحتسب الإصلاح إلا بعد اكتمال التنزيل. | 309 fixed before anyone called / 309 أُصلحت قبل أي اتصال |
+| 4 | Hana writes in Arabic about her eSIM. | هناء تكتب بالعربية عن شريحتها الإلكترونية. | 0 order numbers asked / بلا رقم طلب |
+| 5 | L1 runs seven checks, each with evidence. | L1 يجري سبعة فحوصات، لكل منها دليل. | 92% sure it's Nova Mobile / ثقة 92٪: الخلل لدى نوفا موبايل |
+| 6 | A person approves the diagnosis: A A. | شخص يوافق على التشخيص: A A. | 1 approval → 21 customers / موافقة واحدة ← 21 عميلًا |
+| 7 | Nova's agent fixes it; Hana is told. | وكيل نوفا يصلحها، وتصل هناء رسالة. | Fixed in 17 s / أُصلحت خلال 17 ث |
+| 8 | At your scale, from our money model. | على حجمكم، من نموذجنا المالي. | SAR 15.6M cut a year · 2.4× |
 
 ### 2.5 Component and module plan (all new unless marked)
 
@@ -232,7 +271,7 @@ Tests: ChatScreen tests stay green; add a PhoneFrame test that the frame markup 
 
 **Stage chat replay (`StagePhoneChat.tsx`)**: always scripted, because the live chat is the customer's own scoped
 view and the stage follows the staff view. It reuses `MessageBubble` / `UpdateBubble` / `StatusTracker` from
-`features/chat` so it looks exactly like the product. Script (Arabic, ~1.2 s per bubble, typing dots between):
+`features/chat` so it looks exactly like the product. Script (Arabic, 0.7 s per bubble since the speed pass, typing dots between):
 
 1. L0 `l0.greeting` · 2. Hana: «الشريحة الإلكترونية ما تنزل» · 3. L0 `l0.askPhone` · 4. Hana: the masked number
 `05• ••• ••31` (never the full number on stage) · 5. L0 `l0.codeSent` with the masked number, then an OTP field

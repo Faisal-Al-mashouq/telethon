@@ -212,6 +212,7 @@ class SentinelEngine:
         self._bg_tick = 0
         self._bg_last = now
         self._bg_credit = 0.0
+        self._reset_at = now
         self.notifications_sent = 0
         self._last_sent: dict[str, int] = {}
         self.remediator = Remediator(
@@ -781,10 +782,12 @@ class SentinelEngine:
         return lines
 
     def events_per_second(self, now: int) -> float:
-        """Live and background events over the last 5 s (an inject's burst is not counted)."""
+        """Live and background events over the last 5 s (an inject's burst is not counted),
+        or over the time since the reset when that is shorter (so the opening frame is right)."""
         while self._rate and self._rate[0] <= now - RATE_WINDOW_MS:
             self._rate.popleft()
-        return round(len(self._rate) * 1_000 / RATE_WINDOW_MS, 1)
+        window = max(1_000, min(RATE_WINDOW_MS, now - self._reset_at))
+        return round(len(self._rate) * 1_000 / window, 1)
 
     @property
     def subscribers(self) -> int:

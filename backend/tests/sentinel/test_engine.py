@@ -488,3 +488,14 @@ def test_incident_detail_lists_its_precases(engine: SentinelEngine, clock: FakeC
     assert record.id is not None
     detail = engine.incident_detail(record.id)
     assert len(detail.precase_ids) == 37
+
+
+def test_events_per_second_is_not_diluted_right_after_a_reset(clock: FakeClock) -> None:
+    engine = SentinelEngine(background=True)
+    engine.reset(clock())
+    tick_until(engine, clock, 3_000)
+    early = engine.events_per_second(clock())
+    tick_until(engine, clock, 3_000)
+    later = engine.events_per_second(clock())
+    # Measured over the 3 s since the reset, not as if the feed had been quiet for 5 s.
+    assert early >= 0.8 * later

@@ -1611,7 +1611,7 @@ Backend build notes (playbooks, API and stream, 2026-12-08). None of these chang
 | 45 | `preventedValueSar` | A float on the wire (`407.0`, `8261.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
 | 46 | §8 preview "rendered for its first pre-case" with the ETA from now | Once a "fixing" message has gone out, the preview's ETA is the one computed when the first one was sent | Otherwise the shown text drifts a minute forward every minute and no longer matches what customers read |
 | 47 | `triangulation.cell.value` | Rounded to one decimal (was two) | The evidence (Python formatting) and the screen (Intl) rounded 1.15 differently: "1.1×" in one place, "1.2×" in the other |
-| 48 | §9 Overview `SentinelTile` (P2) | Built; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode or while the server is unreachable | Keeps the tab under the browser's per-host connection limit (§14) |
+| 48 | §9 Overview `SentinelTile` (P2) | Built, then replaced by the Overview's Sentinel lane (`SentinelLane`, `useSentinelSnapshot`, see `docs/OVERVIEW.md`), which keeps the same polling; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode or while the server is unreachable | Keeps the tab under the browser's per-host connection limit (§14) |
 
 ---
 

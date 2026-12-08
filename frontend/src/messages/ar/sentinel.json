@@ -110,6 +110,7 @@
   "detail": {
     "detected": "انرصدت بعد {time} من لحظة إمكانية رصدها",
     "affectedSince": "متأثرين من {time}",
+    "confidence": "ثقة التحديد",
     "rule": "القاعدة {id}"
   },
   "triangulation": {

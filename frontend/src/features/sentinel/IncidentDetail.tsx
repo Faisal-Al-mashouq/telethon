@@ -77,7 +77,10 @@ export function IncidentDetail({
             status={incident.status}
             remediation={incident.remediation}
           />
-          <ConfidenceMeter value={incident.confidence} />
+          <span className="flex items-center gap-2 text-sm text-fg-muted">
+            {t("detail.confidence")}
+            <ConfidenceMeter value={incident.confidence} />
+          </span>
         </div>
         <p className="tabular mt-3 flex flex-wrap gap-x-2 text-sm text-fg-muted">
           <span>

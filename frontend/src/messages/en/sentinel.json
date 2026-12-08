@@ -106,6 +106,7 @@
   "detail": {
     "detected": "Detected {time} after it became detectable",
     "affectedSince": "Affected since {time}",
+    "confidence": "Attribution confidence",
     "rule": "Rule {id}"
   },
   "triangulation": {

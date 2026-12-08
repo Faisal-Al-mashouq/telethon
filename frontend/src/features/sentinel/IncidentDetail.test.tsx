@@ -38,6 +38,9 @@ describe("IncidentDetail", () => {
       within(header).getByRole("meter", { name: "AI confidence" }),
     ).toHaveAttribute("aria-valuenow", "90");
     expect(
+      within(header).getByText("Attribution confidence"),
+    ).toBeInTheDocument();
+    expect(
       within(header).getByText("Detected 0.4 s after it became detectable"),
     ).toBeInTheDocument();
     expect(within(header).getByText(/^Affected since/)).toBeInTheDocument();
@@ -101,5 +104,6 @@ describe("IncidentDetail", () => {
     );
     expect(screen.getAllByText("نوفا موبايل").length).toBeGreaterThan(0);
     expect(screen.getByText("وين العطل")).toBeInTheDocument();
+    expect(screen.getByText("ثقة التحديد")).toBeInTheDocument();
   });
 });

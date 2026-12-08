@@ -383,3 +383,22 @@ found in the code and left for a later pass:
   HTTP. The MCP transport itself isn't built.
 - **Customer tracker route** (`/api/customer/tracker`) returns only what a customer may see: no
   order IDs.
+
+## Wording: "operator", not "aggregator"
+
+- **Nova, Rawabi and Sahab are called operators.** In telecom an aggregator is the company in
+  the middle, which is Soob's role. The brands Soob sells are operators (MVNOs), and some judges
+  work at such companies. Every screen, document and model prompt now says "operator"
+  (Arabic: المشغّل, one spelling, replacing both المجمّع and المجمِّع). Soob itself may still be
+  called an aggregator or enabler.
+- **The code keeps `aggregator`.** `aggregatorId`, the `aggregator` owner value,
+  `/api/aggregator/*`, `AGGREGATOR_TOKENS`, message keys and file names stay as they are:
+  renaming them would break the API contract and the TS/Python parity for nothing a person sees.
+  The one exception is L1's tool `operator.status` (was `aggregator.status`) and its `operator`
+  argument, because the review console prints both. L1's prompt tells the model to write
+  "operator" in prose and still return `"aggregator"` as the owner.
+- **Sentinel's "operator network" is now "host network".** Sentinel already used "operator" for
+  the mobile network a line rides on. With the brands called operators too, the two would read as
+  the same thing, so the network is the host network (الشبكة المضيفة).
+- **A guard test** (`frontend/src/i18n/wording.test.ts`) fails if a message, the exported demo
+  content or the agents' catalogue says "aggregator" or مجمّع again.

@@ -409,3 +409,12 @@ def test_l0_uses_a_model_only_when_a_key_is_set() -> None:
 
     assert l0_model(Settings()) is None
     assert isinstance(l0_model(Settings(l0_api_key="sk-test")), ChatCompletions)
+
+
+def test_every_configured_origin_gets_the_cors_header() -> None:
+    settings = Settings(frontend_origin="http://localhost:3700,http://127.0.0.1:3700")
+    client = TestClient(create_app(settings=settings, store=DemoStore()))
+
+    for origin in ("http://localhost:3700", "http://127.0.0.1:3700"):
+        response = client.get("/api/health", headers={"Origin": origin})
+        assert response.headers["access-control-allow-origin"] == origin

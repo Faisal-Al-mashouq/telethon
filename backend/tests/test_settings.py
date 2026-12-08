@@ -228,3 +228,30 @@ def test_rejects_an_l0_url_without_a_scheme() -> None:
 
 def test_never_shows_the_l0_key_in_the_settings_repr() -> None:
     assert "sk-secret" not in repr(load_settings({"L0_API_KEY": "sk-secret"}))
+
+
+def test_accepts_several_frontend_origins() -> None:
+    # The same front end opened as localhost, 127.0.0.1 or the laptop's LAN address (a phone).
+    s = load_settings(
+        {"FRONTEND_ORIGIN": "http://localhost:3700, http://127.0.0.1:3700/,http://192.168.1.5:3700"}
+    )
+
+    assert s.frontend_origins == (
+        "http://localhost:3700",
+        "http://127.0.0.1:3700",
+        "http://192.168.1.5:3700",
+    )
+
+
+def test_one_origin_is_a_list_of_one() -> None:
+    assert Settings().frontend_origins == ("http://localhost:3100",)
+
+
+def test_production_checks_every_origin() -> None:
+    with pytest.raises(SettingsError, match="https"):
+        load_settings({**PROD, "FRONTEND_ORIGIN": "https://demo.example.com,http://10.0.0.2:3000"})
+
+
+def test_every_origin_must_be_a_web_origin() -> None:
+    with pytest.raises(SettingsError, match="http"):
+        load_settings({"FRONTEND_ORIGIN": "http://localhost:3700,ftp://x"})

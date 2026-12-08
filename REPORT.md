@@ -18,7 +18,16 @@ CaseRelay turns a customer's complaint into one structured case and relays it th
 
 An operator gets the case in its own portal, or its own AI agent picks it up over MCP. An SLA clock
 runs, with reminders, until the fix is posted. Every affected customer hears what happened in their own
-language. Nothing leaves Soob until a person approves it. Product truth is in [PRODUCT.md](PRODUCT.md).
+language. Product truth is in [PRODUCT.md](PRODUCT.md).
+
+**Sentinel** is the other way in. It watches the service events Soob already receives, finds a fault
+before anyone calls and repairs each affected customer. The relay above is for what the events don't
+show, and for getting a cause inside an operator fixed by that operator. The two run side by side
+today; sending a Sentinel incident to the operator through the bridge is not built.
+
+**One rule for approvals.** A person at Soob approves every diagnosis an AI writes, anything sent to
+another company or run on its systems, and any fix that touches more than 200 customers. Only a
+low-risk, reversible retry on Soob's own systems for 200 customers or fewer runs alone.
 
 ## Status (7 Dec 2026)
 

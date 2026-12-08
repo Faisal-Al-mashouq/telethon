@@ -408,6 +408,21 @@ found in the code and left for a later pass:
 The team went through the questions a judge is likely to ask. These are the calls that came out
 of it. The agreed answers are in `docs/JUDGE-QA.md`.
 
+- **One product, two ways in.** Sentinel sees a fault first, or a customer reports it first.
+  Sentinel repairs the customers; the relay gets a cause inside an operator fixed by that operator.
+  The pitch needed one story, and without this the two halves read as two products that both
+  handle an eSIM fault at Nova. The join between them (a Sentinel incident going out through the
+  operator bridge) is not built and is named as the next step.
+- **One rule for approvals.** "A person approves everything" was not true of Sentinel's automatic
+  retries. The rule that holds for both halves: a person approves every diagnosis an AI writes,
+  anything sent to another company or run on its systems, and any fix over 200 customers. Only a
+  low-risk, reversible retry on Soob's own systems runs alone.
+- **One unit of value: a support contact, at SAR 11.** Sentinel already counts in it. The relay's
+  return is stated in the same unit (contacts shortened and repeats removed) so the business
+  slide adds up to one number.
+- **"Fixed" should mean verified, and in the relay it doesn't yet.** Sentinel counts a customer as
+  fixed only when the follow-up event arrives. The relay takes the operator's word. The answer
+  says so and names it as the relay's next step (GAPS 29).
 - **The relay's new idea is the comparison across operators.** Soob sells for every operator, so
   the others are a control group no single operator has. Ticket exchange between companies
   (e-bonding, TMF621) and agents reading tickets over MCP already exist, so neither is pitched as

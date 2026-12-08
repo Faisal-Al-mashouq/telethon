@@ -59,14 +59,31 @@ CaseRelay relays one structured case through four layers:
    link, and to API tools for the operator's own AI agent, with an SLA timer, automatic reminders
    and a per-operator scorecard. The operator can return a case that isn't theirs, with a reason.
 
-**Sentinel** is the proactive half: it watches Soob's own service events and finds a fault before
-anyone calls. The relay above handles the faults a customer reports first. See
-`docs/sentinel/DESIGN.md`.
+## One Product, Two Ways In
 
-Every affected customer gets an automatic status update in their own language.
+A fault reaches CaseRelay in one of two ways, and leaves in one way.
 
-**Success:** cross-party tickets close in hours instead of days, with a human approving every
-diagnosis.
+- **Sentinel sees it first.** It watches the service events Soob already receives and opens an
+  incident when an expected step is overdue, before anyone calls. It then repairs each affected
+  customer: a retry on Soob's own systems, or a re-send the operator runs after a person's click.
+- **A customer reports it first.** L0 takes the report, L1 diagnoses it and L2 approves it. This is
+  the path for what the events don't show: a fault on the customer's side, a feed Soob doesn't
+  have yet, or a customer who writes in before the fix lands.
+- **The way out is the same.** A cause that sits inside an operator still needs that operator to
+  fix it. The operator bridge carries the case there with its evidence and a clock, and every
+  affected customer is told. Sentinel repairs the customers; the relay gets the cause fixed by
+  whoever owns it.
+
+Today the two halves run side by side and keep separate counts. Sending a Sentinel incident to the
+operator through the bridge is the next step, and it is not built (`docs/sentinel/DESIGN.md` §9).
+
+**One rule for approvals.** A person at Soob approves three things: every diagnosis an AI writes,
+anything sent to another company or run on its systems, and any fix that touches more than 200
+customers. One thing runs alone: a low-risk, reversible retry on Soob's own systems for 200
+customers or fewer, and its customers are told only after the fix is verified.
+
+**Success:** a fault is found before the customer calls where the events allow it, and a
+cross-party case closes in hours instead of days, with a person approving every diagnosis.
 
 ## Positioning
 
@@ -82,24 +99,30 @@ the reviewer can show whose fault it is. Ticket exchange between companies alrea
 
 ## Business Model and Adoption
 
-The team's position from 8 Dec 2026. Nobody at Soob or an operator has confirmed it.
-
+- **The unit of value is a support contact.** The business case prices one at SAR 11
+  (`SENTINEL_COST_PER_CONTACT_SAR`, shown on screen as an assumption). Sentinel avoids contacts:
+  customers are repaired before they call. The relay shortens the contacts that still happen and
+  removes the repeats, because every affected customer is told on approval and again on the fix.
 - **Who pays:** Soob, monthly. Operators join free. Each operator that joins makes the product
   worth more to Soob, and a fee would give them a reason to stay on email.
-- **Return:** support hours saved on operator-side cases, and fewer complaints escalated to the
-  regulator. The running cost is a few model calls per case, plus hosting.
+- **Return:** contacts avoided at SAR 11 each, reviewer hours saved on operator-side cases, and
+  fewer complaints escalated to the regulator. The running cost is a few model calls per case,
+  plus hosting. The figures belong to the pitch's business case; this file states the structure.
 - **Why an operator joins:** the portal needs no integration, the case arrives diagnosed with
-  evidence, and they can return it. Their own agent can use the API tools. A webhook into their
-  ticket system is the next step and is not built.
+  evidence, and they can return it with a reason. Their own agent can use the API tools.
 - **The SLA:** CaseRelay does not invent one. It times the SLA in the operator's agreement with
-  Soob and keeps the record. We assume those agreements carry SLAs; where one doesn't, the
-  scorecard is the record to negotiate from.
-- **What a pilot would measure:** time to close a cross-party case, repeat contacts per incident,
-  reviewer minutes per case, and how often the reviewer changes L1's verdict.
-- **Still needed from Soob:** tickets per month, the share that are operator-side, and the median
-  days to close one.
+  Soob and keeps the record. Each operator has its own setting (4, 6 and 8 hours in the demo).
+- **What a pilot measures:** contacts avoided, time to close a cross-party case, repeat contacts
+  per incident, reviewer minutes per case, and how often the reviewer changes L1's verdict.
+- **Order of work after the hackathon:** a pilot on Soob's real events; Sentinel incidents sent to
+  the operator through the bridge; checking an operator's fix before a customer is told "fixed"
+  (Sentinel does this today, the relay takes the operator's word); a webhook into the operator's
+  ticket system; the MCP transport.
 - **Tried and removed:** pausing a failing product's listing on Soob. It stops too much for one
   fault.
+
+Assumed, and to confirm with Soob: that its operator agreements carry an SLA; the price of a
+contact; tickets per month, the share that are operator-side, and the median days to close one.
 
 Answers for judges are in `docs/JUDGE-QA.md`.
 
@@ -155,7 +178,9 @@ Answers for judges are in `docs/JUDGE-QA.md`.
 
 ## Product Principles
 
-1. **A human approves every diagnosis.** No screen may suggest a case left Soob without it.
+1. **A person approves every diagnosis, and everything that crosses the company line.** No screen
+   may suggest a case left Soob without it. The one thing that runs alone is a small, reversible
+   retry on Soob's own systems (see "One rule for approvals").
 2. **Show the evidence, not just the answer.** Every AI verdict carries confidence and the proof
    behind it; low confidence is shown honestly, never hidden.
 3. **One case, many parties, one story.** The same case reads consistently from the customer's

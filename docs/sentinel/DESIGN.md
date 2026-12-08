@@ -20,8 +20,8 @@ CaseRelay today starts when a customer complains. Sentinel starts before that. I
 service events Soob already receives (payments, orders, eSIM steps, line and usage feeds from the
 aggregators), asserts what must happen next and by when, and opens a **pre-case** the moment an
 expected step is overdue. Pre-cases with one root cause collapse into one **incident** with an
-owner verdict from a fixed triangulation table (cell vs cohort vs line). Safe, reversible fixes for
-small incidents run on their own and are **verified** before anything is called resolved; anything
+owner verdict from a fixed triangulation table (cell vs cohort vs line). Safe, reversible fixes on Soob's
+own systems for small incidents run on their own and are **verified** before anything is called resolved; anything
 big, risky or crossing a company boundary waits for a human click. Verified customers get a
 bilingual message. The headline: *detected and fixed before anyone contacted support: 0 contacts.*
 
@@ -32,8 +32,8 @@ Principles carried over from `PRODUCT.md`:
 2. **Evidence, not just an answer.** Every incident shows its triangulation, cohort numbers,
    linked change, confidence, and the events behind it.
 3. **Never claim resolved before verify passes.** Unverified customers get an honest ETA.
-4. **Privacy by default.** Hashed subscriber IDs, masked MSISDNs, no content, no internal IDs to
-   customers.
+4. **Privacy by default.** Keyed-hash pseudonymous subscriber IDs (HMAC, §2.1), masked MSISDNs,
+   no content, no internal IDs to customers.
 
 Data-source honesty (Soob is a broker, not an operator): Sentinel only sees events Soob's own
 services emit plus the feeds its aggregators already share (provisioning status, SM-DP+ download
@@ -72,8 +72,17 @@ Changes outside the module (all small):
 
 - `backend/app/main.py`: `create_app(..., sentinel: SentinelRuntime | None = None)`; builds one from
   settings when not given; `app.state.sentinel = runtime`; in `lifespan` start
-  `tg.start_soon(run_sentinel_loop, runtime, FAST_LOOP_S)` and call `runtime.close()` on shutdown;
-  add `sentinel` to the router loop. Test in `backend/tests/test_main.py`.
+  `tg.start_soon(run_sentinel_loop, runtime, FAST_LOOP_S)`; on shutdown call `sentinel.close()`
+  right after `store.close()` and **before** `tg.cancel_scope.cancel()`, so Sentinel streams end
+  too (extend `test_shutting_down_ends_every_stream` to open a Sentinel stream); add `sentinel` to
+  the router loop. Test in `backend/tests/test_main.py`.
+- **Cheap construction (existing tests must not slow down).** `SentinelRuntime(...)` does no work in
+  `__init__`. The population is built lazily on the first `state()`, `snapshot`, stream connect,
+  `inject` or `reset`; until then `tick()` is a no-op, so `test_main`'s lifespan never generates
+  anything. `generator.build_population(seed)` is `functools.cache`d at module level and returns an
+  immutable template; each engine reset copies journeys from it (target < 300 ms for 12,000).
+  `tests/routes/conftest.py` gets a `sentinel` fixture, `SentinelRuntime(now=clock)` driven by
+  `runtime.tick()` (no loop), passed to `create_app` by the `client` fixture.
 - `backend/app/settings.py`: one new field `sentinel_cost_per_contact_sar: float = 25.0` from env
   `SENTINEL_COST_PER_CONTACT_SAR` (must be > 0). Test in `backend/tests/test_settings.py`; add the
   variable with `25` to `.env.example`.
@@ -109,11 +118,11 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `app/[lang]/(soob)/sentinel/page.tsx` | `pageTitle("sentinel")` + `<Suspense><SentinelScreen/></Suspense>` (exempt by pattern) | P0 |
 | `types.ts` | §3.9 verbatim (type-only; add `frontend/src/features/sentinel/types.ts` to `.github/test-exempt.txt`) | P0 |
 | `sentinelApi.ts` | `createSentinelApi(baseUrl, deps)`: `state()`, `inject(defect)`, `reset()`, `approve(incidentId, by)`, `setPlaybook(id, enabled)`, `reject(precaseId)`, `subscribe(onSnapshot, onNotice, onError)`. Reuses `apiBaseUrl()` and `DemoApiError` from `@/data/api`; same timeout and reconnect backoff as `createDemoApi`. | P0 |
-| `useSentinel.ts` | zustand store: `{snapshot?, connection: "disabled"\|"connecting"\|"live"\|"reconnecting", selectedIncidentId?, busy: Record<string, boolean>, actions}`. Opens the stream once per page mount; closes on unmount. `connection: "disabled"` when `apiBaseUrl()` is undefined. | P0 |
-| `select.ts` | Pure helpers: `selectedIncident(snapshot, id)` (default newest open), `progress(remediation)`, `ownerLabelKey`, `ruleLabelKey`, `sortIncidents`. | P0 |
+| `useSentinel.ts` | zustand store: `{snapshot?, connection: "disabled"\|"connecting"\|"live"\|"reconnecting", selectedIncidentId?, busy: Record<string, boolean>, actions}`. Opens the stream once per page mount; closes on unmount, **and** closes on `visibilitychange` → hidden, reopening on visible (§3.11). `connection: "disabled"` when `apiBaseUrl()` is undefined. Revision, busy, selection and write rules: §3.11. | P0 |
+| `select.ts` | Pure helpers: `selectedIncident(snapshot, id)` (the id if present; else newest open; else newest of any status; else undefined), `progress(remediation)`, `ownerLabelKey`, `ruleLabelKey`, `sortIncidents`, `newIncidentIds(prev, next)`. | P0 |
 | `format.ts` | `formatLatency(ms, locale)` ("0.6 s" / "0.6 ث"), `formatSar(value, locale)`, `formatRate(fraction, locale)`, using `@/lib/format`. | P0 |
 | `SentinelScreen.tsx` | Page body: local-mode panel, loading skeleton, error, the layout in §10. | P0 |
-| `LiveBadge.tsx` | "Live · 21 events/s" dot, or "Reconnecting…". | P0 |
+| `LiveBadge.tsx` | "Live · 21 events/s" dot; "Reconnecting…" only after **more than 4 s** with no snapshot (a normal stream rollover reconnects in ~2 s and must not flash). | P0 |
 | `CounterTiles.tsx` | The six tiles (§7.3). | P0 |
 | `EventTicker.tsx` | Newest 30 events, `role="log"` with `aria-live="off"`, monospace hashed IDs, a coloured mark on violation/fix lines. | P0 |
 | `IncidentList.tsx` | Incident cards; click selects. | P0 |
@@ -121,10 +130,10 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `SentinelOwnerChip.tsx` | `OwnerChip` for soob/aggregator/unknown, plus a neutral chip for `operator`. | P0 |
 | `Triangulation.tsx` | Cell / cohort / line columns + the decision-table row that fired. | P0 |
 | `LinkedChange.tsx` | The deploy/config change card, or "no change in the 4 h before". | P0 |
-| `RemediationPanel.tsx` | Playbooks, approval gate + "Approve and fix N" button, progress bar (verified / retrying / escalated / pending), `HumanStamp` for the approver. | P0 |
+| `RemediationPanel.tsx` | Playbooks, approval gate + "Approve and fix N" button, progress bar (verified / retrying / escalated / pending; fills from the logical start), `HumanStamp` for a human approver. Auto runs (`by: "sentinel"`) never render `HumanStamp` (it would print the raw id): show `AiTag` + "Sentinel (auto)". | P0 |
 | `NotificationPreview.tsx` | AR/EN side by side, counts sent, like `features/incidents/UpdatePreview`. | P0 |
-| `PlaybookTable.tsx` | PB-01..09 with risk, auto, verify, kill `Switch`. | P0 |
-| `Guardrails.tsx` | The §11 statements, static, bilingual. | P0 |
+| `PlaybookTable.tsx` | PB-01..09 with risk, runs at (Soob / aggregator), auto, verify, and an **Enabled** `Switch` (checked = enabled; off shows a warning Chip "Stopped by kill switch"). | P0 |
+| `Guardrails.tsx` | The §11 statements, static, bilingual. (Demo-floor cut: a static list inside `SentinelScreen`, §17.) | P0 |
 | `SentinelPresenterGroup.tsx` | Inject buttons + Sentinel reset, rendered inside `PresenterBar` on the Sentinel route. | P0 |
 | `CohortTable.tsx` | Cohort comparison rows (rate, baseline, n). | P1 |
 | `EvidenceList.tsx` | Evidence claims with times. | P1 |
@@ -155,6 +164,25 @@ engineStory fail locally on Windows CRLF only; they must not get worse). Always
 All times are **epoch milliseconds** (`int`/`number`), like the rest of the repo. All JSON is
 camelCase via `CamelModel` (`exclude_none=True` on responses).
 
+**Optional fields are absent, never `null`.** `exclude_none=True` drops `None` fields at every
+nesting level, so every Python `X | None = None` field is an optional `x?: X` in TypeScript and the
+key is missing from the JSON when there is no value. Frontend code checks with `== null` (covers
+both). There is no `| null` in §3.9.
+
+**camelCase rules the alias generator does not cover.**
+
+- A `CamelModel` field ending in `_<digit>d` must set its alias explicitly
+  (`Field(alias="sessions7d")`): pydantic's `to_camel` turns `sessions_7d` into `sessions7D`.
+  Better, avoid the suffix. (`Journey` is a dataclass and never serialised, so its fields are free.)
+- **Dict keys are written by hand**; the alias generator never touches them. Every dict that reaches
+  the wire (`cohort`, change `payload`, `usage.rollup` payload, `injected`) uses camelCase keys.
+  `models.py` defines the cohort dimension keys once, shared by `cohorts.py`, REL-01's `scopeDim`,
+  the snapshot and the generator:
+  `DIM_DEVICE_MODEL = "deviceModel"`, `DIM_FIRMWARE = "firmware"`, `DIM_ESIM_VENDOR = "esimVendor"`,
+  `DIM_PAYMENT_ROUTE = "paymentRoute"`, `DIM_PLAN_FAMILY = "planFamily"`, `DIM_APN_PROFILE = "apnProfile"`.
+  Rollup payload keys: `"sessions7d"`, `"attachDays7d"`, `"windowStart"`. `test_models.py` asserts
+  every `cohort` key in a snapshot is one of the six constants.
+
 ### 2.1 Event (ingested)
 
 ```python
@@ -174,7 +202,7 @@ class SentinelEvent(CamelModel):
     event_id: str                      # 1..64 chars; dedupe key
     ts: int                            # when it happened (ms)
     type: EventType
-    subscriber_id: str | None = None   # ^[0-9a-f]{16}$ = sha256(msisdn)[:16]; None for deploy/config
+    subscriber_id: str | None = None   # ^[0-9a-f]{16}$ = hmac(key, msisdn, sha256).hexdigest()[:16]; None for deploy/config
     msisdn_masked: str | None = None   # must already be masked: "+966 5• ••• ••31" (app.privacy.mask_phone)
     order_id: str | None = None
     aggregator_id: str | None = None   # "nova" | "rawabi" | "sahab"
@@ -189,6 +217,11 @@ class SentinelEvent(CamelModel):
     apn_profile: str | None = None     # "apn-v13" | "apn-v14"
     payload: dict[str, str | int | float | bool] = {}   # ≤ 16 keys, no content (see §11)
 ```
+
+Pseudonymous IDs are **keyed** hashes: `hmac.new(key, msisdn.encode(), hashlib.sha256).hexdigest()[:16]`
+(same for `eid`). An unkeyed sha256 of a Saudi mobile number (about 10^8 values) reverses by brute
+force in seconds. Demo key: `hashlib.sha256(f"caserelay-sentinel-{SEED}".encode()).digest()`, so the
+seeded output stays deterministic; in production the key lives in a KMS and never with the data.
 
 Ingest stores the event (ring buffer of the newest 5,000 for the ticker/evidence lookups; the
 journeys hold everything else), records `ingested_at = now`, and applies it to the subscriber's
@@ -227,9 +260,14 @@ When a trigger event arrives, the journey registers an **Expectation**:
 | INV-02 (P2) | `order.completed` | `provisioning.completed` | 5 min |
 | INV-04 | `esim.code_issued` | `esim.download_completed` | 10 min |
 | INV-05 (P2) | `esim.download_completed` | `line.enabled` | 2 min |
+| SIL-01 | `usage.rollup` that leaves `sessions7d == 0` with `attachDays7d ≥ 1` on an active, charged bundle | (none: the rollup itself is the violation) | 7 d |
 
-`overdue_at = trigger.ts + window`. Expectations live in a min-heap by `breach_at` (below), so a
-tick only looks at the ones that are due.
+`overdue_at = trigger.ts + window`. INV expectations live in a min-heap by `breach_at` (§4.1), so
+a tick only looks at the ones that are due. SIL-01 is not a heap expectation: the slow-pass scan finds the
+violating rollups. For it, `firstEventAt = payload.windowStart` (= rollup `ts − 7 d`),
+`overdueAt = firstEventAt + 7 d = rollup.ts`, `breachAt = max(rollup.ts, ingestedAt)` (= the ingest
+time in the demo), `detectedAt` = the tick whose slow pass found it. Its 7 d window is also its
+idempotency window (§5.3).
 
 ### 2.3 PreCase
 
@@ -249,20 +287,20 @@ class PreCase(CamelModel):
     latency_ms: int               # detected_at - breach_at
     evidence: list[EvidenceItem]  # ≤ 6
     owner: SentinelOwner          # "soob" | "aggregator" | "operator" | "unknown"
-    owner_aggregator_id: str | None
     basis: AttributionBasis       # "cell" | "cohort" | "line" | "config" | "none"
     confidence: float
     status: PreCaseStatus         # open|remediating|verifying|resolved|escalated|false_positive
-    escalation_reason: Literal["verify_failed", "kill_switch", "needs_human"] | None
-    incident_id: str | None
-    actions: list[ActionRecord]
-    notified: Literal["fixed", "fixing"] | None
+    actions: list[ActionRecord] = []
+    owner_aggregator_id: str | None = None
+    escalation_reason: Literal["verify_failed", "kill_switch", "needs_human"] | None = None
+    incident_id: str | None = None
+    notified: Literal["fixed", "fixing"] | None = None
 ```
 
 ### 2.4 Incident
 
 ```python
-class Incident(CamelModel):
+class Incident(CamelModel):        # snapshot, lists, incident.opened, POST responses
     id: str                        # "inc_001", sequential since reset
     signature: str                 # f"{rule_id}|{cohort_key}|{owner_token}", §5.3
     rule_id: RuleId
@@ -272,7 +310,6 @@ class Incident(CamelModel):
     cohort: dict[str, str]         # the dimensions, e.g. {"deviceModel": "Pixel 9a", ...}
     status: IncidentStatus         # open|mitigating|resolved
     owner: SentinelOwner
-    owner_aggregator_id: str | None
     basis: AttributionBasis
     confidence: float
     first_seen: int                # min first_event_at of its pre-cases
@@ -282,12 +319,19 @@ class Incident(CamelModel):
     blast_radius: int              # distinct affected subscribers (= count in the demo)
     triangulation: Triangulation
     cohort_comparison: list[CohortRow]
-    linked_change: LinkedChange | None
     evidence: list[EvidenceItem]   # ≤ 8, incident level
     remediation: Remediation
     notifications: NotificationPreview
-    precase_ids: list[str]         # NOT in the snapshot (too long); only in GET /incidents/{id}
+    owner_aggregator_id: str | None = None
+    linked_change: LinkedChange | None = None
+
+
+class IncidentDetail(Incident):   # GET /incidents/{id} only
+    precase_ids: list[str]
 ```
+
+`Incident` has **no** `precase_ids` field, so the snapshot can't carry 312 or 412 ids per incident
+twice a second; only `IncidentDetail` does.
 
 An incident object exists internally from its first pre-case but is **published** (snapshot,
 `incident.opened`) only once `count >= 5`. Below that, its pre-cases show as standalone in
@@ -300,8 +344,15 @@ An incident object exists internally from its first pre-case but is **published*
 Conventions as the rest of the API (`CLAUDE.md`): camelCase JSON; errors `{"detail": "..."}` with
 `"code"` only where the client must react; 404 unknown id; 409 a decision the state has moved past;
 422 validation. No auth (demo, same as `/api/commands`). Body limit is the app's 64 KB.
-`approvedBy` must be a person id from `content().people` (the front end sends `CURRENT_REVIEWER`,
-`"layla"`), else 422.
+
+**Approvers.** `approvedBy` (and `by` on reject) must be a **Soob staff human**: an id in
+`content().people` with `kind == "human"` that is not an aggregator team. `models.py` pins it:
+`SOOB_APPROVERS = frozenset({"layla", "majed", "platform", "payments"})`. Anything else is 422,
+including `"l0"`/`"l1"` (ai), `"nova-agent"` (agent), `"caserelay"` (system), `"sentinel"` and
+`"nova-ops"`/`"rawabi-ops"`/`"sahab-ops"` (aggregator staff), so "Nothing leaves Soob without a
+human's approval" (PRODUCT.md) can't be satisfied by a machine or by the partner itself. The front
+end sends `CURRENT_REVIEWER` (`"layla"`). Route tests cover `"l1"` and `"nova-ops"` → 422.
+Automatic actions record `by: "sentinel"`, which is never a valid `approvedBy`.
 
 ### 3.1 Read
 
@@ -311,7 +362,7 @@ Conventions as the rest of the API (`CLAUDE.md`): camelCase JSON; errors `{"deta
 | GET | `/api/sentinel/stream` | SSE (§3.7) | Same lifetime rules as `/api/stream` (`stream_max_seconds`, retry 2000). | P0 |
 | GET | `/api/sentinel/metrics` | 200 `{metrics, counters, assumptions}` | Same objects as in the snapshot. | P0 |
 | GET | `/api/sentinel/incidents` | 200 `{items: Incident[]}` | Published incidents, newest first. | P1 |
-| GET | `/api/sentinel/incidents/{id}` | 200 `Incident & {precaseIds: string[]}` / 404 | | P1 |
+| GET | `/api/sentinel/incidents/{id}` | 200 `IncidentDetail` (= `SentinelIncident & {precaseIds: string[]}`) / 404 | | P1 |
 | GET | `/api/sentinel/precases?status=&incidentId=&ruleId=&limit=50&offset=0` | 200 `{items: PreCase[], total}` | `limit` 1..200. | P1 |
 | GET | `/api/sentinel/precases/{id}` | 200 `PreCase` / 404 | Includes evidence and actions. | P1 |
 | GET | `/api/sentinel/playbooks` | 200 `{items: Playbook[]}` | | P1 |
@@ -333,7 +384,7 @@ Conventions as the rest of the API (`CLAUDE.md`): camelCase JSON; errors `{"deta
 
 | Method | Path | Body | 200/202 | Errors |
 |---|---|---|---|---|
-| POST | `/precases/{id}/remediate` | `{"approvedBy": "layla"}` | 202 `PreCase` (attempt queued) | 404; 409 `code: "needs_approval"` if its incident is over the cap (use the incident endpoint); 409 `code: "kill_switch"`; 409 if status is not `open`/`escalated` |
+| POST | `/precases/{id}/remediate` | `{"approvedBy": "layla"}` | 202 `PreCase` (attempt queued) | 404; 409 `code: "needs_approval"` if it belongs to a published incident that needs approval (use the incident endpoint); 422 if `approvedBy` is not in `SOOB_APPROVERS`; 409 `code: "kill_switch"`; 409 if status is not `open`/`escalated` |
 | POST | `/precases/{id}/verify` | none | 200 `PreCase` (verification checked now) | 404; 409 if not `verifying` |
 | POST | `/precases/{id}/reject` | `{"by": "layla"}` | 200 `PreCase` (`false_positive`) | 404; 409 if `resolved` or already rejected |
 
@@ -343,20 +394,23 @@ Conventions as the rest of the API (`CLAUDE.md`): camelCase JSON; errors `{"deta
 
 → `202 Incident` with `remediation.state = "running"` and `remediation.approval = {by, at}`.
 404 unknown; 409 `{"detail": "...", "code": "kill_switch"}` if any of its playbooks is off;
-409 if `remediation.state` is not `awaiting_approval` (already approved, running or done);
-422 unknown `approvedBy`.
+409 (no `code`) if `remediation.state` is not `awaiting_approval` (already approved, running or
+done): the client treats this as "already done", not as an error; 422 if `approvedBy` is not in
+`SOOB_APPROVERS`.
 
 ### 3.5 Playbook kill switch (P0)
 
 `POST /api/sentinel/playbooks/{id}/kill-switch` body `{"enabled": false}` → `200 Playbook`.
-Setting the current value again is a 200 that changes nothing (no new revision). 404 unknown id.
+`enabled` is the playbook's state, not the switch's: `false` = **stop it** (kill switch thrown),
+`true` = run it again. Setting the current value again is a 200 that changes nothing (no new
+revision). 404 unknown id. Mid-run effects: §6 policy 5.
 
 ### 3.6 Demo control (P0)
 
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/api/sentinel/demo/inject` | `{"defect": "payment" \| "esim" \| "silent" \| "control"}` | 202 `{"defect", "events": 194, "at": 1765267200000}`; 409 `code: "already_injected"` (each defect once per reset, so the numbers stay exact); 422 unknown defect |
-| POST | `/api/sentinel/demo/reset` | none | 200 `SentinelSnapshot` (fresh seeded population, all state cleared, kill switches on, revision keeps increasing) |
+| POST | `/api/sentinel/demo/reset` | none | 200 `SentinelSnapshot` (fresh seeded population, all state cleared, **every playbook enabled** (no kill switch thrown), revision keeps increasing) |
 
 ### 3.7 SSE: `GET /api/sentinel/stream`
 
@@ -400,7 +454,7 @@ export type PreCaseStatus =
 export type IncidentStatus = "open" | "mitigating" | "resolved";
 export type RemediationState =
   | "idle" | "auto_pending" | "awaiting_approval" | "running" | "done" | "blocked_kill_switch";
-export type ApprovalReason = "blast_radius" | "risk_tier";
+export type ApprovalReason = "blast_radius" | "risk_tier" | "partner_system";
 export type SignalState = "high" | "normal" | "na";
 export type TickerMark = "violation" | "fix" | "change" | undefined;
 
@@ -409,7 +463,10 @@ export interface SentinelEventLine {
   ts: number;
   type: string; // EventType
   subscriberId?: string; // hashed, 16 hex
-  label?: string; // short cohort/route label, e.g. "Pixel 9a · vendor B", never personal data
+  /** Language-neutral tokens only (model, firmware, "eSIM B", cell id, route id) joined by " · ",
+   *  e.g. "Pixel 9a · A15-2412 · eSIM B". Never words that need translating, never personal data.
+   *  Rendered inside <bdi dir="ltr">. */
+  label?: string;
   mark?: TickerMark;
 }
 
@@ -494,13 +551,13 @@ export interface LinkedChange {
   owner: SentinelOwner;
   ownerAggregatorId?: string;
   summary: Localized;
-  /** first_seen - at, ms; always within 4 h (REL-01). */
+  /** firstSeen - at, ms; always within 4 h (REL-01). */
   leadMs: number;
 }
 
 export interface Remediation {
   playbookIds: PlaybookId[];
-  state: RemediationState;
+  state: RemediationState; // transitions: DESIGN.md §6.1
   needsApproval: boolean;
   approvalReasons: ApprovalReason[];
   approval?: { by: string; at: number };
@@ -532,11 +589,11 @@ export interface SentinelIncident {
   summary: Localized;
   cohortKey: string;
   cohort: Record<string, string>;
-  status: IncidentStatus;
+  status: IncidentStatus; // transitions: DESIGN.md §6.1
   owner: SentinelOwner;
   ownerAggregatorId?: string;
   basis: AttributionBasis;
-  confidence: number;
+  confidence: number; // frozen at publish (§5.2)
   firstSeen: number;
   openedAt: number;
   detectionLatencyMs: number;
@@ -548,7 +605,11 @@ export interface SentinelIncident {
   evidence: EvidenceItem[];
   remediation: Remediation;
   notifications: NotificationPreview;
-  precaseIds?: string[]; // only from GET /incidents/{id}
+}
+
+/** GET /incidents/{id} only; never in the snapshot. */
+export interface IncidentDetail extends SentinelIncident {
+  precaseIds: string[];
 }
 
 export interface Playbook {
@@ -556,17 +617,20 @@ export interface Playbook {
   action: Localized;
   verify: Localized;
   risk: "low" | "medium";
+  /** Whose systems the action changes. "aggregator" always needs a human approval (§6). */
+  runsAt: "soob" | "aggregator";
   auto: boolean;
   enabled: boolean; // false = kill switch thrown
   runs: number; // actions executed since reset
 }
 
-/** Exactly six, DESIGN.md §7. */
+/** Six fields, DESIGN.md §7. The three optional ones are ABSENT (not null) while there is no
+ *  data, e.g. on the opening frame; check with `== null`. */
 export interface SentinelMetrics {
   contactsDeflected: number;
-  detectionP50Ms: number | null; // null until the first pre-case
-  autoFixRate: number | null; // 0..1
-  falsePositiveRate: number | null; // 0..1
+  detectionP50Ms?: number; // absent until the first pre-case
+  autoFixRate?: number; // 0..1; absent until an auto-fixed pre-case is resolved or escalated
+  falsePositiveRate?: number; // 0..1; absent until the first pre-case
   preventedValueSar: number;
   affectedCustomers: number;
 }
@@ -664,7 +728,7 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
     { "eventId": "bg-000913", "ts": 1765274401610, "type": "session.started",
       "subscriberId": "a91c03f2d4b85e11", "label": "Galaxy S25 · RUH-03" },
     { "eventId": "es-0312-f2", "ts": 1765273820000, "type": "esim.download_failed",
-      "subscriberId": "0c7d19e2b3a4f580", "label": "Pixel 9a · A15-2412 · vendor B", "mark": "violation" }
+      "subscriberId": "0c7d19e2b3a4f580", "label": "Pixel 9a · A15-2412 · eSIM B", "mark": "violation" }
   ],
   "incidents": [
     {
@@ -716,7 +780,7 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
       ],
       "remediation": {
         "playbookIds": ["PB-03"], "state": "awaiting_approval", "needsApproval": true,
-        "approvalReasons": ["blast_radius"], "total": 312, "pending": 312, "verifying": 0,
+        "approvalReasons": ["blast_radius", "partner_system"], "total": 312, "pending": 312, "verifying": 0,
         "retried": 0, "verified": 0, "escalated": 0
       },
       "notifications": {
@@ -756,13 +820,41 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
   "humanQueue": [],
   "playbooks": [
     { "id": "PB-01", "action": { "en": "Re-trigger order creation", "ar": "إعادة إنشاء الطلب" },
-      "verify": { "en": "An order exists", "ar": "الطلب موجود" }, "risk": "low", "auto": true, "enabled": true, "runs": 37 }
+      "verify": { "en": "An order exists", "ar": "الطلب موجود" }, "risk": "low", "runsAt": "soob", "auto": true, "enabled": true, "runs": 37 }
   ],
   "injected": { "payment": true, "esim": true, "silent": false, "control": false }
 }
 ```
 
-(The frontend fixture must be fully filled, no `…`.)
+(The frontend fixture must be fully filled, no `…`. It must also include an opening-frame
+snapshot with no incidents, whose `metrics` has only `contactsDeflected`, `preventedValueSar` and
+`affectedCustomers`.)
+
+### 3.11 Client rules (`useSentinel`, `sentinelApi`)
+
+- **The stream is the truth.** Write responses (`Incident`, `PreCase`, `Playbook`, reset's
+  snapshot) carry no reliable ordering against the stream and are **never merged** into the
+  store; they only resolve the promise (reset's snapshot may be adopted as a whole, below).
+- **Revision guard, restart-safe.** Copy `store/demo.ts`'s `adopt`/`onStreamSnapshot` handling:
+  ignore a snapshot whose `revision <= ` the last one, **except** the first snapshot after a
+  (re)connect, which is always taken and resets the mark (the backend may have restarted, or
+  `uvicorn --reload` reloaded, and counted from 1 again).
+- **Busy.** `approve(id)` sets `busy[id] = true` and keeps it until a snapshot shows that
+  incident's `remediation.state !== "awaiting_approval"` (or after 10 s as a safety net), not when
+  the POST returns; otherwise the button re-enables for up to one tick and a second click gets a
+  409. A 409 **without** `code` on approve means "already approved": clear busy, no error toast.
+  A 409 `kill_switch` shows an error toast.
+- **Selection.** `selectedIncidentId` is set by a click. When a snapshot contains an incident id
+  that the previous snapshot did not (`newIncidentIds`), select the newest such id automatically,
+  so the silent incident comes into view at 0:54 without a click. The first snapshot after mount
+  does not auto-select (the default rule in `select.ts` applies). A selected id that no longer
+  exists falls back to the default.
+- **Reset.** On a successful `reset()`, clear `selectedIncidentId`, `busy` and any queued notices
+  or toasts, and take the returned snapshot.
+- **Connection budget.** Chrome allows 6 HTTP/1.1 connections per host and every app tab already
+  holds the global `/api/stream`. Close the Sentinel stream on `visibilitychange` → hidden and
+  reopen on visible (the reconnect's first snapshot is taken per the revision rule). Optional:
+  don't open the global CaseRelay stream on the Sentinel route.
 
 ---
 
@@ -798,9 +890,21 @@ period plus processing.
 | Slow | **5 s** (`SLOW_LOOP_MS`), **and** on the first fast tick after any inject | recompute cohort stats and cell health, COH-01, SIL-01 scan, REL-01 correlation |
 
 The slow pass runs *inside* a fast tick (before Loop A), so the eSIM cohort signal exists in the
-same tick as the INV-04 violations it explains. One asyncio task (`run_sentinel_loop`) calls
-`runtime.tick()` via `anyio.to_thread.run_sync`, like `run_ticker`. A failing tick is logged and
-the next one runs.
+same tick as the INV-04 violations it explains.
+
+**Published numbers are frozen.** An incident's `confidence`, `triangulation`, `cohortComparison`,
+`evidence`, `linkedChange`, `title`, `summary` and `detectionLatencyMs` are computed **once**, in
+the tick where its count first reaches 5, after grouping (so the confidence pass already sees the
+full count; the eSIM incident appears at 0.90, never 0.75 then 0.90). They are recomputed only in
+a later tick that changes `count`. Slow passes keep refreshing the internal cohort stats (for new
+pre-cases' `cohortBad`) but never rewrite a published incident's evidence. Only `status`,
+`remediation`, `notifications` and `count`/`blastRadius` move after publish. Test
+(`test_engine.py::test_published_incident_is_stable`): inject `esim`, publish, then tick 10
+simulated minutes **without** approving and assert the incident JSON minus `status`/`remediation`/
+`notifications` is byte-identical.
+
+One asyncio task (`run_sentinel_loop`) calls `runtime.tick()` via `anyio.to_thread.run_sync`, like
+`run_ticker`. A failing tick is logged and the next one runs.
 
 ### 4.3 Remediation timing (demo constants, seeded)
 
@@ -827,7 +931,13 @@ Signals per pre-case, computed in the tick that opens it:
   (INV-01).
 - `cohortBad`: the rule's cohort (§5.3) has violation rate `p ≥ 3 × p0`, `z ≥ 4`, `n ≥ 30`, where
   `p0` is the seeded 7-day baseline and `z = (p - p0) / sqrt(p0 (1 - p0) / n)`. For INV-04 this is
-  COH-01 (first-attempt download failure rate since the window start, lookback 2 h).
+  COH-01: first-attempt download failure rate of codes issued in `[A − 2 h, A]`; for INV-01: share
+  of captures with no order in `[A − 15 min, A]`; for SIL-01: share of the plan/APN cohort's
+  rollups that are silent. `A` (the anchor) is the time `T` of the most recent inject (all planted
+  events are back-dated to `≤ T`); with no inject since reset (P1 live ingest) `A = now`. So the
+  window does not slide away during the demo. **Events from the background feed (event ids
+  `bg-…`) are not counted in cohort rates or `cohortComparison`**: the feed is a noise floor for the
+  invariants (T6), and counting it would make the planted numbers drift (§15 #25).
 - `lineBad`: this line/EID has ≥ 2 failures of the same step **and** its cohort and cell are
   normal (the failure is isolated to the line).
 - `apnReject`: the line had a `session.rejected` with `payload.cause == "apn"` in the last 10 min.
@@ -837,26 +947,38 @@ Rows are checked in order; the first match wins:
 | Row | Cell | Cohort | Line | APN reject | Owner | Basis |
 |---|---|---|---|---|---|---|
 | 1 | high | normal | any | any | `operator` (network) | cell |
-| 2 | normal/na | high | any | any | **cohort owner**: the linked change's owner if REL-01 linked one, else the rule's step owner (§5.4); `aggregator` carries `ownerAggregatorId` = the cohort's aggregator | cohort |
-| 3 | normal/na | normal | high | any | the rule's step owner (Soob or aggregator provisioning) | line |
-| 4 | normal/na | normal | normal | yes | configuration owner: linked config change's owner, else the line's aggregator | config |
+| 2 | normal/na | high | any | any | the rule's **step owner** (§5.4) | cohort |
+| 3 | normal/na | normal | high | any | the rule's step owner | line |
+| 4 | normal/na | normal | normal | yes | `aggregator` (the line's aggregator owns its APN config) | config |
 | 5 | high | high | any | any | `unknown` (conflicting signals, always a human) | none |
 | 6 | otherwise | | | | `unknown` | none |
 
-Rows 1–4 are the spec's table; rows 5–6 make it total. Demo outcomes: payment → row 2 → Soob
-(linked deploy owner); eSIM → row 2 → Nova Mobile (linked config owner); silent → row 2 → Rawabi
-Connect (no linked change; step owner aggregator, the cohort's aggregator). Rows 1, 3–6 are covered
-by unit tests in `test_attribution.py`.
+**Owner is decided per pre-case, with no dependency on the incident.** The step owner is `soob` or
+`aggregator`; `aggregator` always resolves to the **pre-case's own** `journey.aggregator_id`
+(`ownerAggregatorId`), never to "the cohort's aggregator" (INV-04 and SIL-01 cohorts have no
+aggregator dimension). The owner token (§5.3) is built from that, the pre-case is grouped on it,
+and only then does REL-01 run, once per incident on its `firstSeen` (§5.2). REL-01 can set the
+incident's `linkedChange`, confidence and evidence, **never** its owner or signature. So there is
+no loop: pre-case → owner token → signature → incident → `firstSeen` → REL-01.
+
+Rows 1–4 are the spec's table; rows 5–6 make it total. Demo outcomes (the linked change agrees in
+every case): payment → row 2 → Soob (step owner soob; deploy by soob); eSIM → row 2 → Nova Mobile
+(step owner aggregator, the 312 are all nova lines; config change by nova); silent → row 2 →
+Rawabi Connect (all 412 are rawabi lines; no linked change). Rows 1, 3–6 are covered by unit tests
+in `test_attribution.py`.
 
 ### 5.2 Confidence
 
 `0.60` base; `+0.15` if REL-01 linked a deploy/config change; `+0.15` if the incident's cohort has
 ≥ 30 affected customers; `−0.20` if the cell is also degraded (rows 1 and 5); clamp to
-`[0.30, 0.95]`. Row 6 is fixed at `0.40`. Computed per incident on every slow pass; each pre-case
-copies its incident's value once grouped. Demo: payment 0.90, eSIM 0.90, silent 0.75.
+`[0.30, 0.95]`. Row 6 is fixed at `0.40`. Computed per incident **at publish** (§4.2, after
+grouping, so the ≥ 30 bonus sees the full count) and again only if `count` changes; each pre-case
+copies its incident's value. Demo: payment 0.90, eSIM 0.90, silent 0.75.
 
-REL-01: a `deploy.completed` or `config.changed` whose `scopeDim/scopeValue` matches a dimension
-of the incident's cohort and whose time is within the 4 h before `firstSeen`.
+REL-01 (once per incident, at publish): the newest `deploy.completed` or `config.changed` whose
+`scopeDim/scopeValue` matches a dimension of the incident's `cohort` (keys per §2) and whose `at`
+is in `[firstSeen − 4 h, firstSeen]`. If its owner differs from the incident's owner it is still
+shown as `linkedChange` (a human should see it) but gives no `+0.15`.
 
 ### 5.3 Cohort keys, signatures, grouping, idempotency
 
@@ -873,19 +995,19 @@ of the incident's cohort and whose time is within the 4 h before `firstSeen`.
   pre-cases stand alone and auto-remediate under their own rules.
 - **Idempotency**: (1) a repeated `eventId` is ignored (counted as a duplicate); (2) at most one
   pre-case per `(rule_id, subscriber_id)` while one is non-terminal, and none within the rule's
-  window after the last one was detected; (3) action keys `(precase_id, playbook_id, attempt)`:
+  window after the last one was detected (SIL-01: 7 d); (3) action keys `(precase_id, playbook_id, attempt)`:
   executing a key twice is a no-op.
 
 ### 5.4 Rule registry
 
-| Rule | Severity | Step owner | Playbooks | Built |
-|---|---|---|---|---|
-| INV-01 payment captured, no order (60 s) | 3 | soob | PB-01 | P0 |
-| INV-04 code issued, eSIM not downloaded (10 min) | 3 | aggregator | PB-03 | P0 |
-| SIL-01 paying for data, attached, 0 sessions 7 d (also covers INV-08) | 2 | aggregator | PB-04 + PB-08 | P0 |
-| COH-01 cohort eSIM failure ≥ 3× baseline | (signal, not a pre-case) | | | P0 |
-| INV-02 order completed, not provisioned (5 min) | 3 | aggregator | PB-05 | P2 |
-| INV-05 eSIM installed, line not enabled (2 min) | 3 | aggregator | PB-05 | P2 |
+| Rule | Window | Severity | Step owner | Playbooks | Built |
+|---|---|---|---|---|---|
+| INV-01 payment captured, no order | 60 s | 3 | soob | PB-01 | P0 |
+| INV-04 code issued, eSIM not downloaded | 10 min | 3 | aggregator | PB-03 | P0 |
+| SIL-01 paying for data, attached, 0 sessions (also covers INV-08) | 7 d (§2.2) | 2 | aggregator | PB-04 + PB-08 | P0 |
+| COH-01 cohort eSIM failure ≥ 3× baseline | 2 h lookback | (signal, not a pre-case) | | | P0 |
+| INV-02 order completed, not provisioned | 5 min | 3 | aggregator | PB-05 | P2 |
+| INV-05 eSIM installed, line not enabled | 2 min | 3 | aggregator | PB-05 | P2 |
 
 COH-01 does not open its own pre-cases: it is the `cohortBad` signal and evidence for the INV-04
 incident it explains. This avoids double-counting the same 312 customers.
@@ -894,25 +1016,35 @@ incident it explains. This avoids double-counting the same 312 customers.
 
 ## 6. Playbooks
 
-| ID | Action | Risk | Auto | Verify with | Simulated outcome |
-|---|---|---|---|---|---|
-| PB-01 | Re-trigger order creation (replay the payment webhook into soob-orders) | low | yes | `order.created` for the order | per outcome plan |
-| PB-02 | Re-apply bundle | low | yes | `session.started` after the action | always ok |
-| PB-03 | Re-send the eSIM profile on the last good template | low | yes | `esim.download_completed` | per outcome plan |
-| PB-04 | Push APN/carrier settings | low | yes | `session.started` | per outcome plan |
-| PB-05 | Enable line/profile | low | yes | `line.enabled` | always ok |
-| PB-06 | Retry Nafath callback | low | yes | `identity.callback` with `result=success` | always ok |
-| PB-07 | Resubmit port request | medium | no | port status advances | never auto |
-| PB-08 | Issue credit (SAR 20, silent cohort) | medium | no | `credit.issued` ledger entry | always ok |
-| PB-09 | Notify only | low | yes | `notify.sent` | always ok |
+| ID | Action | Risk | Runs at | Auto | Verify with | Simulated outcome |
+|---|---|---|---|---|---|---|
+| PB-01 | Re-trigger order creation (replay the payment webhook into soob-orders) | low | soob | yes | `order.created` for the order | per outcome plan |
+| PB-02 | Re-apply bundle (Soob's bundle entitlement) | low | soob | yes | `session.started` after the action | always ok |
+| PB-03 | Re-send the eSIM profile on the last good template (Nova's SM-DP+) | low | aggregator | no | `esim.download_completed` | per outcome plan |
+| PB-04 | Push APN/carrier settings (through the aggregator) | low | aggregator | no | `session.started` | per outcome plan |
+| PB-05 | Enable line/profile (through the aggregator) | low | aggregator | no | `line.enabled` | always ok |
+| PB-06 | Retry Nafath callback (Soob's identity integration) | low | soob | yes | `identity.callback` with `result=success` | always ok |
+| PB-07 | Resubmit port request | medium | aggregator | no | port status advances | never auto |
+| PB-08 | Issue credit (SAR 20, silent cohort; Soob's ledger) | medium | soob | no | `credit.issued` ledger entry | always ok |
+| PB-09 | Notify only | low | soob | yes | `notify.sent` | always ok |
+
+`auto` is derived, not configured: `auto = risk == "low" and runsAt == "soob"`. Executors that are
+not on the demo path (PB-02, PB-05, PB-06, PB-07) may be registry rows only (§17 demo floor).
 
 Policy (in `playbooks.py`, each rule has a test):
 
-1. **Auto** only if every playbook in the plan is `low` + `auto`, the incident's blast radius
-   is ≤ **200** (a standalone pre-case counts as 1), all kill switches are on, and `AUTO_DELAY_MS`
-   has passed since detection. Otherwise `remediation.needsApproval = true` with reasons
-   (`blast_radius`, `risk_tier`), state `awaiting_approval`. Auto-actions are Soob's own reversible
-   retries through existing integrations; they never relay a diagnosis or case to another company.
+1. **Auto** only if every playbook in the plan is `low` risk **and** `runsAt == "soob"`, the
+   incident's blast radius is ≤ **200** (a standalone pre-case counts as 1), every playbook in the
+   plan is enabled, and `AUTO_DELAY_MS` has passed since detection. Otherwise
+   `remediation.needsApproval = true` with every reason that applies, in this order:
+   `blast_radius` (> 200), `risk_tier` (any medium), `partner_system` (any `runsAt == "aggregator"`),
+   state `awaiting_approval`. So nothing acts on an aggregator's systems without a human click,
+   whatever the size (§0, PRODUCT.md principle 1). Auto-actions are Soob's own reversible retries
+   on Soob's own systems; they never relay a diagnosis or case to another company. Demo reasons:
+   payment none (auto); eSIM `blast_radius`, `partner_system`; silent `blast_radius`, `risk_tier`,
+   `partner_system`. A standalone pre-case (incident < 5) whose plan needs approval goes to
+   `escalated` with `escalationReason: "needs_human"` and appears in the human queue (approved via
+   the P1 `/precases/{id}/remediate`).
 2. **Approval** = `POST /incidents/{id}/playbook`. It is the human approval CaseRelay promises.
    It runs the whole plan for every non-terminal pre-case of the incident, `ACTIONS_PER_TICK` per
    tick. Approved actions record `by: <person>`; auto ones `by: "sentinel"`.
@@ -925,15 +1057,48 @@ Policy (in `playbooks.py`, each rule has a test):
    passed verify.** PB-08 runs once per pre-case alongside PB-04 and is verified by its ledger
    entry; the silent pre-case resolves only when PB-04 verifies (the credit alone doesn't fix
    the data).
-5. **Kill switch (T10)**: turning a playbook off takes effect in the same request: queued,
-   not-yet-executed actions of that playbook are dropped; their pre-cases go to `escalated` with
-   `escalationReason: "kill_switch"` and appear in the human queue. Nothing new auto-runs and
-   approval endpoints answer 409 `kill_switch`. Actions already executed still verify (they can't
-   be un-sent). Turning it back on resumes nothing by itself. If a playbook is already off when
-   an incident's plan is decided, `remediation.state = "blocked_kill_switch"` and its pre-cases go
-   straight to the human queue (`kill_switch`).
+5. **Kill switch (T10)**: `enabled: false` takes effect in the same request: queued,
+   not-yet-executed actions of that playbook are dropped (including a mid-run approved bulk
+   remediation and an `auto_pending` one); their pre-cases go to `escalated` with
+   `escalationReason: "kill_switch"` and appear in the human queue, and every affected incident's
+   `remediation.state` becomes `blocked_kill_switch`. Nothing new auto-runs and approval endpoints
+   answer 409 `kill_switch`. Actions already executed still verify (they can't be un-sent).
+   Turning it back on resumes nothing by itself. If a playbook is already off when an incident's
+   plan is decided, `remediation.state = "blocked_kill_switch"` and its pre-cases go straight to
+   the human queue (`kill_switch`).
 6. **Contacts deflected** is counted when a pre-case resolves verified and its subscriber has no
    `contact.inbound`/`ticket.opened` since `firstEventAt`.
+
+### 6.1 Status transitions (backend computes, frontend only renders)
+
+Let `executed` = the incident has at least one `ActionRecord` with `result == "ok"`, and
+`total = pending + verifying + verified + escalated + falsePositive` over its pre-cases.
+
+| `incident.status` | Rule |
+|---|---|
+| `open` | no action executed yet (includes `auto_pending`, `awaiting_approval`, `blocked_kill_switch` before any action) |
+| `mitigating` | executed and `pending + verifying + escalated > 0` (an incident with escalations stays here: people are still affected, §15 #18) |
+| `resolved` | `verified + falsePositive == total` |
+
+| `remediation.state` | Rule (checked top-down) |
+|---|---|
+| `blocked_kill_switch` | a kill switch dropped or blocked any of its actions (§6 policy 5) |
+| `idle` | no plan yet (incident not published) |
+| `auto_pending` | plan allows auto and `AUTO_DELAY_MS` has not passed since publish |
+| `awaiting_approval` | `needsApproval` and no `approval` yet |
+| `running` | started (auto delay passed, or approved) and `pending + verifying > 0` |
+| `done` | started and `pending + verifying == 0`, **even with escalations** |
+
+| `precase.status` | Rule |
+|---|---|
+| `open` | detected, no action yet |
+| `remediating` | its action is queued for this tick's batch |
+| `verifying` | an action executed, waiting for its verify event (attempt 1 or 2) |
+| `resolved` | a verify passed (only way in) |
+| `escalated` | attempt 2 failed (`verify_failed`), kill switch (`kill_switch`), or a standalone needing approval (`needs_human`) |
+| `false_positive` | rejected by a human |
+
+`test_incidents.py` and `test_playbooks.py` assert each row; the frontend never derives these.
 
 ---
 
@@ -944,9 +1109,9 @@ Policy (in `playbooks.py`, each rule has a test):
 | Field | Definition |
 |---|---|
 | `contactsDeflected` | pre-cases resolved with a passed verify and no inbound contact or ticket from that subscriber since `firstEventAt`. Provisional: the 24 h window (`assumptions.deflectionWindowHours`) is still open in a live demo; the label says so. |
-| `detectionP50Ms` | median of `latencyMs` over all pre-cases (null when none) |
-| `autoFixRate` | pre-cases resolved verified ÷ pre-cases Sentinel executed a fix on (auto or approved); null when none |
-| `falsePositiveRate` | pre-cases rejected by a human ÷ all pre-cases; null when none |
+| `detectionP50Ms` | median of `latencyMs` over all pre-cases; **absent** when there are none |
+| `autoFixRate` | the spec's `verified_auto_fixes / auto_attempts`: among pre-cases with an executed action `by == "sentinel"` that have reached a terminal state (resolved or escalated), the share resolved. Human-approved fixes are **not** in it. Terminal-only, so it doesn't dip to 0% while verifies are in flight. **Absent** until one exists |
+| `falsePositiveRate` | pre-cases rejected by a human ÷ all pre-cases; **absent** when there are no pre-cases |
 | `preventedValueSar` | `contactsDeflected × costPerContactSar` |
 | `affectedCustomers` | distinct subscribers with any pre-case (the spec's missing sixth field) |
 
@@ -962,15 +1127,24 @@ Policy (in `playbooks.py`, each rule has a test):
 | Escalated | 0 | 3 | 7 | **10** |
 | Contacts, tickets | 0, 0 | 0, 0 | 0, 0 | **0, 0** |
 
-`contactsDeflected = 751`, `preventedValueSar = 18,775`, `autoFixRate = 751/761 = 0.987`,
+`contactsDeflected = 751`, `preventedValueSar = 18,775`, `autoFixRate = 37/37 = 1.0` (only the
+payment fixes ran automatically; the 724 approved fixes are excluded, as in the spec),
 `falsePositiveRate = 0`, `affectedCustomers = 761`, `detectionP50Ms` measured (≈ 250–500).
+
+On the opening frame (no pre-cases) `metrics` is exactly `{"contactsDeflected": 0,
+"preventedValueSar": 0, "affectedCustomers": 0}`; `detectionP50Ms` and `falsePositiveRate` appear
+with the first pre-case, `autoFixRate` with the first terminal auto-fixed pre-case.
 
 ### 7.3 Counter tiles (UI)
 
 Six tiles, in this order: **Detection latency** (p50, "from detectable to pre-case"),
 **Customers affected**, **Customer contacts** (`inboundContacts`), **Tickets** (`ticketsOpened`),
 **Contacts avoided** (`contactsDeflected`, "provisional, 24 h window"), **Value protected**
-(`preventedValueSar`, "assumes SAR 25 per contact").
+(`preventedValueSar`, "assumes SAR 25 per contact"). A tile whose metric is absent shows "–", never
+`NaN`.
+
+Under the tiles, one muted line: "Auto-fix success 100% · False positives 0%" /
+"نجاح الإصلاح التلقائي 100% · إنذارات خاطئة 0%", each half hidden while its metric is absent.
 
 ---
 
@@ -982,18 +1156,31 @@ Six tiles, in this order: **Detection latency** (p50, "from detectable to pre-ca
   `⁦…⁩` in Arabic). No order ID, pre-case/incident/playbook ID, hash, vendor, cohort or
   aggregator name. One sentence on what we fixed. Credits show amount and reason.
 - `fixing` (unverified) says we are fixing it, with an honest ETA = escalation time + the owner's
-  response time (Nova 4 h, Rawabi 6 h, Sahab 8 h, Soob 4 h), formatted in Asia/Riyadh as "by
+  response time (Nova 4 h, Rawabi 6 h, Sahab 8 h, Soob 4 h), formatted in Saudi time as "by
   2:00 PM today" / "قبل الساعة 2:00 م اليوم" (or "tomorrow"/"بكرة"). Never "resolved".
+- **Saudi time without a tz database.** Windows has no system tz database and `tzdata` is not a
+  dependency (adding one needs team agreement), so `zoneinfo.ZoneInfo("Asia/Riyadh")` raises
+  `ZoneInfoNotFoundError` on the demo laptop, every incident's `notifications.fixing` preview would
+  fail, and every tick would fail. **Do not use `zoneinfo`.** Saudi Arabia has no DST:
+  `RIYADH = timezone(timedelta(hours=3), "AST")` in `notifications.py`. "today"/"tomorrow" compare
+  the ETA's Riyadh date with the escalation time's Riyadh date (`now` for previews). Test
+  (`test_notifications.py::test_eta_crosses_midnight_in_riyadh`): escalation at 21:30 AST + Nova
+  4 h → "by 1:30 AM tomorrow" / "قبل الساعة 1:30 ص بكرة"; at 08:00 AST → "today"/"اليوم". The
+  frontend uses `Intl` with `timeZone: "Asia/Riyadh"` (browsers ship ICU), unchanged.
 - Delivery is simulated: a `notify.sent` event per message (counted in `notificationsSent`).
+
+Arabic templates wrap the line suffix `••31` and any Latin run in `⁦…⁩` (U+2066 … U+2069), as
+shown (the neutral bullets would otherwise reorder to "31••"). Plain numbers ("20 ريال") and
+`{eta}` (already Arabic: "الساعة 2:00 م اليوم") are not wrapped.
 
 | Template | English | Arabic (Saudi) |
 |---|---|---|
-| `order_fixed` (PB-01) | Your payment for the line ending ••31 went through, but your order didn't open. We spotted it and fixed it, and your order is now active. There's nothing you need to do. | دفعتك للرقم المنتهي بـ ••31 وصلت، بس طلبك ما انفتح. انتبهنا للمشكلة وصلّحناها، وطلبك الحين مفعّل. ما يحتاج تسوي أي شي. |
-| `order_fixing` | Your payment for the line ending ••31 went through, but your order hasn't opened yet. We're fixing it and expect it to be ready by {eta}. You won't be charged twice. | دفعتك للرقم المنتهي بـ ••31 وصلت، بس طلبك للحين ما انفتح. نشتغل على حلها ونتوقع يجهز قبل {eta}، وما راح ينخصم منك مرة ثانية. |
-| `esim_fixed` (PB-03) | Your eSIM for the line ending ••31 couldn't download. We've sent the profile again and it's now installed on your phone. There's nothing you need to do. | شريحتك الإلكترونية للرقم المنتهي بـ ••31 ما كانت تنزل. أرسلنا الملف من جديد وتثبّتت الحين في جوالك. ما يحتاج تسوي أي شي. |
-| `esim_fixing` | We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by {eta}, and we'll message you as soon as it's done. | لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ••31 ونشتغل على حلها. نتوقع تنحل قبل {eta}، وبنرسل لك أول ما تخلص. |
-| `data_fixed_credit` (PB-04 + PB-08) | Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. We've also added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ••31 ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات الشبكة والحين يشتغل. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
-| `data_fixing_credit` | Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by {eta}. We've already added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ••31 ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل {eta}. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
+| `order_fixed` (PB-01) | Your payment for the line ending ••31 went through, but your order didn't open. We spotted it and fixed it, and your order is now active. There's nothing you need to do. | دفعتك للرقم المنتهي بـ ⁦••31⁩ وصلت، بس طلبك ما انفتح. انتبهنا للمشكلة وصلّحناها، وطلبك الحين مفعّل. ما يحتاج تسوي أي شي. |
+| `order_fixing` | Your payment for the line ending ••31 went through, but your order hasn't opened yet. We're fixing it and expect it to be ready by {eta}. You won't be charged twice. | دفعتك للرقم المنتهي بـ ⁦••31⁩ وصلت، بس طلبك للحين ما انفتح. نشتغل على حلها ونتوقع يجهز قبل {eta}، وما راح ينخصم منك مرة ثانية. |
+| `esim_fixed` (PB-03) | Your eSIM for the line ending ••31 couldn't download. We've sent the profile again and it's now installed on your phone. There's nothing you need to do. | شريحتك الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ما كانت تنزل. أرسلنا الملف من جديد وتثبّتت الحين في جوالك. ما يحتاج تسوي أي شي. |
+| `esim_fixing` | We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by {eta}, and we'll message you as soon as it's done. | لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونشتغل على حلها. نتوقع تنحل قبل {eta}، وبنرسل لك أول ما تخلص. |
+| `data_fixed_credit` (PB-04 + PB-08) | Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. We've also added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات الشبكة والحين يشتغل. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
+| `data_fixing_credit` | Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by {eta}. We've already added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل {eta}. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
 
 UI: `NotificationPreview` in the incident detail, modelled on
 `features/incidents/UpdatePreview.tsx`: two rows ("When fixed" / "If we can't confirm the fix"),
@@ -1059,8 +1246,19 @@ product view. (The demo runs with the backend.)
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Empty state (no incidents): the detail column shows a calm panel: "All clear. 12,000 subscribers
-watched, 0 pre-cases." with the ticker still running. This is the demo's opening frame.
+**Selection.** The detail column shows `selectedIncident(snapshot, selectedIncidentId)`: the
+clicked incident if it still exists; else the newest `open`/`mitigating` one; else the newest of any
+status (so after the payment incident resolves ~5 s after inject it **stays on screen** as Fixed
+while the presenter narrates); a newly published incident is selected automatically (§3.11).
+
+Empty state, **only when `incidents.length === 0`**: the detail column shows a calm panel: "All
+clear. 12,000 subscribers watched, 0 pre-cases." with the ticker still running. This is the demo's
+opening frame. (Never show "All clear" while a resolved incident exists.)
+
+**RTL details.** The triangulation's "→ Row 2" arrow is `ArrowRight` with `rtl:rotate-180`; the
+progress bar fills from the logical start (`start-0`, `ms-*`); ticker hashes and times sit in
+`dir="ltr"` spans and the ticker `label` in `<bdi dir="ltr">`; cohort labels, model names, change
+ids and versions in Arabic copy are already isolated by the backend (`⁦…⁩`).
 
 Reuse: `PageContainer`/`PageHeader`, `Chip`, `Button` (`primary` for approve), `Switch`,
 `StatePanel`, `Skeleton`, `OwnerChip`, `ConfidenceMeter`, `AiTag` (attribution is machine output),
@@ -1090,6 +1288,10 @@ completion.
 | blast radius | Customers affected | العملاء المتأثرون |
 | contacts avoided | Contacts avoided | تواصل تم تفاديه |
 | kill switch | Kill switch | مفتاح الإيقاف |
+| playbook switch column | Enabled | مفعّل |
+| playbook off chip | Stopped by kill switch | موقوف بمفتاح الإيقاف |
+| approval reason `partner_system` | Runs on {aggregator}'s systems | يتنفّذ على أنظمة {aggregator} |
+| auto actor | Sentinel (auto) | the Arabic `nav.sentinel` name + " (تلقائي)" |
 
 ### 10.4 Messages
 
@@ -1098,8 +1300,12 @@ completion.
 (`cell`, `cohort`, `line`, `row.1..6`, `state.high|normal|na`, value templates such as
 `"{rate} vs {baseline} baseline (n = {n})"`), `change.*`, `cohortTable.*`, `remediation.*`
 (`approve: "Approve and fix {count}"` with plural forms, `reason.blast_radius: "{count} customers is over the 200 cap"`,
-`reason.risk_tier`, progress labels), `notifications.*`, `human.*`, `playbooks.*`, `guardrails.*`
-(the §11 lines), `status.*`, `owner.operator`, `rule.<id>`, `toast.*`. Arabic is Saudi, full RTL,
+`reason.risk_tier`, `reason.partner_system`, `autoActor`, progress labels), `notifications.*`,
+`human.*`, `playbooks.*` (`enabled`, `stopped`, `runsAt.soob|aggregator`), `guardrails.*` (the §11
+lines), `status.incident.open|mitigating|resolved`, `status.precase.open|remediating|verifying|resolved|escalated|false_positive`,
+`status.remediation.idle|auto_pending|awaiting_approval|running|done|blocked_kill_switch` (three
+groups: the value `open` exists in two of them), `owner.operator`, `rule.<id>`, `toast.*`,
+`tiles.footer.autoFix|falsePositives`. Arabic is Saudi, full RTL,
 with plural forms like the existing files; `messages.test.ts` checks the keys match.
 `presenter.json`: `go.sentinel`, `sentinel.label`, `sentinel.inject.payment|esim|silent|control`,
 `sentinel.reset`, `sentinel.resetConfirm`, `sentinel.toast.*`.
@@ -1118,17 +1324,22 @@ success.
 Enforced (each has a test in `test_models.py` or `tests/routes/test_sentinel.py`):
 
 - Ingest refuses (422) `payload` keys named `msisdn`, `phone`, `name`, `email`, `text`, `body`,
-  `message`, `content`, `lat`, `lon`, `location`; `subscriberId`/`eid` that are not 16 lowercase
-  hex; `msisdnMasked` that contains 4+ consecutive digits; payloads over 16 keys.
-- Hashed subscriber IDs only; raw MSISDNs are never stored (the generator hashes and masks, then
-  drops the raw number).
+  `message`, `content`, `lat`, `lon`, `location`; **any string payload value or `orderId`
+  containing 7 or more consecutive digits** (`\d{7,}`: a phone number under another key,
+  e.g. `{"ref": "0551234567"}`); `subscriberId`/`eid` that are not 16 lowercase hex;
+  `msisdnMasked` that contains 4+ consecutive digits; payloads over 16 keys. (Generator order ids and
+  payload strings stay under 7 digits: `SB-88213`, `2026.12.09-1`; `eventId` is not checked.) `test_models.py` covers the `ref`
+  case.
+- Keyed-hash (HMAC-SHA256) pseudonymous subscriber IDs only; raw MSISDNs are never stored (the
+  generator hashes and masks, then drops the raw number).
 - Cohort statistics need n ≥ 30.
 - Cell IDs only, never coordinates.
-- Auto-actions only for low-risk reversible playbooks under the 200 cap; everything else waits for
-  a person.
+- Auto-actions only for low-risk reversible playbooks on Soob's own systems under the 200 cap;
+  everything else waits for a Soob person (`SOOB_APPROVERS`).
 
 Stated in the Guardrails panel (copy, EN/AR): metadata and service events only (no content,
-browsing or message bodies); hashed IDs in detection, unmasking only inside an approved case;
+browsing or message bodies); keyed-hash pseudonymous IDs in detection, unmasking only inside an
+approved case; nothing runs on a partner's systems without a person's approval;
 cohort minimum 30; cell-level location only; reversible auto-actions only; blast-radius cap 200;
 retention 30 days raw events / 180 days case evidence (policy; not enforced in the demo); aligned
 with SAMA/CST expectations and SDAIA PDPL, pilot path the CST sandbox.
@@ -1139,8 +1350,9 @@ with SAMA/CST expectations and SDAIA PDPL, pilot path the CST sandbox.
 
 `SEED = 20261209`; `random.Random(SEED)` for the population, `Random(SEED + n)` for the n-th
 background tick. **Planted counts are placed exactly, not sampled**; randomness only picks
-attributes and timestamps. All inject timestamps are relative to the inject time `T` (server
-clock), so tests with a fake clock get identical results.
+non-planted attributes and the timestamps *between* pinned first and last ones. All inject
+timestamps are relative to the inject time `T` (server clock), so tests with a fake clock get
+identical results.
 
 ### 12.1 Population (on reset)
 
@@ -1159,11 +1371,33 @@ subscribers with a journey in the replay window" (a launch-week promotion explai
 | Cell health | every cell 0.8–1.4% session failures, n 400–900/h; worst ratio to neighbour median ≤ 1.3 |
 | Baselines `p0` | eSIM first-attempt failure 0.02 for every cohort; payment route no-order 0.001; silent share 0.005 |
 
+**Allocation rule: planted cohorts first, then the rest.** On reset, after a seeded shuffle of the
+12,000 subscriber slots, the generator assigns these **disjoint** sets with exact counts and
+attributes, in this order, and stores them (inject only reads them; nothing is chosen at inject):
+
+| Set | n | Aggregator | Attributes |
+|---|---|---|---|
+| eSIM defect | 1,733 | nova | Pixel 9a · A15-2412 · eSIM B (312 fail, 1,421 healthy) |
+| eSIM sibling 1 | 400 | nova | Pixel 9a · A15-2412 · eSIM A |
+| eSIM sibling 2 | 350 | nova | Pixel 9a · A15-2398 · eSIM B |
+| eSIM sibling 3 | 1,100 | nova | any model except Pixel 9a · eSIM B |
+| eSIM sibling 4 | 600 | 300 rawabi + 300 sahab | any model except Pixel 9a · eSIM A, plan not Data-XL |
+| Silent cohort | 1,600 | rawabi | Data-XL; 430 on `apn-v14` (412 silent + 18 active), 1,170 on `apn-v13` |
+| Payment | 37 + 68 + 52 | sahab | routes B / A / C |
+| Control | 500 + 200 | nova (eSIM) / sahab (payments) | Galaxy S25 · eSIM A / routes A and C (100 each) |
+| Background pool | the rest: 5,360 (nova 917, rawabi 2,100, sahab 2,343) | | random, but **never** Pixel 9a, `apn-v14`, rawabi Data-XL, or `gw-route-B` |
+
+nova: 1,733 + 400 + 350 + 1,100 + 500 = 4,083 of 5,000. `apn-v14` exists **only** on the 430, and
+rawabi Data-XL **only** on the 1,600, so the SIL-01 cohort `n` is defined. Background payments may
+use routes A and C, but `bg-` events never count in cohort stats (§5.1). The per-cell health table
+above is seeded directly (a demo-floor cut may use it as-is instead of computing from events).
+
 ### 12.2 Defects and control
 
 **`payment`** (inject at `T`): `deploy.completed` `dep_soob_orders_412` at `T − 12 min`
 (owner soob, scope `paymentRoute = gw-route-B`). 37 `payment.captured` on `gw-route-B` at
-`T − 10 min … T − 70 s`, amounts SAR 85/115/150, no `order.created`. Control in the same inject:
+`[T − 10 min, T − 70 s]`, pinned first at exactly `T − 10 min` (so `leadMs = 120000`) and last at
+exactly `T − 70 s`, amounts SAR 85/115/150, no `order.created`. Control in the same inject:
 68 captures on `gw-route-A` and 52 on `gw-route-C`, each with `order.created` 1–5 s later.
 Expected: 37 INV-01 pre-cases (severity 3), 1 incident `INV-01|gw-route-B|soob`, confidence 0.9,
 auto PB-01 after 1.5 s, 37 verified.
@@ -1173,21 +1407,31 @@ auto PB-01 after 1.5 s, 37 verified.
 
 | Cohort (all nova unless stated) | n | First-attempt failures | Outcome |
 |---|---|---|---|
-| Pixel 9a · A15-2412 · vendor B (defect) | 1,733 | 312 (18.0%) | the 312 fail 1–3 times, never complete |
-| Pixel 9a · A15-2412 · vendor A | 400 | 8 (2.0%) | recover on retry within 3–8 min |
-| Pixel 9a · A15-2398 · vendor B | 350 | 7 (2.0%) | recover within 3–8 min |
-| Other models · vendor B | 1,100 | 22 (2.0%) | recover within 3–8 min |
-| Other eSIM activations (rawabi/sahab) | 600 | 12 (2.0%) | recover within 3–8 min |
+| Pixel 9a · A15-2412 · vendor B (defect) | 1,733 | 312 (18.0%) | the 312 fail 1–3 times, never complete; the other 1,421 complete |
+| Pixel 9a · A15-2412 · vendor A | 400 | 8 (2.0%) | recover on retry (timing below) |
+| Pixel 9a · A15-2398 · vendor B | 350 | 7 (2.0%) | recover on retry |
+| Other models · vendor B | 1,100 | 22 (2.0%) | recover on retry |
+| Other eSIM activations (rawabi/sahab) | 600 | 12 (2.0%) | recover on retry |
 
-Codes issued at `T − 1 h 55 min … T − 11 min`; every completion followed by `line.enabled` within
-30–90 s. Expected: COH-01 high for the defect cohort only (z ≈ 47.6), 312 INV-04 pre-cases, 0
+Codes issued in `[T − 1 h 55 min, T − 11 min]`. **Pinned:** the first code is a failing defect
+code at exactly `T − 1 h 55 min` (so `firstSeen − change.at = leadMs = 300000`), the last code at
+exactly `T − 11 min`; the rest are seeded in between. **Every non-defect activation completes inside
+INV-04's window**: `esim.download_completed.ts = code_issued.ts + 40–480 s` (always < 600 s), in the
+same inject batch; for the 49 control failures, `esim.download_failed.ts = issued + 20–200 s` and
+the completion is after the failure and still ≤ issued + 480 s. Every completion is followed by
+`line.enabled` 30–90 s later (so INV-05, if built, stays quiet).
+
+Expected: COH-01 high for the defect cohort only (z ≈ 47.6), 312 INV-04 pre-cases, 0
 from controls, 1 incident `INV-04|Pixel 9a|A15-2412|vendorB|aggregator:nova`, blast radius 312,
-linked change lead 5 min, confidence 0.9, needs approval (312 > 200). Outcome plan for PB-03: the
-first 304 (sorted by subscriber id after a seeded shuffle) verify on attempt 1, 5 on attempt 2,
-3 never (escalated).
+linked change lead 5 min, confidence 0.9, needs approval (312 > 200 and PB-03 runs on Nova's
+systems). Outcome plan for PB-03: the first 304 (sorted by subscriber id after a seeded shuffle)
+verify on attempt 1, 5 on attempt 2, 3 never (escalated). Each scheduled verify
+`esim.download_completed` is followed by `line.enabled` 30–90 s later, like the inject, so a P2
+INV-05 never opens 309 new pre-cases after approval.
 
 **`silent`** (inject at `T`): for the 1,600 rawabi `Data-XL` subscribers, one `usage.rollup`
-(7-day window ending `T`) plus `charge.applied` in the last 7 days. 430 on `apn-v14`: 412 with
+(7-day window ending `T`) plus `charge.applied` in the last 7 days. Pinned: every rollup has `ts = T` exactly and
+`payload.windowStart = T − 7 d` exactly. 430 on `apn-v14`: 412 with
 `sessions7d = 0`, `attachDays7d ≥ 1`; 18 with sessions. 1,170 on `apn-v13`, all with sessions.
 Expected: 412 SIL-01 pre-cases (`firstEventAt = T − 7 d`), 0 among the 1,188 others, 1 incident
 `SIL-01|Data-XL|apn-v14|aggregator:rawabi`, no linked change, confidence 0.75, needs approval
@@ -1195,11 +1439,22 @@ Expected: 412 SIL-01 pre-cases (`firstEventAt = T − 7 d`), 0 among the 1,188 o
 PB-08 credit SAR 20 for all 412.
 
 **`control`** (inject at `T`): 500 Galaxy S25 · vendor A eSIM activations (10 transient failures
-that recover) and 200 payments on routes A/C with orders. Expected: **0 pre-cases.**
+that recover, same timing rule as the eSIM siblings: complete < 600 s after the code) and 200 payments on routes A/C with orders. Expected: **0 pre-cases.**
 
-**Background feed** (always, from reset): ~20 healthy events/s drawn from the non-planted
-subscribers: payment → order 1–5 s later, code → download 40–180 s later → line enabled, sessions.
-Never touches `gw-route-B`, the defect eSIM cohort, or `apn-v14`. Expected: 0 pre-cases forever.
+**Background feed** (always, from reset): ~20 healthy events/s drawn **only from the background
+pool**: payment → order 1–5 s later, code → download 40–180 s later → line enabled, sessions.
+Event ids `bg-…`. Never touches a planted subscriber, Pixel 9a, `gw-route-B`, `apn-v14` or rawabi
+Data-XL, and never counts in cohort stats. Expected: 0 pre-cases forever. (Demo-floor cut: a fixed
+repeating healthy stream is enough.)
+
+**Script order.** The exact `cohortComparison` numbers above assume the scripted order (payment,
+eSIM, silent). `control` is not in the 70 s script; injected before `payment` its 200 payments land
+in the route A/C rows, which is correct behaviour, so the exact-number tests don't inject it first.
+
+`test_generator.py` asserts every number: the set sizes 1,733 / 400 / 350 / 1,100 / 600 with their
+attributes; 430 = 412 + 18 and 1,170; set disjointness and that no planted subscriber is in the
+background pool; `apn-v14` only on the 430; the 37 on `gw-route-B`; `leadMs` 300000 and 120000
+from the pinned timestamps; and for every planted non-defect code `completed.ts − issued.ts < 600_000`.
 
 ---
 
@@ -1214,33 +1469,53 @@ Never touches `gw-route-B`, the defect eSIM cohort, or `apn-v14`. Expected: 0 pr
 | T5 | `test_playbooks.py::test_t5_failed_verify_retries_once_then_escalates_never_resolved` | attempt 1 + attempt 2 then `escalated`, `verify_failed`; status was never `resolved`; notified `fixing` |
 | T6 | `test_engine.py::test_t6_healthy_control_and_background_open_no_precases` | inject `control` + 10 simulated minutes of background ticks → 0 pre-cases, 0 incidents |
 | T7 | `test_engine.py::test_t7_silent_scan_finds_412_and_no_control_lines` | 412 SIL-01 pre-cases, none on the 18 + 1,170 others |
-| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | exactly the six keys; values recomputed from the pre-cases match; after the full script 751 / 18,775 / 761 |
+| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `test_metrics.py::test_empty_engine_sends_three_metrics`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | after the full script: exactly the six keys, values recomputed from the pre-cases match, 751 / 18,775 / 761, `autoFixRate` 1.0; on a fresh engine: exactly `contactsDeflected`, `preventedValueSar`, `affectedCustomers` (all 0) |
 | T9 | `test_notifications.py::test_t9_arabic_notification_is_rtl_masked_without_internal_ids`; frontend `NotificationPreview.test.tsx` | Arabic text's first strong character is Arabic; contains `••31`; no `pc_`, `inc_`, `PB-`, subscriber hash, order id, vendor or aggregator name; figure has `dir="rtl"` `lang="ar"` |
 | T10 | `test_playbooks.py::test_t10_kill_switch_stops_queued_auto_actions_immediately`; `tests/routes/test_sentinel.py::test_kill_switch_blocks_approval` | PB-01 off before the payment auto-fix → 0 PB-01 actions after the switch, 37 escalated `kill_switch`; approve with PB-03 off → 409 `kill_switch` |
+
+Further backend tests named in this document: `test_engine.py::test_published_incident_is_stable`
+(§4.2), `test_engine.py::test_no_new_precases_after_remediation` (tick 5 simulated minutes after the
+eSIM and silent remediations finish: `precasesTotal` unchanged), `test_notifications.py::test_eta_crosses_midnight_in_riyadh`
+(§8), `test_generator.py` (§12.2), `test_playbooks.py::test_partner_system_playbook_never_auto_runs`
+(an eSIM incident of 150 → `awaiting_approval` with `["partner_system"]`),
+`tests/routes/test_sentinel.py::test_approval_refuses_non_staff` (`"l1"`, `"nova-ops"` → 422),
+`test_models.py` camelCase `cohort` keys and the `\d{7,}` payload refusal, `test_main.py` shutdown
+ends Sentinel streams.
 
 Frontend tests worth having beyond one-per-file: `SentinelScreen.test.tsx` (local-mode panel;
 empty "All clear" state; renders incidents from the fixture), `RemediationPanel.test.tsx` (approve
 button calls the API once and disables while busy; shows reasons), `PlaybookTable.test.tsx`
 (switch calls `setPlaybook`), `useSentinel.test.ts` (with `FakeEventSource`: snapshot replaces
-state; reconnect on error; notices don't change state), `PresenterBar.test.tsx` (Sentinel group
-only on the Sentinel route).
+state; reconnect on error; notices don't change state; a lower revision is ignored except right
+after a reconnect; busy holds until the snapshot leaves `awaiting_approval`; a new incident id is
+auto-selected; reset clears selection; the stream closes when the tab is hidden),
+`select.test.ts` (clicked id; newest open; **all resolved → newest resolved**; none → undefined),
+`CounterTiles.test.tsx` (absent metrics show "–", never `NaN`), `PresenterBar.test.tsx` (Sentinel
+group only on the Sentinel route).
 
 ---
 
 ## 14. Demo script (≈ 70 s, on `/ar/sentinel` or `/en/sentinel`, backend running)
 
-Before: `POST /api/sentinel/demo/reset` (Presenter: Reset Sentinel). Open the page; Shift+D.
+Before:
+
+- Start the backend with `STREAM_MAX_SECONDS=1800` (§17 run command), so a stream rollover can't
+  land inside the 70 s.
+- **Only one or two app tabs** on the backend's origin (each holds 2 SSE connections; Chrome's
+  limit is 6 per host, after which the Approve POST queues silently). Close the console tabs.
+- `POST /api/sentinel/demo/reset` (Presenter: Reset Sentinel), then **reload the Sentinel page**
+  right before going on stage. Shift+D.
 
 | t | Action | On screen | Say |
 |---|---|---|---|
 | 0:00 | none | Ticker running ~20 events/s; tiles all 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "This is every payment, order, eSIM and data session on Soob, live. Nothing is wrong, so Sentinel shows nothing." |
 | 0:08 | **1 Payment** | < 1 s: incident "Payments captured on gateway route B, no order", Soob, 37 customers, "detected 0.4 s after it became detectable", linked deploy soob-orders 12 min earlier. ~2 s later "Fixing automatically", then 37 verified, 37 messages sent. | "37 people paid and got no order. Sentinel grouped them into one incident, traced it to our own deploy, replayed the orders and checked each one before telling the customer. No one called." |
-| 0:22 | **2 eSIM** | Incident Nova Mobile, 312 customers. Triangulation: Cell normal · Cohort 18% vs 2% · Line normal → Row 2 → Nova. Linked config change 5 min before the first failure. "312 is over the 200 cap, needs your approval." | "Same symptom could be the network, the phone, or the line. The table says cohort: only Pixel 9a on this firmware with vendor B profiles, right after Nova's config change." |
-| 0:38 | **Approve and fix 312** | Progress bar fills: 309 verified, 3 to a person; AR/EN messages preview, sent counts. | "Big actions wait for a human. One click, 312 profiles re-sent, each verified. Three didn't verify, so they go to a person with an honest ETA. We never say fixed until it is." |
+| 0:22 | **2 eSIM** | Incident Nova Mobile, 312 customers. Triangulation: Cell normal · Cohort 18% vs 2% · Line normal → Row 2 → Nova. Linked config change 5 min before the first failure. "312 is over the 200 cap and runs on Nova's systems, needs your approval." | "Same symptom could be the network, the phone, or the line. The table says cohort: only Pixel 9a on this firmware with vendor B profiles, right after Nova's config change." |
+| 0:38 | **Approve and fix 312** | Progress bar fills: 309 verified, 3 to a person; AR/EN messages preview, sent counts. | "Big actions, and anything on a partner's systems, wait for a human. One click, 312 profiles re-sent, each verified. Three didn't verify, so they go to a person with an honest ETA. We never say fixed until it is." |
 | 0:50 | point at tiles | Affected 349 · Contacts 0 · Tickets 0 | "349 customers affected. Zero contacts. Zero tickets." |
-| 0:54 | **3 Silent** | Incident Rawabi Connect, 412: paying for data, attached, zero sessions for 7 days. Needs approval (over cap, credit is medium risk). | "And the ones who never call: 412 people paying for data they can't use." |
+| 0:54 | **3 Silent** | Incident Rawabi Connect, 412: paying for data, attached, zero sessions for 7 days. Needs approval (over cap, credit is medium risk, settings go through Rawabi). | "And the ones who never call: 412 people paying for data they can't use." |
 | 1:00 | **Approve and fix 412** | Settings pushed + SAR 20 credit; 405 verified, 7 to a person; 412 messages. | "One approved action: settings pushed, credit issued, everyone told in their language." |
-| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 18,775 "assumes SAR 25 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, hashed IDs, reversible auto-actions, human approval above 200." |
+| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 18,775 "assumes SAR 25 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, keyed-hash IDs, reversible auto-actions on our own systems, a human approves anything above 200 or on a partner's systems." |
 
 Fallback: if a number looks off, Reset Sentinel and re-inject (each inject is exact and
 idempotent per reset).
@@ -1265,7 +1540,7 @@ idempotent per reset).
 | 12 | Six metrics, five listed | Sixth = `affectedCustomers`; live counters (contacts, tickets, ...) are separate | Fix the spec gap; T8 checks exactly six |
 | 13 | `contacts_deflected` = no contact in 24 h | Counted at verify time as provisional (no contact since first affected); label says the 24 h window is still open | A live demo can't wait 24 h |
 | 14 | Confidence "+0.15 if cohort is large" | Large = ≥ 30 affected | Spec doesn't define large |
-| 15 | Blast-radius cap applies to "bulk remediation" | Cap applies to auto-runs of any incident > 200; approval is the human click; auto also requires low risk and no kill switch | CaseRelay's principle: big or risky actions need a human |
+| 15 | Blast-radius cap applies to "bulk remediation" | Cap applies to auto-runs of any incident > 200; approval is the human click; auto also requires low risk, Soob's own systems (§15 #26) and no kill switch | CaseRelay's principle: big or risky actions need a human |
 | 16 | Max 2 auto actions | PB-09 notify not counted; human-triggered actions not counted | Notify is communication, not a change |
 | 17 | Spec §9 step 6 "credit issued" automatically | PB-08 (medium) runs only inside the approved bulk action | Spec's own table says PB-08 is not auto |
 | 18 | Incident statuses open/mitigating/resolved | Kept; approval lives in `remediation.state`; an incident with escalations stays `mitigating` | Never claim resolved while people are still affected |
@@ -1275,6 +1550,10 @@ idempotent per reset).
 | 22 | SQLite "if time" | Memory only, reset on restart | Time; demo resets anyway |
 | 23 | Healthy control "cohort" | Background feed + controls inside each inject + a `control` inject | Proves no noise continuously, not just once |
 | 24 | Spec's 12,000 subscribers vs 312 at 18% | Population = subscribers with a journey in the window; launch promo explains 1,733 Pixel 9a activations | Keeps both numbers |
+| 25 | Cohort stats over all events | The background feed (`bg-…`) is excluded from cohort rates and `cohortComparison`; the window is anchored at the inject time; published incident numbers are frozen | The planted numbers stay exact on screen; the feed's job is to prove the invariants stay quiet (T6) |
+| 26 | Auto-run for low-risk playbooks | Also requires `runsAt == "soob"`; aggregator-side playbooks (PB-03/04/05/07) always need approval (`partner_system`) | PRODUCT.md: nothing leaves Soob without a human's approval |
+| 27 | `auto_fix_rate` | Kept as the spec defines it (auto only, terminal pre-cases); human-approved fixes are not counted | Matches the spec's name; 1.0 in the demo |
+| 28 | Hashed IDs (unspecified) | HMAC-SHA256 keyed pseudonyms; ingest refuses digit runs of 7+ in payload strings | An unkeyed hash of a phone number reverses by brute force |
 
 ---
 
@@ -1296,7 +1575,37 @@ idempotent per reset).
 
 ## 17. Build order and hand-off
 
-**Backend** (target: P0 API up by ~07:00, demo path green by ~09:00):
+### 17.1 Demo floor and checkpoints (AST, on the deadline day)
+
+The P0 tables are the target, not the floor. If a checkpoint is missed, cut from the list below
+**in order** before touching the demo path.
+
+| By | Must be green against the real backend |
+|---|---|
+| 08:00 | **payment** end to end: inject → incident → auto PB-01 → 37 verified, tiles update |
+| 09:00 | **eSIM** with approval: 312, Row 2 → Nova, linked change, Approve → 309 / 3 |
+| 09:45 | **silent**: 412, approve → 405 / 7, credit in the message |
+| 10:00 | **feature freeze**. Then only the Arabic pass at 1440 RTL, the gates (§1.1, §1.2), and a dry run of §14 |
+| 10:30 | done, servers stopped |
+
+Cut order (first cut first):
+
+1. Cell health computed from events → use the seeded per-cell table from §12.1 directly.
+2. The generic `cohortComparison` builder → hard-code the sibling rows from the generator's sets.
+3. Background-feed realism → a fixed, repeating healthy stream (still `bg-…`, still from the
+   background pool).
+4. PB-02/05/06/07 executors → registry rows only (they're not on the demo path).
+5. `Guardrails` as a component → a static list inside `SentinelScreen` (still bilingual, still
+   tested by `SentinelScreen.test.tsx`).
+6. PresenterBar changes beyond the inject and reset buttons.
+7. All P1 rows (CohortTable, EvidenceList, HumanQueue, P1 endpoints).
+
+Never cut: anything in §14's on-screen column, the Arabic strings, the approval rule (§3, §6), the
+honest ETA, and the gates.
+
+### 17.2 Build order
+
+**Backend** (target: P0 API up by ~07:00; checkpoints in §17.1):
 1. `models.py` + `generator.py` (population + payment) + `journeys.py` + `invariants.py` (INV-01)
    + `engine.py` tick + `runtime.py` + routes `state`/`stream`/`demo/*`. Push.
 2. `attribution.py`, `incidents.py`, `cohorts.py` (REL-01, COH-01, cell), eSIM inject.
@@ -1314,5 +1623,38 @@ idempotent per reset).
 4. P1 `CohortTable`, `EvidenceList`, `HumanQueue`; P2 Overview tile, toasts from notices.
 
 Run locally with the ports the orchestrator assigns (never 3100 or 8000): backend
-`FRONTEND_ORIGIN=http://localhost:<fe-port> uv run uvicorn app.main:app --port <be-port>`;
+`STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:<fe-port> uv run uvicorn app.main:app --port <be-port>`;
 frontend `NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:<be-port> npm run dev -- -p <fe-port>`.
+
+---
+
+## 18. Review notes (2026-12-08, about 05:30 AST)
+
+All 22 findings of the contract review were checked against the code and accepted; none rejected.
+Where the review offered options, the choice and why:
+
+| Finding | Verified how | Decision |
+|---|---|---|
+| P0 Asia/Riyadh crashes | `ZoneInfo("Asia/Riyadh")` → `ZoneInfoNotFoundError` in `backend/`; no `tzdata` in `uv.lock` | Fixed `+03:00` offset, no `zoneinfo` (§8) |
+| Null metrics vanish | `CamelModel.model_dump_json(exclude_none=True)` dropped a nested `None` field | Optional TS fields, absent not null, rule stated for every optional field (§2, §3.9, §7.1, T8) |
+| `precase_ids` in snapshot | A required list is never excluded | `Incident` / `IncidentDetail(Incident)`; `= None` defaults added (§2.3, §2.4) |
+| Owner/REL-01 loop | §5.1 row 2 read the linked change, which needs `firstSeen` | Owner from the step owner and the pre-case's own aggregator; REL-01 after grouping, never changes owner or signature (§5.1, §5.2) |
+| Numbers drift | Slow pass ran before grouping; lookback slid with `now` | Freeze at publish, window anchored at inject, `bg-` events excluded from cohort stats, stability test (§4.2, §5.1, §15 #25) |
+| Generator population | 6-model split can't yield 2,483 Pixel 9a | Planted sets first, disjoint, chosen at reset; pinned first/last timestamps; per-number generator test (§12) |
+| Control recoveries breach 10 min | "within 3–8 min" had no anchor | Completion at issued + 40–480 s, same batch, tested (§12.2) |
+| `approvedBy` accepts machines | `content().people` has `l0`/`l1` (ai), `nova-agent`, `caserelay`, and `*-ops` with `kind: human` | `kind == human` is not enough (aggregator teams are human), so an explicit `SOOB_APPROVERS` set (§3) |
+| Auto on partner systems | §6 policy 1 vs §0 and PRODUCT.md principle 1 | `runsAt` + `partner_system`; `auto` is derived; PB-03/04/05 no longer auto (§6, §3.9) |
+| Default selection | "newest open" goes blank after the payment fix | Newest open → newest any → All clear only with no incidents; auto-select new ids (§10.2, §3.11) |
+| Connection limit | `hydrateDemo` opens the global stream in every app tab | Close on hidden, 1–2 tabs rule; not opening the global stream on the route is optional because `PresenterBar` reads the demo store |
+| Demo floor | Scope vs time left | §17.1 checkpoints and ordered cuts. Note: `date` on the build machine reads 2026-12-08 05:11 AST while the header's deadline is 10:30 on 2026-12-09, so there may be ~29 h, not 5.5 h. The checkpoints are clock times on whichever day the deadline is; if it is today, they apply today |
+| `create_app` cost | `tests/routes/conftest.py` builds an app per test; `test_main` enters the lifespan | Lazy, cached population; tick no-op until first use; `sentinel` fixture; close before cancel (§1.1) |
+| `_7d` camelCase | `to_camel("sessions_7d") == "sessions7D"` | Naming rule + explicit dict-key constants + test (§2) |
+| SIL-01 latency | No window or `breachAt` | 7 d window, `breachAt = ingest time` (§2.2, §5.4) |
+| INV-05 after verify | Verify events had no `line.enabled` | Outcome plan adds it; regression test (§12.2, §13) |
+| Kill switch wording | "kill switches on" was ambiguous | "Enabled" switch, warning chip, mid-run → `blocked_kill_switch` (§3.5, §6, §10) |
+| Revision/busy rules | `store/demo.ts` `onStreamSnapshot` resets the mark after a reconnect | Same rule; never merge write responses; busy until the snapshot moves; 409 without code = done (§3.11). No new SSE event: reset clears client state on its own POST and a stale selection falls back |
+| Stream rollover flash | `stream_max_seconds = 300` default in `settings.py` | Badge waits 4 s; reload before stage; demo runs with `STREAM_MAX_SECONDS=1800` (§1.2, §14, §17) |
+| `autoFixRate` | Spec divides by auto attempts | Spec formula (1.0 in the demo), terminal-only; muted line under the tiles (§7) |
+| Unkeyed hash | Saudi numbers ≈ 10^8 values | HMAC with a seed-derived demo key; `\d{7,}` refusal on payload strings and `orderId` (§2.1, §11) |
+| Status transitions | None defined | §6.1 tables |
+| RTL gaps | `label` was English text | `label` restricted to language-neutral tokens in `<bdi dir="ltr">` (cheaper than `Localized`, same result); arrows, progress bar, isolates in §8, split `status.*` keys (§10) |

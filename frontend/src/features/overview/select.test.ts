@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createInitialData } from "@/data/engine";
 import type { DemoData } from "@/data/state";
 import type { Case, CustomerNotification } from "@/data/types";
+import type { SentinelSnapshot } from "@/features/sentinel/types";
 import {
   esimAwaitingSnapshot,
+  esimDone,
+  esimIncident,
   esimRunning,
   fullDemoSnapshot,
   openingSnapshot,
+  paymentIncident,
 } from "@/test/sentinelFixture";
 import {
   agentStats,
@@ -18,7 +22,6 @@ import {
   openIncidents,
   overviewStats,
   ownerSplit,
-  relayFunnel,
   sentinelSummary,
   slaHealth,
 } from "./select";
@@ -174,6 +177,18 @@ describe("agentStats", () => {
     expect(agentStats(d, NOW).l1.verdicts).toBe(8);
   });
 
+  it("counts the verdicts that carry evidence, and the low-confidence ones flagged for a closer look", () => {
+    const d = seeded();
+    const stats = agentStats(d, NOW);
+    expect(stats.l1.withEvidence).toBe(stats.l1.verdicts);
+    // Under 60%: the owner-unknown verdict (31%, CR-24829) and the two port-in ones (58%).
+    expect(stats.l1.low).toBe(3);
+    const unsure = withCase(d, "CR-24811", {
+      verdict: { ...d.cases["CR-24811"].verdict, confidence: 0.4 },
+    });
+    expect(agentStats(unsure, NOW).l1.low).toBe(4);
+  });
+
   it("carries the 30-day containment and accuracy", () => {
     const stats = agentStats(seeded(), NOW);
     expect(stats.l0.containment).toBeGreaterThan(0.5);
@@ -183,43 +198,6 @@ describe("agentStats", () => {
   it("has no average confidence when L1 decided nothing", () => {
     const d = { ...seeded(), cases: {} };
     expect(agentStats(d, NOW).l1.avgConfidence).toBeUndefined();
-  });
-});
-
-describe("relayFunnel", () => {
-  it("follows the last 24 hours down the relay, agreeing with the agent numbers", () => {
-    const d = seeded();
-    const funnel = relayFunnel(d, NOW, 19);
-    expect(funnel.map((s) => s.stage)).toEqual(["l0", "l1", "l2", "owner"]);
-    const count = Object.fromEntries(funnel.map((s) => [s.stage, s.count]));
-    const agents = agentStats(d, NOW);
-    // L0 talked to 19 it closed itself plus the 9 it handed over; L1 reached a verdict on
-    // all 9; only CR-24790 has been approved on to its owner so far.
-    expect(count).toEqual({ l0: 28, l1: 9, l2: 9, owner: 1 });
-    expect(count.l1).toBe(agents.l0.handedOver);
-    expect(count.l2).toBe(agents.l1.verdicts);
-  });
-
-  it("holds a case at L1 until its verdict is ready", () => {
-    const d = withCase(seeded(), "CR-24829", {
-      stage: "investigating",
-      investigationStartedAt: NOW - 1000,
-    });
-    const count = Object.fromEntries(
-      relayFunnel(d, NOW, 19).map((s) => [s.stage, s.count]),
-    );
-    expect(count.l1).toBe(9);
-    expect(count.l2).toBe(8);
-  });
-
-  it("counts an approval as reaching the owner, but not a rejection", () => {
-    const d = seeded();
-    const approved = withCase(d, "CR-24811", { stage: "with_owner" });
-    const rejected = withCase(d, "CR-24811", { stage: "rejected" });
-    const owner = (x: DemoData) =>
-      relayFunnel(x, NOW, 19).find((s) => s.stage === "owner")?.count;
-    expect(owner(approved)).toBe(2);
-    expect(owner(rejected)).toBe(1);
   });
 });
 
@@ -260,12 +238,13 @@ describe("customersUpdated", () => {
     at,
   });
 
-  it("reads zero on a fresh seed, where nobody has been told anything yet", () => {
-    expect(customersUpdated(seeded(), NOW)).toEqual({
-      customers: 0,
-      ack: 0,
-      fixed: 0,
-    });
+  it("agrees with the Fix stage on a fresh seed: the customer whose case was fixed was told", () => {
+    const d = seeded();
+    const told = customersUpdated(d, NOW);
+    expect(overviewStats(d, NOW).fixed24h).toBeGreaterThan(0);
+    expect(told.fixed).toBeGreaterThanOrEqual(overviewStats(d, NOW).fixed24h);
+    // CR-24790's approval (7 h ago) and CR-24772's fix (23 h ago); the rest are older.
+    expect(told).toEqual({ customers: 2, ack: 1, fixed: 1 });
   });
 
   it("counts each customer once, and each message by kind, within the last 24 hours", () => {
@@ -291,9 +270,19 @@ describe("fixTimes", () => {
     // The seed's two fixes took 3h 52m (CR-24772) and 1h 54m (CR-24701).
     expect(fixTimes(seeded())).toEqual({
       count: 2,
+      seeded: 2,
       longestMs: 232 * MIN,
       medianMs: 173 * MIN,
     });
+  });
+
+  it("says how many fixes came with the seed, before the demo started", () => {
+    const d = seeded();
+    const live = withCase(d, "CR-24790", {
+      stage: "fixed",
+      fixedAt: NOW + 10 * MIN,
+    });
+    expect(fixTimes(live)).toMatchObject({ count: 3, seeded: 2 });
   });
 
   it("has nothing to say before the first fix", () => {
@@ -301,7 +290,7 @@ describe("fixTimes", () => {
     const cases = Object.fromEntries(
       Object.entries(d.cases).filter(([, c]) => c.stage !== "fixed"),
     );
-    expect(fixTimes({ ...d, cases })).toEqual({ count: 0 });
+    expect(fixTimes({ ...d, cases })).toEqual({ count: 0, seeded: 0 });
   });
 
   it("takes the middle fix when there is an odd number", () => {
@@ -319,6 +308,7 @@ describe("approvalAudit", () => {
       sent: 3,
       approved: 3,
       without: 0,
+      seeded: 3,
     });
   });
 
@@ -327,12 +317,22 @@ describe("approvalAudit", () => {
       stage: "with_owner",
       actions: [{ kind: "covered", by: "layla", at: NOW }],
     });
-    expect(approvalAudit(d)).toEqual({ sent: 4, approved: 4, without: 0 });
+    expect(approvalAudit(d)).toEqual({
+      sent: 4,
+      approved: 4,
+      without: 0,
+      seeded: 3,
+    });
   });
 
   it("would show a case that reached an owner without one", () => {
     const d = withCase(seeded(), "CR-24811", { stage: "with_owner" });
-    expect(approvalAudit(d)).toEqual({ sent: 4, approved: 3, without: 1 });
+    expect(approvalAudit(d)).toEqual({
+      sent: 4,
+      approved: 3,
+      without: 1,
+      seeded: 3,
+    });
   });
 });
 
@@ -351,8 +351,70 @@ describe("sentinelSummary", () => {
     expect(s.awaiting).toEqual({ count: 1, customers: 312 });
     expect(s.lead).toMatchObject({ owner: "aggregator", confidence: 0.9 });
     expect(s.detectionP50Ms).toBe(380);
-    expect(s.told).toBe(esimAwaitingSnapshot.counters.notificationsSent);
-    expect(s.called).toBe(esimAwaitingSnapshot.counters.inboundContacts);
+    expect(s.updates).toBe(esimAwaitingSnapshot.counters.notificationsSent);
+    expect(s.contacts).toBe(esimAwaitingSnapshot.counters.inboundContacts);
+    expect(s.approved).toEqual({ count: 0, customers: 0 });
+  });
+
+  it("counts the open incidents, not the snapshot's short list of recent ones", () => {
+    // The payment incident is resolved; only the eSIM one is open.
+    expect(sentinelSummary(esimAwaitingSnapshot).incidents).toBe(1);
+    expect(sentinelSummary(fullDemoSnapshot).incidents).toBe(
+      fullDemoSnapshot.counters.incidentsOpen,
+    );
+  });
+
+  it("names the open incident's owner even when a resolved one is newer", () => {
+    const snapshot: SentinelSnapshot = {
+      ...esimAwaitingSnapshot,
+      incidents: [
+        { ...paymentIncident, openedAt: esimIncident.openedAt + 60_000 },
+        esimIncident,
+      ],
+    };
+    expect(sentinelSummary(snapshot).lead).toMatchObject({
+      owner: "aggregator",
+      ownerAggregatorId: esimIncident.ownerAggregatorId,
+    });
+  });
+
+  it("lists each owner of the open incidents once, with how many it owns", () => {
+    const silentOpen = {
+      ...esimIncident,
+      id: "inc_9",
+      owner: "soob" as const,
+      ownerAggregatorId: undefined,
+    };
+    const s = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimIncident, silentOpen, paymentIncident],
+    });
+    expect(s.owners).toEqual([
+      {
+        owner: "aggregator",
+        aggregatorId: esimIncident.ownerAggregatorId,
+        count: 1,
+      },
+      { owner: "soob", aggregatorId: undefined, count: 1 },
+    ]);
+  });
+
+  it("remembers a big fix a person approved, after it starts running", () => {
+    const running = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimRunning, paymentIncident],
+    });
+    expect(running.approved).toEqual({
+      count: 1,
+      customers: esimRunning.blastRadius,
+    });
+    const done = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimDone, paymentIncident],
+    });
+    expect(done.approved.count).toBe(1);
+    // The payment fix ran on its own: no person needed, so it isn't counted.
+    expect(sentinelSummary(esimAwaitingSnapshot).approved.count).toBe(0);
   });
 
   it("adds up the lines still being fixed across running incidents", () => {
@@ -370,7 +432,6 @@ describe("sentinelSummary", () => {
     const s = sentinelSummary(fullDemoSnapshot);
     expect(s.toPerson).toBe(fullDemoSnapshot.humanQueue.length);
     expect(s.verified).toBe(fullDemoSnapshot.counters.verified);
-    expect(s.incidents).toBe(fullDemoSnapshot.incidents.length);
   });
 });
 

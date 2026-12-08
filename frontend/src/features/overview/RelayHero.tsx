@@ -12,18 +12,22 @@ import { SampleTag } from "./SampleTag";
 import type {
   AgentStats,
   OverviewStats,
-  SentinelSummary,
+  SentinelView,
   customersUpdated,
 } from "./select";
 import { SentinelLane } from "./SentinelLane";
 
-type Stage = "detect" | "diagnose" | "approve" | "fix" | "tell";
+type Stage = "report" | "diagnose" | "approve" | "fix" | "tell";
+
+/** The surface every Overview card sits on, as on Sentinel and Scorecard. */
+export const cardSurface = "border border-line bg-surface shadow-e1";
 
 /**
- * CaseRelay's own story as the page's hero: Detect (L0) → Diagnose (L1) → Approve (L2, you) →
- * Fix (the owner) → Tell (the customer), each with one live number. Approve is the only stage in
- * the accent, because nothing leaves Soob without a person. Sentinel runs underneath as its
- * own lane when the server is connected.
+ * CaseRelay's own story as the page's hero: Report (L0) → Diagnose (L1) → Approve (L2, you) →
+ * Fix (the owner) → Tell (the customer). Each stage leads with what it did in the last 24 hours
+ * and says what sits there now underneath; Approve leads with what waits for the reviewer, and
+ * is the only stage in the accent, because nothing leaves Soob without a person. Sentinel runs
+ * underneath as its own lane when the server is connected.
  */
 export function RelayHero({
   stats,
@@ -37,13 +41,29 @@ export function RelayHero({
   told: ReturnType<typeof customersUpdated>;
   /** L0's conversations closed on their own: seeded history, always tagged as sample. */
   l0Resolved: number;
-  sentinel?: SentinelSummary;
+  /** Undefined in local mode, where Sentinel can't run. */
+  sentinel?: SentinelView;
 }) {
   const t = useT("overview");
   const { locale } = useLocale();
   const headingId = useId();
   const n = (v: number) => formatNumber(v, locale);
   const href = (path: string) => `/${locale}/${path}`;
+  const linkLabel = (
+    stage: Stage,
+    value: number,
+    unit: string,
+    page: "agents" | "console",
+  ) =>
+    t("hero.open", {
+      name: t(`hero.steps.${stage}`),
+      value: n(value),
+      unit,
+      page: t(`hero.pages.${page}`),
+    });
+
+  const reportUnit = t("hero.report.unit");
+  const diagnoseUnit = t("hero.diagnose.unit");
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
@@ -52,15 +72,15 @@ export function RelayHero({
           <h2 id={headingId} className="text-sm font-semibold">
             {t("hero.heading")}
           </h2>
-          <p className="text-xs text-fg-subtle">{t("hero.note")}</p>
+          <p className="text-xs text-fg-muted">{t("hero.note")}</p>
         </div>
-        <ul className="flex items-center gap-4 text-xs text-fg-subtle">
+        <ul className="flex items-center gap-4 text-xs text-fg-muted">
           <li className="flex items-center gap-1.5">
             <AiTag />
             {t("hero.legend.ai")}
           </li>
           <li className="flex items-center gap-1.5">
-            <PersonTag />
+            <PersonTag className="text-fg-muted" />
             {t("hero.legend.person")}
           </li>
           <li className="flex items-center gap-1.5">
@@ -72,26 +92,36 @@ export function RelayHero({
 
       <p className="sr-only">
         {t("hero.summary", {
+          opened: agents.l0.handedOver,
+          diagnosed: agents.l1.verdicts,
+          fixed: stats.fixed24h,
+          told: told.customers,
           investigating: stats.investigating,
           review: stats.review,
           withOwner: stats.withOwner,
-          opened: agents.l0.handedOver,
-          told: told.customers,
         })}
       </p>
 
       <ol aria-label={t("hero.label")} className="grid grid-cols-5 gap-5">
         <StageCard
-          stage="detect"
+          stage="report"
           index={0}
-          href={href("agents")}
+          link={{
+            href: href("agents"),
+            label: linkLabel(
+              "report",
+              agents.l0.handedOver,
+              reportUnit,
+              "agents",
+            ),
+          }}
           tag={<AiTag />}
-          name={t("hero.detect.name")}
+          name={t("hero.report.name")}
           value={n(agents.l0.handedOver)}
-          unit={t("hero.detect.unit")}
+          unit={reportUnit}
           sub={
             <span className="flex flex-wrap items-center gap-1.5">
-              {t("hero.detect.resolved", { count: l0Resolved })}
+              {t("hero.report.resolved", { count: l0Resolved })}
               <SampleTag />
             </span>
           }
@@ -99,38 +129,47 @@ export function RelayHero({
         <StageCard
           stage="diagnose"
           index={1}
-          href={href("console")}
+          link={{
+            href: href("console"),
+            label: linkLabel(
+              "diagnose",
+              agents.l1.verdicts,
+              diagnoseUnit,
+              "console",
+            ),
+          }}
           tag={<AiTag />}
           name={t("hero.diagnose.name")}
-          value={n(stats.investigating)}
-          unit={t("hero.diagnose.unit")}
-          sub={t("hero.diagnose.sub", { count: agents.l1.verdicts })}
+          value={n(agents.l1.verdicts)}
+          unit={diagnoseUnit}
+          sub={t("hero.diagnose.now", { count: stats.investigating })}
         />
-        <ApproveCard stats={stats} sentinel={sentinel} />
+        <ApproveCard stats={stats} />
         <StageCard
           stage="fix"
           index={3}
-          href={href("incidents")}
           name={t("hero.fix.name")}
-          value={n(stats.withOwner)}
+          value={n(stats.fixed24h)}
           unit={t("hero.fix.unit")}
           sub={
-            stats.ownerOverdue > 0 ? (
-              <Alert>
-                {t("hero.fix.overdue", { count: stats.ownerOverdue })}
-              </Alert>
-            ) : (
-              t("hero.fix.fixed", { count: stats.fixed24h })
-            )
+            <>
+              <span className="block">
+                {t("hero.fix.now", { count: stats.withOwner })}
+              </span>
+              {stats.ownerOverdue > 0 && (
+                <Alert>
+                  {t("hero.fix.overdue", { count: stats.ownerOverdue })}
+                </Alert>
+              )}
+            </>
           }
         />
         <StageCard
           stage="tell"
           index={4}
-          href={href("incidents")}
           name={t("hero.tell.name")}
           value={n(told.customers)}
-          unit={t("hero.tell.unit")}
+          unit={t("hero.tell.unit", { count: told.customers })}
           sub={
             told.customers === 0
               ? t("hero.tell.none")
@@ -139,7 +178,7 @@ export function RelayHero({
         />
       </ol>
 
-      {sentinel && <SentinelLane summary={sentinel} />}
+      {sentinel && <SentinelLane sentinel={sentinel} />}
     </section>
   );
 }
@@ -163,7 +202,7 @@ function PersonTag({ className }: { className?: string }) {
 function StepLabel({ stage, index }: { stage: Stage; index: number }) {
   const t = useT("overview");
   return (
-    <span className="text-[11px] font-semibold text-fg-subtle uppercase ltr:tracking-wide">
+    <span className="text-[11px] font-semibold text-fg-muted uppercase ltr:tracking-wide">
       {index + 1} · {t(`hero.steps.${stage}`)}
     </span>
   );
@@ -201,13 +240,16 @@ function Figure({
 }) {
   return (
     <>
-      <span className="tabular text-[1.75rem] leading-9 font-semibold tracking-tight text-fg">
+      <span
+        data-figure=""
+        className="tabular text-2xl leading-8 font-semibold tracking-tight text-fg"
+      >
         {value}
       </span>
       <span className="truncate text-xs text-fg-muted" title={unit}>
         {unit}
       </span>
-      <span className="mt-auto pt-1.5 text-xs text-fg-subtle">{sub}</span>
+      <span className="mt-auto pt-1.5 text-xs text-fg-muted">{sub}</span>
     </>
   );
 }
@@ -215,7 +257,7 @@ function Figure({
 function StageCard({
   stage,
   index,
-  href,
+  link,
   tag,
   name,
   value,
@@ -224,93 +266,92 @@ function StageCard({
 }: {
   stage: Stage;
   index: number;
-  href: string;
+  /** Only stages with a page of their own link out; the label is the card in a few words. */
+  link?: { href: string; label: string };
   tag?: ReactNode;
   name: string;
   value: string;
   unit: string;
   sub: ReactNode;
 }) {
+  const body = (
+    <>
+      <span className="flex h-5 items-center justify-between gap-2">
+        <StepLabel stage={stage} index={index} />
+        {tag}
+      </span>
+      <span
+        className="mt-0.5 truncate text-sm font-medium text-fg"
+        title={name}
+      >
+        {name}
+      </span>
+      <Figure value={value} unit={unit} sub={sub} />
+    </>
+  );
+  const box = cn(
+    "flex h-full flex-col rounded-xl px-4 pt-3 pb-3.5",
+    cardSurface,
+  );
   return (
     <li data-stage={stage} className="relative min-w-0">
       {index > 0 && <Chevron />}
-      <Link
-        href={href}
-        className="flex h-full flex-col rounded-xl px-4 pt-3 pb-3.5 ring-1 ring-line transition-colors hover:bg-sunk"
-      >
-        <span className="flex h-5 items-center justify-between gap-2">
-          <StepLabel stage={stage} index={index} />
-          {tag}
-        </span>
-        <span
-          className="mt-0.5 truncate text-sm font-medium text-fg"
-          title={name}
+      {link ? (
+        <Link
+          href={link.href}
+          aria-label={link.label}
+          className={cn(box, "transition-colors hover:bg-sunk")}
         >
-          {name}
-        </span>
-        <Figure value={value} unit={unit} sub={sub} />
-      </Link>
+          {body}
+        </Link>
+      ) : (
+        <div className={box}>{body}</div>
+      )}
     </li>
   );
 }
 
-function ApproveCard({
-  stats,
-  sentinel,
-}: {
-  stats: OverviewStats;
-  sentinel?: SentinelSummary;
-}) {
+function ApproveCard({ stats }: { stats: OverviewStats }) {
   const t = useT("overview");
   const { locale } = useLocale();
-  const waiting = sentinel?.awaiting;
 
   return (
-    <li data-stage="approve" aria-current="step" className="relative min-w-0">
+    <li data-stage="approve" className="relative min-w-0">
       <Chevron />
-      <div className="flex h-full flex-col rounded-xl bg-accent-soft px-4 pt-3 pb-3.5 ring-[1.5px] ring-accent-line">
-        <span className="flex h-5 items-center justify-between gap-2">
-          <StepLabel stage="approve" index={2} />
-          <PersonTag className="text-accent-fg" />
-        </span>
-        <span className="mt-0.5 truncate text-sm font-medium text-fg">
-          {t("hero.approve.name")}
-        </span>
-        <span className="tabular text-[1.75rem] leading-9 font-semibold tracking-tight text-fg">
-          {formatNumber(stats.review, locale)}
-        </span>
-        <span className="truncate text-xs text-fg-muted">
-          {t("hero.approve.unit")}
-        </span>
-        <span className="pt-1.5 text-xs text-fg-subtle">
-          {stats.overdue > 0 ? (
-            <Alert>{t("hero.approve.overdue", { count: stats.overdue })}</Alert>
-          ) : (
-            t("hero.approve.onTime")
-          )}
-        </span>
-        {waiting && waiting.count > 0 && (
-          <Link
-            href={`/${locale}/sentinel`}
-            className="mt-1 truncate text-xs text-accent-fg underline decoration-accent-line underline-offset-2 hover:decoration-current"
-          >
-            {t("hero.approve.sentinel", {
-              count: waiting.count,
-              customers: formatNumber(waiting.customers, locale),
-            })}
-          </Link>
-        )}
-        <span className="mt-auto pt-3">
-          <Link
-            href={`/${locale}/console`}
-            className={buttonStyles({ variant: "primary", size: "sm" })}
-          >
-            {stats.review > 0
-              ? t("hero.approve.cta", { count: stats.review })
-              : t("hero.approve.open")}
-            <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-          </Link>
-        </span>
+      <div className="h-full rounded-xl bg-surface shadow-e1">
+        <div className="flex h-full flex-col rounded-xl bg-accent-soft px-4 pt-3 pb-3.5 ring-[1.5px] ring-accent-line">
+          <span className="flex h-5 items-center justify-between gap-2">
+            <StepLabel stage="approve" index={2} />
+            <PersonTag className="text-accent-fg" />
+          </span>
+          <span className="mt-0.5 truncate text-sm font-medium text-fg">
+            {t("hero.approve.name")}
+          </span>
+          <Figure
+            value={formatNumber(stats.review, locale)}
+            unit={t("hero.approve.unit")}
+            sub={
+              stats.overdue > 0 ? (
+                <Alert>
+                  {t("hero.approve.overdue", { count: stats.overdue })}
+                </Alert>
+              ) : (
+                t("hero.approve.onTime")
+              )
+            }
+          />
+          <span className="pt-3">
+            <Link
+              href={`/${locale}/console`}
+              className={buttonStyles({ variant: "primary", size: "sm" })}
+            >
+              {stats.review > 0
+                ? t("hero.approve.cta", { count: stats.review })
+                : t("hero.approve.open")}
+              <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
+            </Link>
+          </span>
+        </div>
       </div>
     </li>
   );

@@ -39,7 +39,7 @@ export function SlaHealth({ lanes }: { lanes: SlaLane[] }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-3 rounded-xl border border-line px-4 pt-3.5 pb-4"
+      className="space-y-3 rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4 shadow-e1"
     >
       <header className="space-y-1">
         <h2 id={headingId} className="text-sm font-semibold">

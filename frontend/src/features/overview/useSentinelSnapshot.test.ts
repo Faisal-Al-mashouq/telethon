@@ -18,19 +18,29 @@ async function flush() {
   });
 }
 
+async function poll(ms = 5000) {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+    await Promise.resolve();
+  });
+  await flush();
+}
+
 describe("useSentinelSnapshot", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("has nothing without a backend (local mode)", () => {
-    const { result } = renderHook(() => useSentinelSnapshot(undefined));
-    expect(result.current).toBeUndefined();
+  it("is off, and asks nobody, in local mode", async () => {
+    const { result } = renderHook(() => useSentinelSnapshot(null));
+    expect(result.current).toEqual({ status: "off" });
+    await poll(20_000);
+    expect(result.current).toEqual({ status: "off" });
   });
 
-  it("has nothing until the first answer", () => {
+  it("is pending until the first answer, so the page can hold Sentinel's place", () => {
     const api = { state: vi.fn(() => new Promise<SentinelSnapshot>(() => {})) };
     const { result } = renderHook(() => useSentinelSnapshot(api));
-    expect(result.current).toBeUndefined();
+    expect(result.current).toEqual({ status: "pending" });
     expect(api.state).toHaveBeenCalledTimes(1);
   });
 
@@ -38,16 +48,42 @@ describe("useSentinelSnapshot", () => {
     const api = fakeApi(openingSnapshot, fullDemoSnapshot);
     const { result } = renderHook(() => useSentinelSnapshot(api, 5000));
     await flush();
-    expect(result.current).toBe(openingSnapshot);
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-      await Promise.resolve();
+    expect(result.current).toEqual({
+      status: "live",
+      snapshot: openingSnapshot,
     });
+    await poll();
     expect(api.state).toHaveBeenCalledTimes(2);
-    expect(result.current).toBe(fullDemoSnapshot);
+    expect(result.current).toEqual({
+      status: "live",
+      snapshot: fullDemoSnapshot,
+    });
   });
 
-  it("forgets the last snapshot when the server stops answering", async () => {
+  it("keeps the last snapshot through a missed poll or two", async () => {
+    const api = fakeApi(openingSnapshot);
+    api.state.mockReset();
+    api.state
+      .mockResolvedValueOnce(openingSnapshot)
+      .mockRejectedValueOnce(new Error("blip"))
+      .mockRejectedValueOnce(new Error("blip"))
+      .mockResolvedValueOnce(fullDemoSnapshot);
+    const { result } = renderHook(() => useSentinelSnapshot(api, 5000));
+    await flush();
+    await poll();
+    await poll();
+    expect(result.current).toEqual({
+      status: "live",
+      snapshot: openingSnapshot,
+    });
+    await poll();
+    expect(result.current).toEqual({
+      status: "live",
+      snapshot: fullDemoSnapshot,
+    });
+  });
+
+  it("lets Sentinel go only after three polls in a row fail", async () => {
     const api = fakeApi(openingSnapshot);
     api.state.mockReset();
     api.state
@@ -55,13 +91,44 @@ describe("useSentinelSnapshot", () => {
       .mockRejectedValue(new Error("down"));
     const { result } = renderHook(() => useSentinelSnapshot(api, 5000));
     await flush();
-    expect(result.current).toBe(openingSnapshot);
+    await poll();
+    await poll();
+    expect(result.current.status).toBe("live");
+    await poll();
+    expect(result.current).toEqual({ status: "lost" });
+  });
+
+  it("gives up waiting for a first answer that never comes", async () => {
+    const api = { state: vi.fn().mockRejectedValue(new Error("down")) };
+    const { result } = renderHook(() => useSentinelSnapshot(api, 5000));
+    await flush();
+    expect(result.current).toEqual({ status: "pending" });
+    await poll();
+    await poll();
+    expect(result.current).toEqual({ status: "lost" });
+  });
+
+  it("skips a tick while the last request is still out, so answers never arrive out of order", async () => {
+    let answer: (s: SentinelSnapshot) => void = () => {};
+    const api = {
+      state: vi.fn(
+        () =>
+          new Promise<SentinelSnapshot>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    };
+    const { result } = renderHook(() => useSentinelSnapshot(api, 5000));
+    await poll();
+    await poll();
+    expect(api.state).toHaveBeenCalledTimes(1);
     await act(async () => {
-      vi.advanceTimersByTime(5000);
+      answer(openingSnapshot);
       await Promise.resolve();
     });
-    await flush();
-    expect(result.current).toBeUndefined();
+    expect(result.current.status).toBe("live");
+    await poll();
+    expect(api.state).toHaveBeenCalledTimes(2);
   });
 
   it("stops polling once unmounted", async () => {

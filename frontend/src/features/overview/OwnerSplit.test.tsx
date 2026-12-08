@@ -60,4 +60,10 @@ describe("OwnerSplit", () => {
       screen.getByRole("meter", { name: "العميل: 1 من 9" }),
     ).toBeInTheDocument();
   });
+  it("sits on an opaque card, so small text never lies on the page gradient", () => {
+    renderIn("en", <OwnerSplit shares={shares()} />);
+    expect(
+      screen.getByRole("region", { name: "Where open cases sit" }),
+    ).toHaveClass("bg-surface", "shadow-e1");
+  });
 });

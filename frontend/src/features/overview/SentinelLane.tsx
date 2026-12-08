@@ -7,25 +7,33 @@ import { AiTag } from "@/components/domain/AiTag";
 import { formatLatency } from "@/features/sentinel/format";
 import { SentinelOwnerChip } from "@/features/sentinel/SentinelOwnerChip";
 import { useLocale, useT } from "@/i18n/I18nProvider";
-import type { SentinelSummary } from "./select";
+import type { SentinelView } from "./select";
 
 /**
  * Sentinel as a second lane under the relay's stages: it finds, attributes, waits for a person
  * when the fix is big, fixes and tells, before anyone calls. It never feeds L1, so no arrow
- * joins the two lanes, and its counts are never added to the cases'.
+ * joins the two lanes, and its counts are never added to the cases'. While it connects, or
+ * misses a few polls, it keeps its one-line place, so the page never jumps.
  */
-export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
+export function SentinelLane({ sentinel }: { sentinel: SentinelView }) {
   const t = useT("overview");
   const { locale } = useLocale();
   const sentinelHref = `/${locale}/sentinel`;
+  const s = sentinel.status === "live" ? sentinel.summary : undefined;
 
+  const status =
+    sentinel.status === "pending"
+      ? t("lane.pending")
+      : sentinel.status === "lost"
+        ? t("lane.lost")
+        : s?.idle
+          ? t("lane.clear", { count: s.subscribers })
+          : t("lane.tagline");
   const header = (
     <div className="flex min-w-0 items-center gap-2 text-sm">
       <Radar aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
       <span className="font-semibold text-fg">{t("lane.heading")}</span>
-      <span className="truncate text-fg-muted">
-        {s.idle ? t("lane.clear", { count: s.subscribers }) : t("lane.tagline")}
-      </span>
+      <span className="truncate text-fg-muted">{status}</span>
     </div>
   );
   const open = (
@@ -38,7 +46,7 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
     </Link>
   );
 
-  if (s.idle) {
+  if (!s || s.idle) {
     return (
       <div className="flex items-center justify-between gap-4 border-t border-dashed border-line-strong pt-3">
         {header}
@@ -47,6 +55,7 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
     );
   }
 
+  const single = s.owners.length <= 1;
   return (
     <div className="space-y-2.5 border-t border-dashed border-line-strong pt-3">
       <div className="flex items-center justify-between gap-4">
@@ -55,7 +64,7 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
       </div>
       <ul
         aria-label={t("lane.label")}
-        className="grid grid-cols-5 gap-5 text-xs text-fg-subtle"
+        className="grid grid-cols-5 gap-5 text-xs text-fg-muted"
       >
         <Cell
           main={t("lane.incidents", { count: s.incidents })}
@@ -71,7 +80,7 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
         />
         <Cell
           main={
-            s.lead ? (
+            single && s.lead ? (
               <span className="flex min-w-0 items-center gap-2">
                 <SentinelOwnerChip
                   owner={s.lead.owner}
@@ -79,6 +88,22 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
                   quiet
                 />
                 <AiTag confidence={s.lead.confidence} />
+              </span>
+            ) : s.owners.length > 1 ? (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                {s.owners.map((o) => (
+                  <span
+                    key={`${o.owner}-${o.aggregatorId ?? ""}`}
+                    className="inline-flex items-center gap-1"
+                  >
+                    <SentinelOwnerChip
+                      owner={o.owner}
+                      aggregatorId={o.aggregatorId}
+                      quiet
+                    />
+                    <span className="tabular text-fg-muted">{o.count}</span>
+                  </span>
+                ))}
               </span>
             ) : (
               "—"
@@ -95,6 +120,8 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
               >
                 {t("lane.awaiting", { count: s.awaiting.count })}
               </Link>
+            ) : s.approved.count > 0 ? (
+              t("lane.approved", { count: s.approved.count })
             ) : (
               t("lane.auto")
             )
@@ -102,7 +129,9 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
           sub={[
             s.awaiting.count > 0
               ? t("lane.customers", { count: s.awaiting.customers })
-              : t("lane.cap"),
+              : s.approved.count > 0
+                ? t("lane.customers", { count: s.approved.customers })
+                : t("lane.cap"),
             s.toPerson > 0 && t("lane.toPerson", { count: s.toPerson }),
           ]
             .filter(Boolean)
@@ -113,8 +142,8 @@ export function SentinelLane({ summary: s }: { summary: SentinelSummary }) {
           sub={t("lane.verified", { count: s.verified })}
         />
         <Cell
-          main={t("lane.told", { count: s.told })}
-          sub={t("lane.called", { count: s.called })}
+          main={t("lane.updates", { count: s.updates })}
+          sub={t("lane.contacts", { count: s.contacts })}
         />
       </ul>
     </div>

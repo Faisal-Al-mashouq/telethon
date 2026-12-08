@@ -1,5 +1,6 @@
 // Read-side rules for the overview. Pure; the screen calls them with the store's data.
 
+import { confidenceLevel } from "@/components/domain/ConfidenceMeter";
 import { aggregatorIds } from "@/data/fixtures";
 import {
   aggregatorCaseClosed,
@@ -9,9 +10,10 @@ import {
   type QueueEntry,
 } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
-import { l0ResolvedLast24h } from "@/data/overviewHistory";
 import type { Case } from "@/data/types";
+import { scenarios } from "@/data/scenarios";
 import { incidentRows, type IncidentRow } from "@/features/incidents/select";
+import { sortIncidents } from "@/features/sentinel/select";
 import type {
   SentinelOwner,
   SentinelSnapshot,
@@ -102,10 +104,20 @@ export function agentStats(d: DemoData, now: number) {
   );
   const decided = today.filter((c) => stageAt(c, now) !== "investigating");
   const score = scorecard(d, now);
+  const evidence = (c: Case) => {
+    const e = scenarios[c.scenarioId]?.evidence;
+    return Boolean(e && (e.trace.length > 0 || e.logs.length > 0));
+  };
   return {
     l0: { handedOver: today.length, containment: score.l0Containment },
     l1: {
       verdicts: decided.length,
+      /** Verdicts with a trace or logs a reviewer can open. */
+      withEvidence: decided.filter(evidence).length,
+      /** Under 60%: the review screen flags these as leads, not answers. */
+      low: decided.filter(
+        (c) => confidenceLevel(c.verdict.confidence) === "low",
+      ).length,
       avgConfidence: decided.length
         ? decided.reduce((t, c) => t + c.verdict.confidence, 0) / decided.length
         : undefined,
@@ -124,34 +136,6 @@ export function dayPart(at: number): "morning" | "afternoon" | "evening" {
 
 export type OverviewStats = ReturnType<typeof overviewStats>;
 export type AgentStats = ReturnType<typeof agentStats>;
-
-/** The relay's levels: L0 talks, L1 investigates, L2 is the person reviewing, then the owner. */
-export type RelayStage = "l0" | "l1" | "l2" | "owner";
-
-/**
- * How far the last 24 hours got down the relay. Built from the same cohort as `agentStats`, so
- * L1 here is L0's hand-overs and L2 is L1's verdicts. `l0Resolved` is the mock count L0 closed
- * on its own; everything after it comes from the live cases.
- */
-export function relayFunnel(
-  d: DemoData,
-  now: number,
-  l0Resolved: number = l0ResolvedLast24h,
-): { stage: RelayStage; count: number }[] {
-  const stages = Object.values(d.cases)
-    .filter((c) => within24h(c.openedAt, now))
-    .map((c) => stageAt(c, now));
-  const handed = stages.length;
-  return [
-    { stage: "l0", count: l0Resolved + handed },
-    { stage: "l1", count: handed },
-    { stage: "l2", count: stages.filter((s) => s !== "investigating").length },
-    {
-      stage: "owner",
-      count: stages.filter((s) => s === "with_owner" || s === "fixed").length,
-    },
-  ];
-}
 
 export type SlaBand = "onTrack" | "atRisk" | "past";
 export const slaBands: SlaBand[] = ["onTrack", "atRisk", "past"];
@@ -201,21 +185,29 @@ export function customersUpdated(d: DemoData, now: number) {
 }
 
 /**
- * How long every fix in this demo took, from the case opening to the owner's fix. Leads with the
- * longest, because a median of two isn't a statistic; `count` says how many there are.
+ * How long every fix on record took, from the case opening to the owner's fix. Leads with the
+ * longest, because a median of two isn't a statistic; `count` says how many there are and
+ * `seeded` how many of them came with the seed, fixed before the demo started.
  */
 export function fixTimes(
   d: DemoData,
-): { count: 0 } | { count: number; longestMs: number; medianMs: number } {
-  const spans = Object.values(d.cases)
-    .filter((c) => c.stage === "fixed" && c.fixedAt !== undefined)
+):
+  | { count: 0; seeded: 0 }
+  | { count: number; seeded: number; longestMs: number; medianMs: number } {
+  const fixed = Object.values(d.cases).filter(
+    (c) => c.stage === "fixed" && c.fixedAt !== undefined,
+  );
+  const spans = fixed
     .map((c) => (c.fixedAt as number) - c.openedAt)
     .sort((a, b) => a - b);
-  if (spans.length === 0) return { count: 0 };
+  if (spans.length === 0) return { count: 0, seeded: 0 };
+  const seeded = fixed.filter(
+    (c) => (c.fixedAt as number) < d.demoStartedAt,
+  ).length;
   const mid = Math.floor(spans.length / 2);
   const medianMs =
     spans.length % 2 ? spans[mid] : (spans[mid - 1] + spans[mid]) / 2;
-  return { count: spans.length, longestMs: spans.at(-1)!, medianMs };
+  return { count: spans.length, seeded, longestMs: spans.at(-1)!, medianMs };
 }
 
 /**
@@ -226,45 +218,93 @@ export function approvalAudit(d: DemoData) {
   const sent = Object.values(d.cases).filter(
     (c) => c.stage === "with_owner" || c.stage === "fixed",
   );
-  const approved = sent.filter((c) =>
-    c.actions.some((a) => a.kind === "approved" || a.kind === "covered"),
-  ).length;
-  return { sent: sent.length, approved, without: sent.length - approved };
+  const approval = (c: Case) =>
+    c.actions.find((a) => a.kind === "approved" || a.kind === "covered");
+  const approved = sent.filter(approval);
+  return {
+    sent: sent.length,
+    approved: approved.length,
+    without: sent.length - approved.length,
+    /** Approved before the demo started: they came with the seed. */
+    seeded: approved.filter((c) => approval(c)!.at < d.demoStartedAt).length,
+  };
 }
 
 export interface SentinelSummary {
   /** Nothing caught yet: no incident and no pre-case. */
   idle: boolean;
   subscribers: number;
+  /** Open incidents, from the server's counter (the snapshot lists only the newest few). */
   incidents: number;
   affected: number;
   detectionP50Ms?: number;
-  /** The newest incident: who Sentinel says owns it, and how sure it is. */
+  /** The incident Sentinel's own page leads with: open first, then newest. */
   lead?: {
     owner: SentinelOwner;
     ownerAggregatorId?: string;
     confidence: number;
   };
+  /** Who owns the open incidents in the snapshot, once each, in the order first seen. */
+  owners: { owner: SentinelOwner; aggregatorId?: string; count: number }[];
   /** Fixes held for a person (over the 200 cap, or on a partner's systems). */
   awaiting: { count: number; customers: number };
+  /** Fixes that needed a person, and got one: approved and running or done. */
+  approved: { count: number; customers: number };
   /** Lines Sentinel couldn't close, handed to a person. */
   toPerson: number;
   fixing: number;
   verified: number;
-  told: number;
-  called: number;
+  /** Updates Sentinel sent customers without being asked: one per closed pre-case. */
+  updates: number;
+  /** Calls and chats from affected customers. */
+  contacts: number;
 }
 
-/** Sentinel's snapshot folded onto the relay's stages. Its own lane: never added to the cases. */
+/**
+ * What the Overview knows about Sentinel. Undefined in local mode, where Sentinel can't run;
+ * pending until its first answer; lost after a few missed polls.
+ */
+export type SentinelView =
+  | { status: "pending" }
+  | { status: "live"; summary: SentinelSummary }
+  | { status: "lost" };
+
+/**
+ * Sentinel's snapshot folded onto the relay's stages. Its own lane: never added to the cases.
+ * `awaiting`, `approved`, `fixing` and `owners` come from the snapshot's recent incidents (the
+ * server sends the newest four); the incident count and the rest come from its counters.
+ */
 export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
+  const sum = (list: typeof s.incidents) =>
+    list.reduce((t, i) => t + i.blastRadius, 0);
   const waiting = s.incidents.filter(
     (i) => i.remediation.state === "awaiting_approval",
   );
-  const lead = s.incidents[0];
+  const approved = s.incidents.filter(
+    (i) =>
+      i.remediation.needsApproval &&
+      i.remediation.approval !== undefined &&
+      (i.remediation.state === "running" || i.remediation.state === "done"),
+  );
+  const lead = sortIncidents(s.incidents)[0];
+  const owners: SentinelSummary["owners"] = [];
+  for (const i of s.incidents) {
+    if (i.status === "resolved") continue;
+    const same = owners.find(
+      (o) => o.owner === i.owner && o.aggregatorId === i.ownerAggregatorId,
+    );
+    if (same) same.count += 1;
+    else
+      owners.push({
+        owner: i.owner,
+        aggregatorId: i.ownerAggregatorId,
+        count: 1,
+      });
+  }
   return {
     idle: s.incidents.length === 0 && s.counters.precasesTotal === 0,
     subscribers: s.live.subscribers,
-    incidents: s.incidents.length,
+    incidents: s.counters.incidentsOpen,
     affected: s.metrics.affectedCustomers,
     detectionP50Ms: s.metrics.detectionP50Ms ?? undefined,
     lead: lead && {
@@ -272,16 +312,15 @@ export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
       ownerAggregatorId: lead.ownerAggregatorId,
       confidence: lead.confidence,
     },
-    awaiting: {
-      count: waiting.length,
-      customers: waiting.reduce((t, i) => t + i.blastRadius, 0),
-    },
+    owners,
+    awaiting: { count: waiting.length, customers: sum(waiting) },
+    approved: { count: approved.length, customers: sum(approved) },
     toPerson: s.humanQueue.length,
     fixing: s.incidents
       .filter((i) => i.remediation.state === "running")
       .reduce((t, i) => t + i.remediation.pending + i.remediation.verifying, 0),
     verified: s.counters.verified,
-    told: s.counters.notificationsSent,
-    called: s.counters.inboundContacts,
+    updates: s.counters.notificationsSent,
+    contacts: s.counters.inboundContacts,
   };
 }

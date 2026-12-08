@@ -139,7 +139,7 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `CohortTable.tsx` | Cohort comparison rows (rate, baseline, n). | P1 |
 | `EvidenceList.tsx` | Evidence claims with times. | P1 |
 | `HumanQueue.tsx` | Escalated or blocked pre-cases ("needs a person"); the count is `counters.escalated`, not the capped list. | P1 |
-| `SentinelTile.tsx` (in `features/overview/`) | Read-only tile on Overview linking to Sentinel (§9). | P2 |
+| `SentinelLane.tsx`, `useSentinelSnapshot.ts` (in `features/overview/`) | Read-only Sentinel lane on Overview linking to Sentinel, and the poll behind it (§9, `docs/OVERVIEW.md`). | P2 |
 
 Every `.ts(x)` above gets a `<Name>.test.ts(x)` next to it. Other frontend changes:
 
@@ -1224,9 +1224,9 @@ or voice channel and a customer statement. Using them would put contacts on the 
   L2 console as a new *proactive* case type is roadmap (needs an engine change).
 - **Aggregator relay is not automatic.** The incident shows the owner (e.g. Nova Mobile) and the
   linked change; relaying it to Nova's portal/MCP through the existing bridge is roadmap.
-- **Read-only touch points:** the nav item; the PresenterBar link and group; P2: a `SentinelTile`
-  on Overview ("Caught before anyone called: N incidents · N customers fixed · 0 contacts"),
-  shown only when the backend is configured.
+- **Read-only touch points:** the nav item; the PresenterBar link and group; P2: the Overview's
+  Sentinel lane (`SentinelLane`, polled by `useSentinelSnapshot`), shown only when the backend
+  is configured.
 - **Reset is separate.** The PresenterBar's main reset doesn't reset Sentinel; Sentinel has its
   own reset in its presenter group.
 
@@ -1611,7 +1611,7 @@ Backend build notes (playbooks, API and stream, 2026-12-08). None of these chang
 | 45 | `preventedValueSar` | A float on the wire (`407.0`, `8261.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
 | 46 | §8 preview "rendered for its first pre-case" with the ETA from now | Once a "fixing" message has gone out, the preview's ETA is the one computed when the first one was sent | Otherwise the shown text drifts a minute forward every minute and no longer matches what customers read |
 | 47 | `triangulation.cell.value` | Rounded to one decimal (was two) | The evidence (Python formatting) and the screen (Intl) rounded 1.15 differently: "1.1×" in one place, "1.2×" in the other |
-| 48 | §9 Overview `SentinelTile` (P2) | Built, then replaced by the Overview's Sentinel lane (`SentinelLane`, `useSentinelSnapshot`, see `docs/OVERVIEW.md`), which keeps the same polling; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode or while the server is unreachable | Keeps the tab under the browser's per-host connection limit (§14) |
+| 48 | §9 Overview `SentinelTile` (P2) | Built, then replaced by the Overview's Sentinel lane (`SentinelLane`, `useSentinelSnapshot`, see `docs/OVERVIEW.md`), which keeps the same polling; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode; it holds its place while connecting and says so quietly after three missed polls | Keeps the tab under the browser's per-host connection limit (§14) |
 
 ---
 

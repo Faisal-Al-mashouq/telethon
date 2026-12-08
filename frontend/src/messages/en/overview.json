@@ -56,11 +56,13 @@
     "open": "Knowledge, settings and tools",
     "note": "L0 and L1: what they know, how they're set up, and their tools."
   },
-  "thesis": "CaseRelay relays every complaint to whoever owns the fault, and back to the customer. AI investigates; a person approves every diagnosis.",
-  "pulse": "Sentinel live · {count} lines watched",
+  "headline": "CaseRelay relays every complaint to whoever owns the fault, and back to the customer.",
+  "thesis": "AI investigates; a person approves every diagnosis. Hours, not days.",
+  "pulse": "Sentinel live",
+  "pulsePending": "Connecting to Sentinel…",
   "hero": {
     "heading": "The relay, live",
-    "note": "Each stage's number is live: right now, or the last 24 hours where it says so.",
+    "note": "Big numbers cover the last 24 hours; Approve shows what waits for you now.",
     "legend": {
       "ai": "AI agent",
       "person": "A person decides",
@@ -68,26 +70,31 @@
     },
     "label": "The relay's five stages",
     "person": "Person",
+    "open": "{name}: {value} {unit}. Open {page}",
+    "pages": {
+      "agents": "Agents",
+      "console": "Review"
+    },
     "steps": {
-      "detect": "Detect",
+      "report": "Report",
       "diagnose": "Diagnose",
       "approve": "Approve",
       "fix": "Fix",
       "tell": "Tell"
     },
-    "detect": {
+    "report": {
       "name": "L0 front door",
       "unit": "cases opened · 24 h",
       "resolved": "+{count} resolved on their own"
     },
     "diagnose": {
       "name": "L1 investigator",
-      "unit": "investigating now",
-      "sub": "{count} diagnosed · 24 h"
+      "unit": "diagnosed · 24 h",
+      "now": "{count} investigating now"
     },
     "approve": {
       "name": "L2 · You",
-      "unit": "waiting for your review",
+      "unit": "waiting for you now",
       "overdue": {
         "one": "{count} past SLA",
         "other": "{count} past SLA"
@@ -97,38 +104,39 @@
         "one": "Review {count}",
         "other": "Review {count}"
       },
-      "open": "Open Review",
-      "sentinel": {
-        "one": "+{count} Sentinel fix · {customers} customers",
-        "other": "+{count} Sentinel fixes · {customers} customers"
-      }
+      "open": "Open Review"
     },
     "fix": {
       "name": "Owner · Soob or aggregator",
-      "unit": "with owners now",
+      "unit": "fixed · 24 h",
+      "now": "{count} with owners now",
       "overdue": {
         "one": "{count} past aggregator SLA",
         "other": "{count} past aggregator SLA"
-      },
-      "fixed": "{count} fixed · 24 h"
+      }
     },
     "tell": {
       "name": "Customer updated",
-      "unit": "customers told · 24 h",
+      "unit": {
+        "one": "customer told · 24 h",
+        "other": "customers told · 24 h"
+      },
       "none": "Sent on approval and on fix",
       "split": "{ack} on approval · {fixed} on fix"
     },
-    "summary": "Right now: {investigating} with L1, {review} waiting for your review, {withOwner} with owners. Last 24 hours: {opened} cases opened, {told} customers told."
+    "summary": "Last 24 hours: {opened} cases opened, {diagnosed} diagnosed, {fixed} fixed, {told} customers told. Right now: {investigating} with L1, {review} waiting for your review, {withOwner} with owners."
   },
   "lane": {
     "heading": "Sentinel",
     "tagline": "finds faults before anyone calls",
     "open": "Open Sentinel",
     "clear": "All clear · {count} lines watched",
+    "pending": "Connecting…",
+    "lost": "Not answering right now · retrying",
     "label": "Sentinel's lane",
     "incidents": {
-      "one": "{count} incident",
-      "other": "{count} incidents"
+      "one": "{count} open incident",
+      "other": "{count} open incidents"
     },
     "affected": {
       "one": "{count} customer hit",
@@ -140,22 +148,29 @@
       "one": "{count} fix waits for a person",
       "other": "{count} fixes wait for a person"
     },
+    "approved": {
+      "one": "{count} fix approved by a person",
+      "other": "{count} fixes approved by a person"
+    },
     "customers": {
       "one": "{count} customer",
       "other": "{count} customers"
     },
     "auto": "Small fixes run on their own",
-    "cap": "Over 200 customers waits for a person",
+    "cap": "Fixes for over 200 customers wait for a person",
     "toPerson": {
       "one": "{count} line handed to a person",
       "other": "{count} lines handed to a person"
     },
     "fixing": "{count} fixing",
     "verified": "{count} verified fixed",
-    "told": "{count} told first",
-    "called": {
-      "one": "{count} called us",
-      "other": "{count} called us"
+    "updates": {
+      "one": "{count} customer update sent",
+      "other": "{count} customer updates sent"
+    },
+    "contacts": {
+      "one": "{count} contact from affected customers",
+      "other": "{count} contacts from affected customers"
     }
   },
   "proof": {
@@ -163,10 +178,11 @@
     "hours": {
       "title": "Hours, not days",
       "caption": {
-        "one": "the longest fix in this demo, case opened to fixed · {count} fix",
-        "other": "the longest fix in this demo, case opened to fixed · {count} fixes"
+        "one": "longest fix, case opened to fixed · {count} fix on record",
+        "other": "longest fix, case opened to fixed · {count} fixes on record"
       },
       "median": "median {value}",
+      "seeded": "{seeded} of {count} from the seeded cases",
       "before": "Before CaseRelay: days, by email",
       "none": "No fixes yet in this demo"
     },
@@ -174,22 +190,41 @@
       "title": "A person approves",
       "value": "{approved} of {sent}",
       "caption": "relay diagnoses sent to an owner, each approved by a person",
-      "sentinel": "Sentinel fixes for over 200 customers, or on a partner's systems, wait for one too",
+      "seeded": "{seeded} of {sent} from the seeded cases",
+      "sentinelApproved": {
+        "one": "Sentinel: {count} big fix approved by a person",
+        "other": "Sentinel: {count} big fixes approved by a person"
+      },
+      "sentinelAwaiting": {
+        "one": "Sentinel: {count} big fix waits for a person",
+        "other": "Sentinel: {count} big fixes wait for a person"
+      },
+      "sentinelRule": "Sentinel's fixes for over 200 customers, or on a partner's systems, wait for one too",
       "none": "Nothing sent to an owner yet"
     },
     "before": {
       "title": "Found before the call",
-      "caption": "customers Sentinel told before they called",
-      "called": {
-        "one": "{count} called us anyway",
-        "other": "{count} called us anyway"
+      "caption": {
+        "one": "customer found affected by Sentinel, not by a call",
+        "other": "customers found affected by Sentinel, not by a call"
       },
-      "idle": "{count} lines watched · nothing found yet",
-      "clear": "All clear"
+      "contacts": {
+        "one": "{count} contact from them",
+        "other": "{count} contacts from them"
+      },
+      "idle": "Watching for faults · nothing found yet",
+      "pending": "Connecting to Sentinel…",
+      "lost": "Can't reach Sentinel right now"
     },
     "ai": {
       "title": "AI you can check",
-      "caption": "L1's average confidence, last 24 h, with evidence on every verdict",
+      "value": "{with} of {verdicts}",
+      "caption": "L1 verdicts with the evidence attached, last 24 h",
+      "low": {
+        "one": "{count} under 60% confidence, flagged for a closer look",
+        "other": "{count} under 60% confidence, flagged for a closer look"
+      },
+      "confidence": "L1's own confidence, avg {value}",
       "kept": "Reviewers kept {value} of L1's verdicts",
       "none": "No verdicts in the last 24 h"
     }
@@ -197,5 +232,6 @@
   "sample": "Sample",
   "sampleTitle": "Seeded 30-day history, not this demo's live state",
   "sampleWindow": "Sample · 30 days",
-  "sources": "Synthetic demo data. Live figures come from this demo's state and from Sentinel; figures marked Sample come from the seeded 30-day history, as on Scorecard."
+  "sources": "Synthetic demo data. Live figures come from this demo's state and from Sentinel; figures marked Sample come from the seeded 30-day history, as on Scorecard.",
+  "sourcesLocal": "Synthetic demo data. Live figures come from this demo's state; figures marked Sample come from the seeded 30-day history, as on Scorecard."
 }

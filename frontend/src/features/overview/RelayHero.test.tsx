@@ -25,23 +25,45 @@ function props() {
 
 const stages = (name = "The relay's five stages") =>
   within(screen.getByRole("list", { name })).getAllByRole("listitem");
+const figure = (li: HTMLElement) =>
+  li.querySelector("[data-figure]")?.textContent;
 
 describe("RelayHero", () => {
-  it("draws the relay as five stages, in order", () => {
+  it("draws the relay as five stages, in order, starting from the customer's report", () => {
     renderIn("en", <RelayHero {...props()} />);
     expect(
       screen.getByRole("heading", { name: "The relay, live" }),
     ).toBeInTheDocument();
     const names = stages().map((li) => li.dataset.stage);
-    expect(names).toEqual(["detect", "diagnose", "approve", "fix", "tell"]);
+    expect(names).toEqual(["report", "diagnose", "approve", "fix", "tell"]);
+    expect(stages()[0]).toHaveTextContent(/^1 · Report/);
+    expect(screen.queryByText(/Detect/)).not.toBeInTheDocument();
   });
 
-  it("marks Approve as the reviewer's stage, with the queue and its call to action", () => {
+  it("leads every stage but Approve with what it did in the last 24 hours, and 'now' under it", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const [report, diagnose, , fix, tell] = stages();
+    expect(figure(report)).toBe("9");
+    expect(report).toHaveTextContent("cases opened · 24 h");
+    expect(figure(diagnose)).toBe("9");
+    expect(diagnose).toHaveTextContent("diagnosed · 24 h");
+    expect(diagnose).toHaveTextContent("0 investigating now");
+    expect(figure(fix)).toBe("1");
+    expect(fix).toHaveTextContent("fixed · 24 h");
+    expect(fix).toHaveTextContent("1 with owners now");
+    // CR-24790's approval and CR-24772's fix reached their customers.
+    expect(figure(tell)).toBe("2");
+    expect(tell).toHaveTextContent("customers told · 24 h");
+    expect(tell).toHaveTextContent("1 on approval · 1 on fix");
+  });
+
+  it("marks Approve as the reviewer's stage visually, with the queue and its call to action", () => {
     renderIn("en", <RelayHero {...props()} />);
     const approve = stages()[2];
-    expect(approve).toHaveAttribute("aria-current", "step");
+    expect(approve).not.toHaveAttribute("aria-current");
     expect(approve).toHaveTextContent("L2 · You");
-    expect(approve).toHaveTextContent("6");
+    expect(figure(approve)).toBe("6");
+    expect(approve).toHaveTextContent("waiting for you now");
     expect(approve).toHaveTextContent("1 past SLA");
     expect(
       within(approve).getByRole("link", { name: /Review 6/ }),
@@ -52,51 +74,105 @@ describe("RelayHero", () => {
     ).toEqual([approve]);
   });
 
+  it("keeps small text on the Approve card and in the legend at AA contrast", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const approve = stages()[2];
+    expect(within(approve).getByText(/^3 · Approve$/)).toHaveClass(
+      "text-fg-muted",
+    );
+    expect(within(approve).getByText(/^3 · Approve$/)).not.toHaveClass(
+      "text-fg-subtle",
+    );
+    const legend = screen.getByText("A person decides").closest("li")!;
+    expect(within(legend).getByText("Person")).toHaveClass("text-fg-muted");
+  });
+
+  it("sets every stage on an opaque card, like Sentinel's tiles", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    for (const li of stages())
+      expect(li.querySelector(".bg-surface")).not.toBeNull();
+  });
+
+  it("links only the stages that have a page of their own, each with a short name", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const [report, diagnose, , fix, tell] = stages();
+    expect(
+      within(report).getByRole("link", {
+        name: "Report: 9 cases opened · 24 h. Open Agents",
+      }),
+    ).toHaveAttribute("href", "/en/agents");
+    expect(
+      within(diagnose).getByRole("link", {
+        name: "Diagnose: 9 diagnosed · 24 h. Open Review",
+      }),
+    ).toHaveAttribute("href", "/en/console");
+    expect(within(fix).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(tell).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("labels the AI stages and keeps L0's seeded figure marked as sample", () => {
     renderIn("en", <RelayHero {...props()} />);
-    const [detect, diagnose] = stages();
-    expect(within(detect).getByRole("img", { name: /AI/ })).toBeInTheDocument();
+    const [report, diagnose] = stages();
+    expect(within(report).getByRole("img", { name: /AI/ })).toBeInTheDocument();
     expect(
       within(diagnose).getByRole("img", { name: /AI/ }),
     ).toBeInTheDocument();
-    expect(detect).toHaveTextContent("+19 resolved on their own");
-    expect(within(detect).getByText("Sample")).toBeInTheDocument();
-    expect(detect).toHaveTextContent("cases opened · 24 h");
+    expect(report).toHaveTextContent("+19 resolved on their own");
+    expect(within(report).getByText("Sample")).toBeInTheDocument();
   });
 
   it("reads calm, not broken, before any customer has been told", () => {
-    renderIn("en", <RelayHero {...props()} />);
+    renderIn(
+      "en",
+      <RelayHero {...props()} told={{ customers: 0, ack: 0, fixed: 0 }} />,
+    );
     const tell = stages()[4];
-    expect(tell).toHaveTextContent("0");
+    expect(figure(tell)).toBe("0");
     expect(tell).toHaveTextContent("Sent on approval and on fix");
     expect(tell.querySelector(".bg-danger")).toBeNull();
+  });
+
+  it("puts an owner past their SLA under Fix as an alert", () => {
+    const p = props();
+    renderIn(
+      "en",
+      <RelayHero {...p} stats={{ ...p.stats, ownerOverdue: 1 }} />,
+    );
+    const fix = stages()[3];
+    expect(fix).toHaveTextContent("1 past aggregator SLA");
+    expect(fix.querySelector(".bg-danger")).not.toBeNull();
   });
 
   it("gives screen readers the whole relay in one sentence", () => {
     renderIn("en", <RelayHero {...props()} />);
     expect(
-      screen.getByText(/^Right now: 0 with L1, 6 waiting for your review/),
+      screen.getByText(
+        /^Last 24 hours: 9 cases opened, 9 diagnosed, 1 fixed, 2 customers told\. Right now: 0 with L1, 6 waiting for your review/,
+      ),
     ).toHaveClass("sr-only");
   });
 
-  it("adds Sentinel's lane, and its fix waiting for a person, without mixing the counts", () => {
+  it("adds Sentinel's lane under the stages, and its waiting fix only there", () => {
     renderIn(
       "en",
       <RelayHero
         {...props()}
-        sentinel={sentinelSummary(esimAwaitingSnapshot)}
+        sentinel={{
+          status: "live",
+          summary: sentinelSummary(esimAwaitingSnapshot),
+        }}
       />,
     );
-    expect(
-      screen.getByRole("list", { name: "Sentinel's lane" }),
-    ).toBeInTheDocument();
+    const lane = screen.getByRole("list", { name: "Sentinel's lane" });
+    expect(lane).toHaveTextContent("1 fix waits for a person");
     const approve = stages()[2];
-    expect(
-      within(approve).getByRole("link", {
-        name: "+1 Sentinel fix · 312 customers",
-      }),
-    ).toHaveAttribute("href", "/en/sentinel");
+    expect(approve).not.toHaveTextContent(/Sentinel/);
     expect(stages()[4]).toHaveTextContent(/^5 · Tell/);
+  });
+
+  it("holds Sentinel's place while it connects", () => {
+    renderIn("en", <RelayHero {...props()} sentinel={{ status: "pending" }} />);
+    expect(screen.getByText("Connecting…")).toBeInTheDocument();
   });
 
   it("leaves Sentinel out entirely when it isn't connected", () => {
@@ -109,6 +185,9 @@ describe("RelayHero", () => {
     expect(
       screen.getByRole("heading", { name: "مسار الحالة، مباشر" }),
     ).toBeInTheDocument();
-    expect(stages("مراحل المسار الخمس")[2]).toHaveTextContent("L2 · أنت");
+    const list = stages("مراحل المسار الخمس");
+    expect(list[0]).toHaveTextContent(/^1 · البلاغ/);
+    expect(list[2]).toHaveTextContent("L2 · أنت");
+    expect(list[0]).toHaveTextContent("فُتحت · آخر 24 ساعة");
   });
 });

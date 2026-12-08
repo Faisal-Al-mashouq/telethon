@@ -11,6 +11,7 @@ import { CURRENT_REVIEWER, people } from "@/data/fixtures";
 import { l0ResolvedLast24h } from "@/data/overviewHistory";
 import type { SentinelApi } from "@/features/sentinel/sentinelApi";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
+import { cn } from "@/lib/cn";
 import { intlLocale } from "@/lib/format";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
@@ -18,7 +19,8 @@ import { NeedsReview } from "./NeedsReview";
 import { OpenIncidents } from "./OpenIncidents";
 import { OwnerSplit } from "./OwnerSplit";
 import { ProofStrip } from "./ProofStrip";
-import { RelayHero } from "./RelayHero";
+import { cardSurface, RelayHero } from "./RelayHero";
+import { SentinelLane } from "./SentinelLane";
 import { SlaHealth } from "./SlaHealth";
 import {
   agentStats,
@@ -32,6 +34,7 @@ import {
   ownerSplit,
   sentinelSummary,
   slaHealth,
+  type SentinelView,
 } from "./select";
 import { sentinelBackend, useSentinelSnapshot } from "./useSentinelSnapshot";
 
@@ -44,8 +47,8 @@ const paneHeight = "h-[calc(100dvh-var(--staff-header-h)-var(--presenter-h))]";
 export function OverviewScreen({
   sentinelApi = sentinelBackend,
 }: {
-  /** Sentinel's server; undefined in local mode, where the page leaves Sentinel out. */
-  sentinelApi?: Pick<SentinelApi, "state">;
+  /** Sentinel's server; null in local mode, where the page leaves Sentinel out. */
+  sentinelApi?: Pick<SentinelApi, "state"> | null;
 } = {}) {
   const t = useT("overview");
   const tc = useT("common");
@@ -54,11 +57,13 @@ export function OverviewScreen({
   const data = useDemo((s) => s.data);
   const { state, retry } = useScreenState();
   const now = useNow();
-  const snapshot = useSentinelSnapshot(sentinelApi);
-  const sentinel = useMemo(
-    () => (snapshot ? sentinelSummary(snapshot) : undefined),
-    [snapshot],
-  );
+  const feed = useSentinelSnapshot(sentinelApi);
+  const sentinel = useMemo((): SentinelView | undefined => {
+    if (feed.status === "off") return undefined;
+    if (feed.status === "live")
+      return { status: "live", summary: sentinelSummary(feed.snapshot) };
+    return { status: feed.status };
+  }, [feed]);
 
   const view = useMemo(() => {
     const stats = overviewStats(data, now);
@@ -84,19 +89,7 @@ export function OverviewScreen({
       </div>
     );
   }
-  if (state === "empty" || Object.keys(data.cases).length === 0) {
-    return (
-      <div className={`grid place-items-center ${paneHeight}`}>
-        <StatePanel
-          kind="empty"
-          title={t("empty.title")}
-          body={t("empty.body")}
-        />
-      </div>
-    );
-  }
 
-  const { stats } = view;
   const firstName = l(people[CURRENT_REVIEWER].name).split(" ")[0];
   const today = new Intl.DateTimeFormat(intlLocale[locale], {
     weekday: "long",
@@ -104,27 +97,54 @@ export function OverviewScreen({
     month: "long",
     calendar: "gregory",
   }).format(now);
+  const header = (
+    <PageHeader
+      title={<span className="block max-w-3xl">{t("headline")}</span>}
+      subtitle={t("thesis")}
+      aside={
+        <div className="space-y-1 text-end text-sm">
+          <p className="text-fg">
+            {t(`greeting.${dayPart(now)}`, { name: firstName })}
+          </p>
+          <p className="text-fg-muted">{today}</p>
+          {sentinel && sentinel.status !== "lost" && (
+            <p className="flex items-center justify-end gap-1.5 text-xs text-fg-muted">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  sentinel.status === "live" ? "bg-success" : "bg-fg-subtle",
+                )}
+              />
+              {sentinel.status === "live" ? t("pulse") : t("pulsePending")}
+            </p>
+          )}
+        </div>
+      }
+    />
+  );
+
+  if (state === "empty" || Object.keys(data.cases).length === 0) {
+    return (
+      <PageContainer>
+        {header}
+        {sentinel && <SentinelLane sentinel={sentinel} />}
+        <div className="grid place-items-center py-16">
+          <StatePanel
+            kind="empty"
+            title={t("empty.title")}
+            body={t("empty.body")}
+          />
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const { stats } = view;
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t(`greeting.${dayPart(now)}`, { name: firstName })}
-        subtitle={<span className="block max-w-3xl">{t("thesis")}</span>}
-        aside={
-          <div className="space-y-1 text-end text-sm">
-            {sentinel && (
-              <p className="flex items-center justify-end gap-1.5 text-xs text-fg-muted">
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-success"
-                />
-                {t("pulse", { count: sentinel.subscribers })}
-              </p>
-            )}
-            <p className="text-fg-subtle">{today}</p>
-          </div>
-        }
-      />
+      {header}
 
       <RelayHero
         stats={stats}
@@ -158,14 +178,17 @@ export function OverviewScreen({
         <OwnerSplit shares={view.owners} />
         <Link
           href={`/${locale}/agents`}
-          className="flex items-center gap-3 rounded-xl border border-line px-4 py-3.5 transition-colors hover:bg-sunk"
+          className={cn(
+            "flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-sunk",
+            cardSurface,
+          )}
         >
           <Bot aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-fg">
               {t("agents.heading")}
             </span>
-            <span className="block truncate text-xs text-fg-subtle">
+            <span className="block truncate text-xs text-fg-muted">
               {t("agents.note")}
             </span>
           </span>
@@ -179,7 +202,9 @@ export function OverviewScreen({
         </Link>
       </div>
 
-      <p className="text-xs text-fg-subtle">{t("sources")}</p>
+      <p className="text-xs text-fg-muted">
+        {sentinel ? t("sources") : t("sourcesLocal")}
+      </p>
     </PageContainer>
   );
 }

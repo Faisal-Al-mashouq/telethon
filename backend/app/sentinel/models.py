@@ -8,7 +8,7 @@ generator, so every key that reaches the wire is written camelCase here (the `DI
 import re
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 
 from app.domain.types import CamelModel, Locale, Localized
 
@@ -87,9 +87,15 @@ FORBIDDEN_PAYLOAD_KEYS = frozenset(
     {"msisdn", "phone", "name", "email", "text", "body", "message", "content", "lat", "lon"}
     | {"location"}
 )
+# A payload key that merely contains one of these words is refused too ("msisdnRaw", "fullName").
+FORBIDDEN_PAYLOAD_WORDS = ("msisdn", "phone", "mobile", "email", "name")
 MAX_PAYLOAD_KEYS = 16
+# 7+ digits, allowing one space, dash, "+" or bracket between them ("055 123 4567",
+# "+966-55-123-4567"). Dots are not separators, so a version like "2026.12.09-1" passes.
 # Python's \d also matches Arabic-Indic digits: stricter than needed, which is the safe side.
-_DIGIT_RUN = re.compile(r"\d{7,}")
+_DIGIT_RUN = re.compile(r"\d(?:[\s\-+()]?\d){6,}")
+# A network cell id such as "RUH-07"; never coordinates or free text (DESIGN §11).
+_CELL_ID = re.compile(r"^[A-Z]{3}-\d{2,4}$")
 _MASK_DIGIT_RUN = re.compile(r"\d{4,}")
 _HASHED_ID = re.compile(r"^[0-9a-f]{16}$")
 
@@ -134,11 +140,28 @@ class SentinelEvent(CamelModel):
             raise ValueError("must already be masked (no 4 digits in a row)")
         return value
 
-    @field_validator("order_id")
+    @field_validator(
+        "order_id",
+        "aggregator_id",
+        "device_model",
+        "firmware",
+        "esim_vendor",
+        "region",
+        "plan_family",
+        "payment_route",
+        "apn_profile",
+    )
     @classmethod
-    def _order_id(cls, value: str | None) -> str | None:
+    def _free_text(cls, value: str | None, info: ValidationInfo) -> str | None:
         if value is not None:
-            _refuse_digit_run(value, "orderId")
+            _refuse_digit_run(value, str(info.field_name))
+        return value
+
+    @field_validator("cell_id")
+    @classmethod
+    def _cell_id(cls, value: str | None) -> str | None:
+        if value is not None and not _CELL_ID.match(value):
+            raise ValueError('must be a cell id like "RUH-07", never coordinates')
         return value
 
     @field_validator("payload")
@@ -147,7 +170,10 @@ class SentinelEvent(CamelModel):
         if len(value) > MAX_PAYLOAD_KEYS:
             raise ValueError(f"payload has more than {MAX_PAYLOAD_KEYS} keys")
         for key, item in value.items():
-            if key.lower() in FORBIDDEN_PAYLOAD_KEYS:
+            lowered = key.lower()
+            if lowered in FORBIDDEN_PAYLOAD_KEYS or any(
+                word in lowered for word in FORBIDDEN_PAYLOAD_WORDS
+            ):
                 raise ValueError(f"payload key {key!r} is not allowed (personal data or content)")
             if isinstance(item, str):
                 _refuse_digit_run(item, f"payload[{key!r}]")

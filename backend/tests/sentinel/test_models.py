@@ -102,6 +102,56 @@ def test_short_digit_runs_and_numbers_are_allowed_in_the_payload() -> None:
     assert parsed.payload["windowStart"] == 1_765_267_200_000
 
 
+@pytest.mark.parametrize(
+    "ref", ["055 123 4567", "+966-55-123-4567", "(055) 123-4567", "+966 55 123 4567"]
+)
+def test_a_phone_number_with_separators_is_refused(ref: str) -> None:
+    with pytest.raises(ValidationError, match="digits"):
+        SentinelEvent.model_validate(event(payload={"ref": ref}))
+
+
+def test_numbers_in_a_sentence_are_not_a_phone_number() -> None:
+    parsed = SentinelEvent.model_validate(
+        event(payload={"summaryEn": "rolled out to 120 of 4500 lines, version 2026.12.09-1"})
+    )
+    assert str(parsed.payload["summaryEn"]).startswith("rolled out")
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "deviceModel",
+        "firmware",
+        "region",
+        "planFamily",
+        "apnProfile",
+        "paymentRoute",
+        "esimVendor",
+        "aggregatorId",
+    ],
+)
+@pytest.mark.parametrize("value", ["0551234567", "call me 055 123 4567"])
+def test_a_phone_number_in_any_free_text_field_is_refused(field: str, value: str) -> None:
+    with pytest.raises(ValidationError, match="digits"):
+        SentinelEvent.model_validate(event(**{field: value}))
+
+
+@pytest.mark.parametrize("cell", ["24.7136,46.6753", "0551234567", "near the mall", "ruh-07"])
+def test_cell_id_must_be_a_cell_id_not_coordinates(cell: str) -> None:
+    with pytest.raises(ValidationError):
+        SentinelEvent.model_validate(event(cellId=cell))
+
+
+def test_a_cell_id_is_allowed() -> None:
+    assert SentinelEvent.model_validate(event(cellId="RUH-07")).cell_id == "RUH-07"
+
+
+@pytest.mark.parametrize("key", ["msisdnRaw", "customerPhone", "emailAddress", "fullName"])
+def test_payload_keys_that_contain_a_personal_data_word_are_refused(key: str) -> None:
+    with pytest.raises(ValidationError, match="not allowed"):
+        SentinelEvent.model_validate(event(payload={key: "x"}))
+
+
 def test_order_id_with_seven_digits_is_refused() -> None:
     with pytest.raises(ValidationError):
         SentinelEvent.model_validate(event(orderId="SB-5512345"))

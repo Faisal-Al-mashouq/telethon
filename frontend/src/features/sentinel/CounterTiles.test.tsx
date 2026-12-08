@@ -48,6 +48,13 @@ describe("CounterTiles", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps each hint inside the definition list as a description", () => {
+    renderIn("en", tiles(fullDemoSnapshot));
+    const hint = screen.getByText("Assumes SAR 11 per avoided contact");
+    expect(hint.tagName).toBe("DD");
+    expect(document.querySelector("dl p")).toBeNull();
+  });
+
   it("shows a dash, never NaN, for a metric with no data yet", () => {
     renderIn("en", tiles(openingSnapshot));
     expect(value("Detection latency")).toBe("–");

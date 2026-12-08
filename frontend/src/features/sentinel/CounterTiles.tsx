@@ -114,7 +114,7 @@ function TileView({ tile, label }: { tile: Tile; label: string }) {
       >
         {tile.value}
       </dd>
-      <p className="text-xs text-fg-subtle">{tile.hint}</p>
+      <dd className="text-xs text-fg-subtle">{tile.hint}</dd>
     </div>
   );
 }

@@ -125,11 +125,7 @@ export function DetectStep({
             failing={count}
             reveal={reveal}
             motion={motion}
-            label={t("steps.detect.number", {
-              count,
-              rate: formatRate(incident?.rate ?? 0, locale),
-              baseline: formatRate(incident?.baseline ?? 0, locale),
-            })}
+            label={t("steps.detect.number", { count })}
           />
           <div className="flex min-w-0 flex-1 flex-col gap-7">
             <div className="flex flex-col gap-2">

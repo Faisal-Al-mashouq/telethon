@@ -47,6 +47,25 @@ describe("StageTopBar", () => {
       "staged",
     );
     expect(presenter).toHaveTextContent("Preparing");
+    expect(presenter.querySelector("[data-autoplay-note]")).toBeNull();
+  });
+
+  it("tells the presenter, only, that auto-play is running", () => {
+    const { container } = renderIn(
+      "ar",
+      <StageTopBar
+        step={2}
+        lanes={lanes}
+        ready
+        armed={null}
+        resetting={false}
+        autoPlay
+      />,
+    );
+    const presenter = container.querySelector("[data-presenter-only]")!;
+    expect(presenter.querySelector("[data-autoplay-note]")).toHaveTextContent(
+      "تشغيل تلقائي · أي مفتاح يوقفه",
+    );
   });
 
   it("asks for the second R, then says it is resetting", () => {
@@ -79,7 +98,8 @@ describe("StageCaptionBar", () => {
         onNext={onNext}
       />,
     );
-    expect(screen.getByText("A caption")).toBeInTheDocument();
+    // Captions are short enough to show whole: never cut off with an ellipsis.
+    expect(screen.getByText("A caption")).not.toHaveClass("truncate");
     expect(screen.getByText("312 > 200")).toBeInTheDocument();
     expect(screen.getByText("Synthetic data · real code")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();

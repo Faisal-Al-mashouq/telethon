@@ -18,7 +18,8 @@
     "ready": "Ready",
     "preparing": "Preparing",
     "armReset": "Press R again to reset",
-    "resetting": "Resetting the run"
+    "resetting": "Resetting the run",
+    "autoPlay": "Auto-play · any key stops it"
   },
   "nav": {
     "label": "Demo steps",
@@ -29,8 +30,8 @@
   "blanked": "Screen blanked. Press any key to show it again.",
   "steps": {
     "watching": {
-      "caption": "Sentinel watches every service event, before anyone calls.",
-      "number": "{lines} pilot lines · {eps} events/s",
+      "caption": "Sentinel watches every event before anyone calls.",
+      "number": "{lines} pilot lines watched",
       "allClear": "All clear",
       "allClearBody": "No fault open. Every order, payment, eSIM and data session is checked as it happens.",
       "ticker": "Live events",
@@ -38,10 +39,10 @@
       "eps": "events per second"
     },
     "detect": {
-      "caption": "One group fails, right after Nova changed its eSIM template.",
+      "caption": "One phone group fails after Nova's change.",
       "number": {
-        "one": "{count} customer · {rate} vs {baseline}",
-        "other": "{count} customers · {rate} vs {baseline}"
+        "one": "{count} customer affected",
+        "other": "{count} customers affected"
       },
       "affected": "customers affected",
       "rate": "Failure rate in this group",
@@ -58,7 +59,7 @@
       "owner": "Owner"
     },
     "guardrail": {
-      "caption": "{count} is over our {cap} cap and runs on Nova's systems, so a person approves.",
+      "caption": "Over our {cap} cap, so a person approves.",
       "number": "{count} > {cap}",
       "customers": {
         "one": "{count} customer",
@@ -79,8 +80,8 @@
       }
     },
     "fix": {
-      "caption": "A fix counts only when the download completes. {verified} verified, {escalated} go to a person.",
-      "number": "{affected} · {contacts} calls · {tickets} tickets · {verified} fixed",
+      "caption": "Counted fixed only once the download completes.",
+      "number": "{verified} fixed before anyone called",
       "verified": "Verified fixed",
       "fixing": "Fixing",
       "toPerson": "To a person",
@@ -98,7 +99,7 @@
       "sent": "Sent to {count} · AR {ar} · EN {en}"
     },
     "chat": {
-      "caption": "Some faults start with a customer. Hana writes in Arabic about her 5G eSIM.",
+      "caption": "Hana writes in Arabic about her eSIM.",
       "number": "0 order numbers asked",
       "title": "What L0 did",
       "ticks": {
@@ -109,8 +110,8 @@
       }
     },
     "investigate": {
-      "caption": "L1 checks like an engineer: seven checks, each with its evidence.",
-      "number": "{checks} checks · {confidence} · {owner} {ok} of {total}",
+      "caption": "L1 runs seven checks, each with evidence.",
+      "number": "{confidence} sure it's {owner}",
       "checks": "L1's checks",
       "verdict": "L1 verdict",
       "confidence": "{value} confident",
@@ -121,10 +122,10 @@
       "incident": "grouped into 1 incident"
     },
     "approve": {
-      "caption": "A person approves the diagnosis: two key presses.",
+      "caption": "A person approves the diagnosis: A A.",
       "number": {
-        "one": "A A · 1 approval → {count} customer",
-        "other": "A A · 1 approval → {count} customers"
+        "one": "1 approval → {count} customer",
+        "other": "1 approval → {count} customers"
       },
       "title": "L2 review",
       "customers": {
@@ -143,9 +144,9 @@
       }
     },
     "partner": {
-      "caption": "Nova's own agent fixes it over MCP, and Hana is told in Arabic.",
-      "number": "Fixed in {seconds} s · {told} told",
-      "numberPending": "Sent to {owner} · {told} told",
+      "caption": "Nova's agent fixes it; Hana is told.",
+      "number": "Fixed in {seconds} s",
+      "numberPending": "Sent to {owner}",
       "queue": "{owner}'s queue",
       "agent": "{agent} · connected over MCP",
       "sla": "{time} left in the SLA",
@@ -157,7 +158,7 @@
       }
     },
     "scale": {
-      "caption": "At your scale, from our money model's base case.",
+      "caption": "At your scale, from our money model.",
       "number": "{costs} cut a year · {roi}",
       "bridge": "In our demo: {verified} of {affected} fixed before anyone called.",
       "sizes": "Operator size",

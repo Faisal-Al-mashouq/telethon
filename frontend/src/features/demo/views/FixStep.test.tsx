@@ -25,7 +25,7 @@ describe("FixStep", () => {
     expect(tiles).toHaveTextContent("Assumes SAR 11 per avoided contact");
     expect(
       screen.getByRole("img", {
-        name: "312 · 0 calls · 0 tickets · 309 fixed",
+        name: "309 fixed before anyone called",
       }),
     ).toBeInTheDocument();
     expect(container.querySelectorAll("[data-human-queue] li")).toHaveLength(3);

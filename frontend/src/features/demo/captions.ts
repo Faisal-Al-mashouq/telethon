@@ -1,20 +1,15 @@
-// The caption bar's two texts per frame: the one-line caption and the frame's tangible number,
-// filled from the same view models the frame shows, so the words and the screen never disagree.
+// The caption bar's two texts per frame: a caption of at most eight words and the frame's one
+// tangible number, filled from the same view models the frame shows, so the words and the screen
+// never disagree.
 
 import type { Locale } from "@/data/types";
 import type { Vars } from "@/i18n/translate";
 import { formatNumber } from "@/lib/format";
-import {
-  aggregatorName,
-  formatConfidence,
-  formatEps,
-  formatRate,
-  formatSeconds,
-} from "./format";
+import { aggregatorName, formatConfidence, formatSeconds } from "./format";
 import { OPERATOR_SIZES, formatMultiple, formatSarCompact } from "./scaleModel";
 import type { RelayView } from "./stagedRelay";
 import type { SentinelView } from "./stagedSentinel";
-import { L1_CHECKS, STEPS } from "./steps";
+import { STEPS } from "./steps";
 
 export type Translate = (key: string, vars?: Vars) => string;
 
@@ -47,19 +42,12 @@ export function stageCaption(t: Translate, input: CaptionInput): Caption {
     case "watching":
       return {
         caption: t(key("caption")),
-        number: t(key("number"), {
-          lines: num(sentinel.subscribers),
-          eps: formatEps(sentinel.eventsPerSecond, locale),
-        }),
+        number: t(key("number"), { lines: num(sentinel.subscribers) }),
       };
     case "detect":
       return {
         caption: t(key("caption")),
-        number: t(key("number"), {
-          count,
-          rate: formatRate(incident?.rate ?? 0, locale),
-          baseline: formatRate(incident?.baseline ?? 0, locale),
-        }),
+        number: t(key("number"), { count }),
       };
     case "guardrail":
       return {
@@ -69,33 +57,20 @@ export function stageCaption(t: Translate, input: CaptionInput): Caption {
     case "fix": {
       const r = incident?.remediation;
       return {
-        caption: t(key("caption"), {
-          verified: num(r?.verified ?? 0),
-          escalated: num(r?.escalated ?? 0),
-        }),
-        number: t(key("number"), {
-          affected: num(sentinel.tiles.affected),
-          contacts: num(sentinel.tiles.contacts),
-          tickets: num(sentinel.tiles.tickets),
-          verified: num(r?.verified ?? 0),
-        }),
+        caption: t(key("caption")),
+        number: t(key("number"), { verified: num(r?.verified ?? 0) }),
       };
     }
     case "chat":
       return { caption: t(key("caption")), number: t(key("number")) };
-    case "investigate": {
-      const peer = relay.peers.find((p) => p.aggregatorId === owner);
+    case "investigate":
       return {
         caption: t(key("caption")),
         number: t(key("number"), {
-          checks: num(relay.calls.length || L1_CHECKS),
           confidence: formatConfidence(relay.verdict.confidence, locale),
-          owner: aggregatorName(owner, locale).split(" ")[0],
-          ok: num(peer?.ok ?? 0),
-          total: num(peer?.total ?? 0),
+          owner: ownerName,
         }),
       };
-    }
     case "approve":
       return {
         caption: t(key("caption")),
@@ -106,13 +81,9 @@ export function stageCaption(t: Translate, input: CaptionInput): Caption {
         caption: t(key("caption")),
         number:
           relay.partner.fixedInMs === undefined
-            ? t(key("numberPending"), {
-                owner: ownerName,
-                told: num(relay.told),
-              })
+            ? t(key("numberPending"), { owner: ownerName })
             : t(key("number"), {
                 seconds: formatSeconds(relay.partner.fixedInMs, locale),
-                told: num(relay.told),
               }),
       };
     case "scale": {

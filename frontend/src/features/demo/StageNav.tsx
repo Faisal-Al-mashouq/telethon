@@ -22,12 +22,15 @@ export function StageTopBar({
   ready,
   armed,
   resetting,
+  autoPlay = false,
 }: {
   step: number;
   lanes: Record<LaneId, LaneState>;
   ready: boolean;
   armed: ArmKey | null;
   resetting: boolean;
+  /** Auto-play is running (presenter-only note). */
+  autoPlay?: boolean;
 }) {
   const t = useT("demo");
   const { locale } = useLocale();
@@ -100,6 +103,11 @@ export function StageTopBar({
             {t(`presenter.lane.${id}`)} {t(`presenter.mode.${lanes[id].mode}`)}
           </span>
         ))}
+        {autoPlay && (
+          <span data-autoplay-note className="font-semibold text-accent-fg">
+            {t("presenter.autoPlay")}
+          </span>
+        )}
         <span
           data-ready={ready}
           className={cn(
@@ -142,7 +150,7 @@ export function StageCaptionBar({
         <p
           data-caption
           aria-live="polite"
-          className="min-w-0 flex-1 truncate text-[44px] leading-tight font-semibold"
+          className="min-w-0 flex-1 text-[44px] leading-tight font-semibold"
         >
           {caption}
         </p>

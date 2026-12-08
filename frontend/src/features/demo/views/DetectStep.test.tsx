@@ -20,7 +20,7 @@ describe("DetectStep", () => {
       "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B",
     );
     expect(
-      screen.getByRole("img", { name: "312 customers · 18.0% vs 2.0%" }),
+      screen.getByRole("img", { name: "312 customers affected" }),
     ).toBeInTheDocument();
   });
 

@@ -27,32 +27,54 @@ const numbers = (locale: Locale, sizeIndex = 2) =>
         .number,
   );
 
+const captions = (locale: Locale) =>
+  Array.from(
+    { length: 9 },
+    (_, step) =>
+      stageCaption(tFor(locale), {
+        step,
+        sizeIndex: 2,
+        sentinel,
+        relay,
+        locale,
+      }).caption,
+  );
+/** Words a reader has to take in: anything with a letter or a digit. */
+const words = (text: string) =>
+  text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
 describe("stageCaption", () => {
-  it("gives every frame its tangible number, from the same view the frame shows", () => {
+  it("gives every frame one tangible number, from the same view the frame shows", () => {
     expect(numbers("en")).toEqual([
-      "12,000 pilot lines · 14.2 events/s",
-      "312 customers · 18.0% vs 2.0%",
+      "12,000 pilot lines watched",
+      "312 customers affected",
       "312 > 200",
-      "312 · 0 calls · 0 tickets · 309 fixed",
+      "309 fixed before anyone called",
       "0 order numbers asked",
-      "7 checks · 92% · Nova 0 of 23",
-      "A A · 1 approval → 21 customers",
-      "Fixed in 17 s · 21 told",
+      "92% sure it's Nova Mobile",
+      "1 approval → 21 customers",
+      "Fixed in 17 s",
       "SAR 15.6M cut a year · 2.4×",
     ]);
   });
 
-  it("fills the captions that carry numbers", () => {
-    const t = tFor("en");
-    const at = (step: number) =>
-      stageCaption(t, { step, sizeIndex: 0, sentinel, relay, locale: "en" })
-        .caption;
-    expect(at(2)).toBe(
-      "312 is over our 200 cap and runs on Nova's systems, so a person approves.",
-    );
-    expect(at(3)).toBe(
-      "A fix counts only when the download completes. 309 verified, 3 go to a person.",
-    );
+  it("keeps every caption to eight words or fewer, in English and Arabic", () => {
+    for (const locale of ["en", "ar"] as const)
+      for (const caption of captions(locale)) {
+        expect(words(caption), caption).toBeLessThanOrEqual(8);
+        expect(caption).not.toMatch(/\{\w+\}/);
+      }
+    expect(captions("en")).toEqual([
+      "Sentinel watches every event before anyone calls.",
+      "One phone group fails after Nova's change.",
+      "Over our 200 cap, so a person approves.",
+      "Counted fixed only once the download completes.",
+      "Hana writes in Arabic about her eSIM.",
+      "L1 runs seven checks, each with evidence.",
+      "A person approves the diagnosis: A A.",
+      "Nova's agent fixes it; Hana is told.",
+      "At your scale, from our money model.",
+    ]);
   });
 
   it("follows the chosen operator size on the last frame", () => {
@@ -72,13 +94,16 @@ describe("stageCaption", () => {
         relay: sent,
         locale: "en",
       }).number,
-    ).toBe("Sent to Nova Mobile · 0 told");
+    ).toBe("Sent to Nova Mobile");
   });
 
   it("reads in Arabic", () => {
     const ar = numbers("ar");
-    expect(ar[5]).toBe("7 فحوصات · 92٪ · نوفا 0 من 23");
-    expect(ar[6]).toBe("A A · موافقة واحدة ← 21 عميلًا");
-    expect(ar[7]).toBe("أُصلحت خلال 17 ث · وصل التحديث إلى 21");
+    expect(ar[1]).toBe("312 عميلًا متأثرًا");
+    expect(ar[3]).toBe("309 أُصلحت قبل أي اتصال");
+    expect(ar[5]).toBe("ثقة 92٪: الخلل لدى نوفا موبايل");
+    expect(ar[6]).toBe("موافقة واحدة ← 21 عميلًا");
+    expect(ar[7]).toBe("أُصلحت خلال 17 ث");
+    expect(ar[8]).toMatch(/2\.4×/);
   });
 });

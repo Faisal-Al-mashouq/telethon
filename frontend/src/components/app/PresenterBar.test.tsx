@@ -59,6 +59,10 @@ describe("PresenterBar", () => {
     expect(
       screen.queryByRole("button", { name: "Spawn 20 customers" }),
     ).not.toBeInTheDocument();
+    // Posting a partner's fix is a CaseRelay control too: it stays on the case screens.
+    expect(
+      screen.queryByRole("button", { name: /fix/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps Sentinel's controls off every other route", () => {

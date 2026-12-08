@@ -307,23 +307,25 @@ export function PresenterBar() {
           </span>
         </button>
 
-        <button
-          type="button"
-          className={cn(ctl, "disabled:opacity-50")}
-          disabled={!ownerFix}
-          aria-label={
-            ownerFix
-              ? t("ownerFix.label", {
-                  aggregator: l(aggregators[ownerFix.aggregatorId].name),
-                })
-              : t("ownerFix.none")
-          }
-          title={t("ownerFix.hint")}
-          onClick={postOwnerFix}
-        >
-          <Wrench aria-hidden strokeWidth={1.75} />
-          <span className="text-ink-fg-muted">{t("ownerFix.short")}</span>
-        </button>
+        {!sentinel && (
+          <button
+            type="button"
+            className={cn(ctl, "disabled:opacity-50")}
+            disabled={!ownerFix}
+            aria-label={
+              ownerFix
+                ? t("ownerFix.label", {
+                    aggregator: l(aggregators[ownerFix.aggregatorId].name),
+                  })
+                : t("ownerFix.none")
+            }
+            title={t("ownerFix.hint")}
+            onClick={postOwnerFix}
+          >
+            <Wrench aria-hidden strokeWidth={1.75} />
+            <span className="text-ink-fg-muted">{t("ownerFix.short")}</span>
+          </button>
+        )}
 
         <Divider />
 

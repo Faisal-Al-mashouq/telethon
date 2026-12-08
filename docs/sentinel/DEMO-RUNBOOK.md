@@ -252,6 +252,9 @@ Rule: don't debug on stage. Say "this is the recording of the same run" and swit
 
 ## 7. Guardrails talking points (what the backend actually enforces)
 
+These are Sentinel's. The agreed answers to questions about the relay (who pays, the SLA, whether
+the verdict is the model's, what 92% means) are in [../JUDGE-QA.md](../JUDGE-QA.md).
+
 - **A person approves anything big, risky or outside Soob.** Auto-fixes only run when they are
   low-risk, reversible, on Soob's own systems and under **200 customers**. The 312 and 412 need
   Layla's click; only Soob staff can approve (`l1`, `nova-ops`, `sentinel` are refused).

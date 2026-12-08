@@ -14,7 +14,10 @@ Team: Faisal, Ajlan, Nawaf.
   AI agents (over MCP), and Soob's support lead. Demo: Scenario 5, an eSIM fault at Nova Mobile.
   See `REPORT.md` for the click-path and `PRODUCT.md` for the product truth.
 - **Start here:** `REPORT.md` says what exists, how to run it and what's still open.
-- TODO: judging criteria and submission deadline
+- **Judging:** two sheets of 100 points. Business: viability ×7, customer value ×5, scalability ×5,
+  pitch ×3 (within 6 minutes). Technical: feasibility ×6, innovation ×5, problem fit ×4,
+  usefulness ×5. The agreed answers to judges' questions are in `docs/JUDGE-QA.md`.
+- TODO: submission deadline
 
 ## Tech stack
 

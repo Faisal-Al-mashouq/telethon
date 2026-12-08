@@ -15,6 +15,7 @@ import { NeedsReview } from "./NeedsReview";
 import { OpenIncidents } from "./OpenIncidents";
 import { OwnerSplit } from "./OwnerSplit";
 import { RelayFunnel } from "./RelayFunnel";
+import { SentinelTile } from "./SentinelTile";
 import { SlaHealth } from "./SlaHealth";
 import { StatTiles } from "./StatTiles";
 import {
@@ -102,6 +103,8 @@ export function OverviewScreen() {
       />
 
       <StatTiles stats={stats} trends={view.trends} />
+
+      <SentinelTile />
 
       <div className="grid grid-cols-2 items-start gap-4">
         <NeedsReview

@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Layers,
   type LucideIcon,
+  Radar,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,6 +31,7 @@ const sections: {
   { href: "overview", key: "nav.overview", icon: LayoutGrid },
   { href: "console", key: "nav.console", icon: Inbox },
   { href: "incidents", key: "nav.incidents", icon: Layers },
+  { href: "sentinel", key: "nav.sentinel", icon: Radar },
   { href: "scorecard", key: "nav.scorecard", icon: ChartColumn },
   { href: "agents", key: "nav.agents", icon: Bot },
 ];

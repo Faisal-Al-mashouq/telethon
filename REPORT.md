@@ -53,6 +53,7 @@ All routes sit under `/en/…` or `/ar/…`. `/{l}` lands on Overview.
 | Overview | `/{l}/overview` | Soob staff | A quick read of the day: stat tiles with 7-day trends, "Needs your review", SLA health per lane, open incidents, the L0 → L1 → L2 → Owner funnel for the last 24 hours, where open cases sit, and AI agent stats. Every row links into the case or incident. |
 | Review console (L2) | `/{l}/console?case=` | Soob reviewer | The queue sorted by time left, with search and filters (assignee, owner, channel, past SLA). The case shows L1's live steps, then its verdict and evidence. The decision rail has approve, edit, reject and reassign, and keys A (press twice), E, R and G. The tab opens on "No case selected". |
 | Incidents | `/{l}/incidents`, `/{l}/incidents/[id]` | Soob staff | Customers grouped by root cause. Personal data is masked, and revealing it is logged. Shows the owner's status with its SLA timer, the timeline, and the update in both languages. |
+| Sentinel | `/{l}/sentinel` | Soob staff | Proactive detection: watches 12,000 subscribers' service events, opens pre-cases for broken journeys and silent lines, groups them into attributed incidents (cell, cohort or line), runs verified playbooks (auto on Soob's systems, a person approves anything over 200 customers or on a partner's systems) and tells customers in their language. Needs the backend. Overview shows a one-line Sentinel tile. Design: [docs/sentinel/DESIGN.md](docs/sentinel/DESIGN.md), 70 s script in §14. |
 | Scorecard | `/{l}/scorecard` | Soob support lead | Owners compared on time to fix and how often reminders were needed, plus AI accuracy. |
 | Agents | `/{l}/agents` | Soob staff | What L0 and L1 know, which tools they can call, and their settings. The settings are stored in the browser but **don't change the demo engine yet**. |
 | Nova's portal | `/{l}/nova`, `/{l}/nova/cases/[id]` | The aggregator's team | Nova Mobile's own app: open cases from Soob, the evidence pack and "Post fix". It has its own address. Soob's screens show the owner's status but don't link into it. |
@@ -141,6 +142,7 @@ bash -c 'trap "kill 0" EXIT; (cd backend && uv run --env-file ../.env uvicorn ap
 - Customer chat: `/ar/chat`. The demo OTP is `482916`.
 - Nova's portal: `/ar/nova`.
 - Press **Shift+D** for the presenter panel. Use **Reset demo** there to start over.
+- Sentinel: `/en/sentinel` (backend only). On that page the presenter panel has the 1 Payment / 2 eSIM / 3 Silent buttons and its own two-click **Reset Sentinel**. For the stage, start the backend with `STREAM_MAX_SECONDS=1800` (the value tile already defaults to SAR 11 per avoided contact); the full stage checklist, click path, resets and fallbacks are in [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md).
 
 **Production:**
 - `backend/Dockerfile` builds a single-worker image. The demo's state lives in one process, so keep it to one worker.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { PORTAL_AGGREGATOR, aggregators } from "@/data/fixtures";
 import { scenarioIds, scenarios } from "@/data/scenarios";
+import { SentinelPresenterGroup } from "@/features/sentinel/SentinelPresenterGroup";
 import type { ScenarioId } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
@@ -29,6 +31,7 @@ const surfaces = [
   { key: "go.console", path: "console" },
   { key: "go.incident", path: "incidents", newest: true },
   { key: "go.scorecard", path: "scorecard" },
+  { key: "go.sentinel", path: "sentinel" },
 ] as const;
 
 /** The scenario of the most recently opened case: "spawn" adds customers with that fault. */
@@ -83,6 +86,8 @@ export function PresenterBar() {
   const timer = useDemo((s) => s.presenterTimer);
   const agentAuto = useDemo((s) => s.data.agentAuto);
   const newestIncident = useNewestIncidentId();
+  // On Sentinel, the scenario and spawn buttons would add customer-reported cases: swap them out.
+  const sentinel = /\/sentinel(\/|$)/.test(usePathname() ?? "");
   const ownerFix = useOwnerFixCase();
   const [armed, setArmed] = useState(false);
   const disarm = useRef<number | undefined>(undefined);
@@ -214,57 +219,63 @@ export function PresenterBar() {
 
         <Divider />
 
-        <div
-          role="group"
-          aria-label={t("scenarios.label")}
-          className="flex items-center gap-1"
-        >
-          {scenarioIds.map((id) => {
-            const owner = scenarios[id].verdict.owner;
-            const title = l(scenarios[id].title);
-            return (
-              <button
-                key={id}
-                type="button"
-                title={title}
-                aria-label={t("scenarios.trigger", { title })}
-                onClick={() => trigger(id)}
-                className={cn(
-                  ctl,
-                  "tabular w-9 bg-ink-raised px-0 hover:bg-ink-line",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    owner === "aggregator"
-                      ? "bg-agg-line"
-                      : owner === "soob"
-                        ? "bg-accent-line"
-                        : owner === "customer"
-                          ? "bg-ink-fg"
-                          : "bg-warning",
-                  )}
-                />
-                {id}
-              </button>
-            );
-          })}
-        </div>
+        {sentinel ? (
+          <SentinelPresenterGroup />
+        ) : (
+          <>
+            <div
+              role="group"
+              aria-label={t("scenarios.label")}
+              className="flex items-center gap-1"
+            >
+              {scenarioIds.map((id) => {
+                const owner = scenarios[id].verdict.owner;
+                const title = l(scenarios[id].title);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={title}
+                    aria-label={t("scenarios.trigger", { title })}
+                    onClick={() => trigger(id)}
+                    className={cn(
+                      ctl,
+                      "tabular w-9 bg-ink-raised px-0 hover:bg-ink-line",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        owner === "aggregator"
+                          ? "bg-agg-line"
+                          : owner === "soob"
+                            ? "bg-accent-line"
+                            : owner === "customer"
+                              ? "bg-ink-fg"
+                              : "bg-warning",
+                      )}
+                    />
+                    {id}
+                  </button>
+                );
+              })}
+            </div>
 
-        <button
-          type="button"
-          className={cn(ctl, "ms-1 bg-ink-raised hover:bg-ink-line")}
-          aria-label={t("spawn.label", { count: SPAWN_COUNT })}
-          title={t("spawn.hint", { count: SPAWN_COUNT })}
-          onClick={spawn}
-        >
-          <Users aria-hidden strokeWidth={1.75} />
-          <span className="tabular" dir="ltr">
-            +{SPAWN_COUNT}
-          </span>
-        </button>
+            <button
+              type="button"
+              className={cn(ctl, "ms-1 bg-ink-raised hover:bg-ink-line")}
+              aria-label={t("spawn.label", { count: SPAWN_COUNT })}
+              title={t("spawn.hint", { count: SPAWN_COUNT })}
+              onClick={spawn}
+            >
+              <Users aria-hidden strokeWidth={1.75} />
+              <span className="tabular" dir="ltr">
+                +{SPAWN_COUNT}
+              </span>
+            </button>
+          </>
+        )}
 
         <Divider />
 
@@ -296,23 +307,25 @@ export function PresenterBar() {
           </span>
         </button>
 
-        <button
-          type="button"
-          className={cn(ctl, "disabled:opacity-50")}
-          disabled={!ownerFix}
-          aria-label={
-            ownerFix
-              ? t("ownerFix.label", {
-                  aggregator: l(aggregators[ownerFix.aggregatorId].name),
-                })
-              : t("ownerFix.none")
-          }
-          title={t("ownerFix.hint")}
-          onClick={postOwnerFix}
-        >
-          <Wrench aria-hidden strokeWidth={1.75} />
-          <span className="text-ink-fg-muted">{t("ownerFix.short")}</span>
-        </button>
+        {!sentinel && (
+          <button
+            type="button"
+            className={cn(ctl, "disabled:opacity-50")}
+            disabled={!ownerFix}
+            aria-label={
+              ownerFix
+                ? t("ownerFix.label", {
+                    aggregator: l(aggregators[ownerFix.aggregatorId].name),
+                  })
+                : t("ownerFix.none")
+            }
+            title={t("ownerFix.hint")}
+            onClick={postOwnerFix}
+          >
+            <Wrench aria-hidden strokeWidth={1.75} />
+            <span className="text-ink-fg-muted">{t("ownerFix.short")}</span>
+          </button>
+        )}
 
         <Divider />
 

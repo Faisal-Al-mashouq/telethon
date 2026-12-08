@@ -230,6 +230,18 @@ def test_never_shows_the_l0_key_in_the_settings_repr() -> None:
     assert "sk-secret" not in repr(load_settings({"L0_API_KEY": "sk-secret"}))
 
 
+def test_sentinel_cost_per_contact_defaults_to_11_and_reads_the_environment() -> None:
+    assert load_settings({}).sentinel_cost_per_contact_sar == 11.0
+    s = load_settings({"SENTINEL_COST_PER_CONTACT_SAR": "40"})
+    assert s.sentinel_cost_per_contact_sar == 40.0
+
+
+@pytest.mark.parametrize("raw", ["0", "-5", "lots", "nan"])
+def test_sentinel_cost_per_contact_must_be_positive(raw: str) -> None:
+    with pytest.raises(SettingsError, match="SENTINEL_COST_PER_CONTACT_SAR"):
+        load_settings({"SENTINEL_COST_PER_CONTACT_SAR": raw})
+
+
 def test_accepts_several_frontend_origins() -> None:
     # The same front end opened as localhost, 127.0.0.1 or the laptop's LAN address (a phone).
     s = load_settings(

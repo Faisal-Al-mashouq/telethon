@@ -11,6 +11,7 @@
     "aggregator": "بوابة المجمِّع",
     "chat": "محادثة العميل",
     "scorecard": "بطاقة الأداء",
+    "sentinel": "الحارس",
     "agents": "الوكلاء",
     "primary": "الرئيسية",
     "reviewer": "مسجّل الدخول باسم {name}",
@@ -126,7 +127,8 @@
     "scorecard": "بطاقة الأداء",
     "chat": "محادثة الدعم",
     "overview": "نظرة عامة",
-    "agents": "وكيلا L0 وL1"
+    "agents": "وكيلا L0 وL1",
+    "sentinel": "الحارس"
   },
   "appearance": {
     "title": "المظهر",

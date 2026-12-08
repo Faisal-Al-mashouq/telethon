@@ -1,0 +1,342 @@
+{
+  "title": "Sentinel",
+  "subtitle": "Spots service faults in Soob's own events and fixes them before customers notice.",
+  "local": {
+    "title": "Sentinel runs on the CaseRelay server",
+    "body": "Start the backend and set NEXT_PUBLIC_CASERELAY_API_URL to watch live detection."
+  },
+  "offline": {
+    "title": "Can't reach Sentinel",
+    "body": "Trying again on its own. Check that the CaseRelay server is running."
+  },
+  "live": {
+    "label": "Live · {rate} events/s",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "watching": "{count} subscribers watched"
+  },
+  "tiles": {
+    "label": "Sentinel headline numbers",
+    "none": "–",
+    "latency": {
+      "label": "Detection latency",
+      "hint": "Median, from detectable to pre-case"
+    },
+    "affected": {
+      "label": "Customers affected",
+      "hint": "Found by Sentinel, not by a call"
+    },
+    "contacts": {
+      "label": "Customer contacts",
+      "hint": "Calls and chats from affected customers"
+    },
+    "tickets": {
+      "label": "Tickets",
+      "hint": "Opened by affected customers"
+    },
+    "avoided": {
+      "label": "Contacts avoided",
+      "hint": "Provisional, 24 h window still open"
+    },
+    "value": {
+      "label": "Value protected",
+      "hint": "Assumes SAR {cost} per avoided contact"
+    },
+    "footer": {
+      "autoFix": "Auto-fix success {rate}",
+      "falsePositives": "False positives {rate}"
+    }
+  },
+  "ticker": {
+    "title": "Live events",
+    "label": "Service events, newest first",
+    "empty": "Waiting for the first events…",
+    "mark": {
+      "violation": "Missed step",
+      "fix": "Fix",
+      "change": "Change"
+    },
+    "type": {
+      "payment": { "captured": "Payment captured" },
+      "order": { "created": "Order created", "completed": "Order completed" },
+      "provisioning": {
+        "started": "Provisioning started",
+        "completed": "Provisioned"
+      },
+      "esim": {
+        "code_issued": "eSIM code issued",
+        "download_failed": "eSIM download failed",
+        "download_completed": "eSIM downloaded"
+      },
+      "line": { "enabled": "Line enabled", "attached": "Line attached" },
+      "usage": { "rollup": "7-day usage summary" },
+      "session": {
+        "started": "Data session started",
+        "failed": "Data session failed",
+        "rejected": "Data session rejected"
+      },
+      "port": {
+        "submitted": "Port request sent",
+        "rejected": "Port request rejected"
+      },
+      "identity": { "callback": "Nafath callback" },
+      "charge": { "applied": "Bundle charged" },
+      "credit": { "issued": "Credit issued" },
+      "deploy": { "completed": "Deploy" },
+      "config": { "changed": "Config change" },
+      "notify": { "sent": "Message sent to customer" },
+      "contact": { "inbound": "Customer contact" },
+      "ticket": { "opened": "Ticket opened" }
+    }
+  },
+  "incidents": {
+    "title": "Incidents",
+    "label": "Incidents Sentinel found",
+    "count": {
+      "one": "{count} incident",
+      "other": "{count} incidents"
+    },
+    "latency": "Detected in {time}"
+  },
+  "allClear": {
+    "title": "All clear",
+    "body": "{count} subscribers watched, 0 pre-cases.",
+    "bodyStandalone": "{count} subscribers watched. {precases} pre-cases handled on their own, none big enough for an incident."
+  },
+  "detail": {
+    "detected": "Detected {time} after it became detectable",
+    "affectedSince": "Affected since {time}",
+    "confidence": "Attribution confidence",
+    "rule": "Rule {id}"
+  },
+  "triangulation": {
+    "title": "Where the fault is",
+    "intro": "The same symptom could be the cell, the cohort or the line. Sentinel checks all three.",
+    "cell": "Cell health",
+    "cellSource": "Operator feed (phase 2)",
+    "cohort": "Cohort",
+    "line": "Line",
+    "state": {
+      "high": "High",
+      "normal": "Normal",
+      "na": "Not applicable"
+    },
+    "cellValue": "Worst cell at {value}× its neighbours (alert at {baseline}×)",
+    "cellNa": "No radio step in this journey",
+    "cohortValue": "{rate} vs {baseline} baseline (n = {n})",
+    "cohortZ": "z = {z}",
+    "lineValue": "{isolated} of {n} failing on one line only",
+    "apnReject": "APN rejects seen on these lines",
+    "row2NoCell": "Cohort high (no cell step) → owner of the failing step",
+    "fired": "Row {row}",
+    "verdictLabel": "Decision",
+    "table": "Decision table",
+    "row": {
+      "1": "Cell high, cohort normal → operator network",
+      "2": "Cohort high, cell normal → owner of the failing step",
+      "3": "Only the line fails → owner of the failing step",
+      "4": "Only APN rejects → the line's aggregator",
+      "5": "Cell and cohort both high → unknown, a person decides",
+      "6": "No clear signal → unknown, a person decides"
+    }
+  },
+  "change": {
+    "title": "Linked change",
+    "lead": "{time} before the first failure",
+    "none": "No deploy or config change in the 4 h before",
+    "at": "Changed at {time}",
+    "noneBody": "Sentinel checked every change to this cohort's systems.",
+    "kind": {
+      "deploy": "Deploy",
+      "config": "Config change"
+    }
+  },
+  "cohortTable": {
+    "title": "Cohort comparison",
+    "col": {
+      "cohort": "Cohort",
+      "n": "Lines",
+      "affected": "Affected",
+      "rate": "Rate",
+      "baseline": "Baseline"
+    },
+    "incident": "This incident"
+  },
+  "silent": {
+    "title": "Silent failure",
+    "intro": "None of these customers called. Sentinel found them in the 7-day usage summaries.",
+    "cohort": "{plan} on APN profile {apn}",
+    "paying": "Bundle active and charged",
+    "attached": "Phone attached to the network",
+    "sessions": "0 data sessions in 7 days",
+    "credit": "SAR {amount} credit each for the lost days"
+  },
+  "remediation": {
+    "title": "Fix",
+    "plan": "Plan",
+    "approve": {
+      "one": "Approve and fix {count}",
+      "other": "Approve and fix {count}"
+    },
+    "approveLabel": {
+      "one": "Approve and fix {count} customer",
+      "other": "Approve and fix {count} customers"
+    },
+    "approving": "Approving…",
+    "reason": {
+      "blast_radius": {
+        "one": "{count} customer: over the 200 cap",
+        "other": "{count} customers: over the 200 cap"
+      },
+      "risk_tier": "Includes a medium-risk action",
+      "partner_system": "Runs on {aggregator}'s systems"
+    },
+    "partnerFallback": "the aggregator",
+    "policy": "A person approves anything over 200 customers, any medium-risk action and anything on a partner's systems.",
+    "autoActor": "Sentinel (auto)",
+    "autoNote": "Low-risk fixes on Soob's own systems run on their own once grouping settles.",
+    "approvedBy": "Approved by",
+    "killSwitch": "Paused by a kill switch. Its customers moved to Needs a person.",
+    "credit": "Includes a SAR {amount} credit per customer",
+    "verifyNote": "Nothing is called fixed until it's verified.",
+    "progress": {
+      "label": "Fix progress",
+      "summary": "{done} of {total} done",
+      "verified": "{count} verified",
+      "verifying": "{count} checking",
+      "escalated": "{count} to a person",
+      "pending": "{count} waiting",
+      "retried": {
+        "one": "{count} needed a second try",
+        "other": "{count} needed a second try"
+      }
+    }
+  },
+  "notifications": {
+    "title": "Customer messages",
+    "intro": "Each customer gets it in their own language, only after the check.",
+    "fixed": "When fixed",
+    "fixing": "If we can't confirm the fix",
+    "sentTo": {
+      "one": "Sent to {count} customer",
+      "other": "Sent to {count} customers"
+    },
+    "preview": "Preview · sends after verify",
+    "notNeeded": "Not needed: every fix verified",
+    "lang": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "langCount": {
+      "one": "{count} customer",
+      "other": "{count} customers"
+    },
+    "langAffected": {
+      "one": "{count} customer affected",
+      "other": "{count} customers affected"
+    }
+  },
+  "evidence": {
+    "title": "Evidence"
+  },
+  "human": {
+    "title": "Needs a person",
+    "intro": "These customers haven't contacted us. A reviewer follows up from here.",
+    "empty": "No one is waiting.",
+    "more": "+{count} more",
+    "messaged": "Told with an honest ETA",
+    "reason": {
+      "verify_failed": "Fix didn't verify",
+      "kill_switch": "Stopped by kill switch",
+      "needs_human": "Needs approval"
+    }
+  },
+  "playbooks": {
+    "title": "Playbooks",
+    "intro": "Turn a playbook off to stop it at once. Fixes already sent still get checked.",
+    "col": {
+      "playbook": "Playbook",
+      "risk": "Risk",
+      "runsAt": "Runs on",
+      "mode": "Mode",
+      "runs": "Runs",
+      "enabled": "Enabled"
+    },
+    "verify": "Checks: {verify}",
+    "stopped": "Stopped by kill switch",
+    "switchLabel": "{id} {action} enabled",
+    "risk": {
+      "low": "Low",
+      "medium": "Medium"
+    },
+    "runsAt": {
+      "soob": "Soob",
+      "aggregator": "Aggregator"
+    },
+    "mode": {
+      "auto": "Auto",
+      "approval": "Approval"
+    }
+  },
+  "guardrails": {
+    "title": "Guardrails",
+    "items": {
+      "metadata": "Metadata and service events only: no content, browsing or message bodies.",
+      "pseudonyms": "Keyed-hash pseudonymous IDs in detection; details unmasked only inside an approved case.",
+      "partner": "Nothing runs on a partner's systems without a person's approval.",
+      "cap": "Blast-radius cap of 200: bigger fixes wait for a person.",
+      "reversible": "Auto-fixes are low-risk, reversible and on Soob's own systems only.",
+      "cohort": "Cohort statistics need at least 30 lines.",
+      "cell": "Location at cell level only, never coordinates.",
+      "retention": "Raw events kept 30 days, case evidence 180 days.",
+      "regulation": "Built to SAMA and CST expectations and the PDPL; pilot through the CST sandbox."
+    }
+  },
+  "status": {
+    "incident": {
+      "open": "Open",
+      "mitigating": "Fixing",
+      "resolved": "Fixed",
+      "fixedWithPeople": {
+        "one": "Fixed · {count} with a person",
+        "other": "Fixed · {count} with a person"
+      }
+    },
+    "precase": {
+      "open": "Open",
+      "remediating": "Fix queued",
+      "verifying": "Checking",
+      "resolved": "Fixed",
+      "escalated": "With a person",
+      "false_positive": "False alarm"
+    },
+    "remediation": {
+      "idle": "No plan yet",
+      "auto_pending": "Fixing automatically",
+      "awaiting_approval": "Needs your approval",
+      "running": "Fixing",
+      "done": "Done",
+      "blocked_kill_switch": "Paused by kill switch"
+    }
+  },
+  "owner": {
+    "operator": "Operator network"
+  },
+  "rule": {
+    "INV-01": "Payment taken, no order",
+    "INV-02": "Order done, not provisioned",
+    "INV-04": "eSIM code issued, never downloaded",
+    "INV-05": "eSIM installed, line not enabled",
+    "COH-01": "eSIM failures above baseline",
+    "SIL-01": "Paying for data, no sessions"
+  },
+  "toast": {
+    "killSwitch": "A playbook in this plan is stopped. Turn it back on to approve.",
+    "stopped": "{id} stopped",
+    "resumed": "{id} running again"
+  },
+  "announce": {
+    "opened": "New incident: {title}",
+    "done": "Fix finished: {verified} verified, {escalated} to a person"
+  }
+}

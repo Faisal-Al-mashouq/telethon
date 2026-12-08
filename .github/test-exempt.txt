@@ -37,3 +37,6 @@ frontend/scripts/*
 
 # Message catalogue loader: covered by frontend/src/i18n/messages.test.ts (keys match, none empty)
 frontend/src/i18n/messages.ts
+
+# Sentinel's wire types: type-only, copied from docs/sentinel/DESIGN.md §3.9
+frontend/src/features/sentinel/types.ts

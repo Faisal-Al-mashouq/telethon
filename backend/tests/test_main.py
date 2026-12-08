@@ -1,6 +1,7 @@
 import json
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.domain.types import DemoData
 from app.logs import KeyValueFormatter
 from app.main import create_app, served_app
+from app.sentinel.runtime import SentinelRuntime
 from app.settings import Settings, get_settings
 from app.store import DemoStore
 from tests.routes.conftest import NOVA, RAWABI, FakeClock, bearer
@@ -101,13 +103,68 @@ def anyio_backend() -> str:
 @pytest.mark.anyio
 async def test_shutting_down_ends_every_stream() -> None:
     store = DemoStore()
-    app = create_app(settings=Settings(tick_seconds=60), store=store)
+    sentinel = SentinelRuntime(background=False)
+    app = create_app(settings=Settings(tick_seconds=60), store=store, sentinel=sentinel)
 
     with TestClient(app):
         pass
 
     with store.subscribe() as sub:
         assert await sub.next() is None
+    async with sentinel.subscribe() as sentinel_sub:
+        assert await sentinel_sub.next() is None
+
+
+def test_shutting_down_ends_an_open_sentinel_stream() -> None:
+    sentinel = SentinelRuntime(background=False)
+    app = create_app(settings=Settings(tick_seconds=60), store=DemoStore(), sentinel=sentinel)
+    ended = threading.Event()
+
+    with TestClient(app) as client:
+
+        def read() -> None:
+            # Ending is what counts: a clean end or the transport closing under it.
+            try:
+                with client.stream("GET", "/api/sentinel/stream") as response:
+                    for _ in response.iter_lines():
+                        pass
+            except Exception:
+                pass
+            finally:
+                ended.set()
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        deadline = time.monotonic() + 5
+        while sentinel.subscriber_count == 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert sentinel.subscriber_count == 1
+    assert ended.wait(timeout=5)
+
+
+def test_the_app_runs_the_sentinel_loop_once_sentinel_is_in_use() -> None:
+    ticked = threading.Event()
+
+    class WatchedRuntime(SentinelRuntime):
+        def tick(self) -> bool:
+            changed = super().tick()
+            if self.engine.ready:
+                ticked.set()
+            return changed
+
+    sentinel = WatchedRuntime(background=False)
+    app = create_app(settings=Settings(tick_seconds=60), store=DemoStore(), sentinel=sentinel)
+
+    with TestClient(app) as client:
+        assert client.get("/api/sentinel/state").status_code == 200
+        assert ticked.wait(timeout=5)
+
+
+def test_create_app_builds_a_lazy_sentinel_with_the_cost_setting() -> None:
+    app = create_app(settings=Settings(sentinel_cost_per_contact_sar=30.0), store=DemoStore())
+    runtime = app.state.sentinel
+    assert not runtime.engine.ready
+    assert runtime.cost_per_contact_sar == 30.0
 
 
 def saved_revision(path: Path) -> int:

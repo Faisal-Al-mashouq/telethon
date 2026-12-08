@@ -128,5 +128,23 @@
   },
   "trend": {
     "label": "Last 7 days, oldest first: {values}. Today: {today}."
+  },
+  "sentinel": {
+    "heading": "Sentinel",
+    "caught": "Caught before anyone called",
+    "clear": "All clear: {count} subscribers watched",
+    "incidents": {
+      "one": "{count} incident",
+      "other": "{count} incidents"
+    },
+    "fixed": {
+      "one": "{count} customer fixed",
+      "other": "{count} customers fixed"
+    },
+    "contacts": {
+      "one": "{count} contact",
+      "other": "{count} contacts"
+    },
+    "open": "Open Sentinel"
   }
 }

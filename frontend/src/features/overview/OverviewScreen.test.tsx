@@ -30,6 +30,13 @@ describe("OverviewScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves Sentinel's tile out in local mode, where Sentinel can't run", () => {
+    renderIn("en", <OverviewScreen />);
+    expect(
+      screen.queryByRole("link", { name: /Caught before anyone called/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("brings the tiles, lists, owner split and agents together", () => {
     renderIn("en", <OverviewScreen />);
     expect(

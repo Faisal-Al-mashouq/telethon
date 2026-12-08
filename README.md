@@ -19,3 +19,5 @@ bash -c 'trap "kill 0" EXIT; (cd backend && uv run --env-file ../.env uvicorn ap
 ```
 
 Then open http://localhost:3100/en/overview. Press Shift+D for the presenter panel.
+
+Sentinel (proactive detection and self-healing) is at http://localhost:3100/en/sentinel; Shift+D there shows its defect buttons. The 70-second script is in [docs/sentinel/DESIGN.md](docs/sentinel/DESIGN.md) §14.

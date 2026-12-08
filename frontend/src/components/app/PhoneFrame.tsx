@@ -35,7 +35,7 @@ const variants = {
   always: {
     backdrop: "flex flex-col items-center justify-center gap-4",
     device:
-      "relative block aspect-[414/892] h-full rounded-[56px] bg-ink p-3 shadow-frame",
+      "relative block aspect-[414/892] h-[var(--phone-h,100%)] shrink-0 rounded-[56px] bg-ink p-3 shadow-frame",
     screen:
       "relative flex h-full flex-col overflow-hidden rounded-[44px] bg-canvas pt-[var(--safe-top)] pb-[var(--safe-bottom)] [--safe-bottom:34px] [--safe-top:47px]",
     part: "flex",
@@ -92,7 +92,7 @@ export function PhoneFrame({
   frameFrom?: "md" | "always";
   /** Small caption under the device, e.g. "Customer's phone". */
   caption?: string;
-  /** Extra classes for the outer wrapper (the stage sizes it). */
+  /** Extra classes for the outer wrapper. The stage sizes the device with `[--phone-h:720px]`. */
   className?: string;
 }) {
   const v = variants[frameFrom];

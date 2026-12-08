@@ -49,13 +49,14 @@ describe("PhoneFrame", () => {
 
   it("always draws the device on the stage", () => {
     const { container } = render(
-      <PhoneFrame frameFrom="always" className="h-[776px]">
+      <PhoneFrame frameFrom="always" className="[--phone-h:776px]">
         <p>chat</p>
       </PhoneFrame>,
     );
     const p = parts(container);
     expect(p.frame).toHaveAttribute("data-phone-frame", "always");
-    expect(p.frame).toHaveClass("h-[776px]");
+    expect(p.frame).toHaveClass("[--phone-h:776px]");
+    expect(p.device).toHaveClass("h-[var(--phone-h,100%)]");
     expect(p.frame?.className).not.toMatch(/(^| )contents( |$)/);
     expect(p.device).toHaveClass("aspect-[414/892]");
     for (const part of [p.status, p.island, p.home])

@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BigNumber, COUNT_UP_MS } from "./BigNumber";
 
 const fmt = (n: number) => n.toFixed(Number.isInteger(n) ? 0 : 1);
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("BigNumber", () => {
   it("counts up from zero to the value over 600 ms", () => {
@@ -57,5 +59,50 @@ describe("BigNumber", () => {
     );
     // A size class after leading-none used to drop it (tailwind-merge), leaving a 22 px line box.
     expect(screen.getByText("312")).toHaveClass("leading-none", "text-[140px]");
+  });
+
+  it("stays on one line and shrinks to fit its box when the final figure is wider", () => {
+    // jsdom has no layout: a 400 px wide box, and text 6 px wide per character at 120 px.
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      () =>
+        ({
+          fontSize: "120px",
+          paddingLeft: "0px",
+          paddingRight: "0px",
+        }) as CSSStyleDeclaration,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return (this.textContent ?? "").length * 50;
+      },
+    );
+    const { rerender } = render(
+      <div>
+        <BigNumber
+          value={15.6}
+          format={(n) => `15.6 مليون ر.س`.replace("15.6", n.toFixed(1))}
+          reveal={0}
+          motion
+          className="text-[120px]"
+        />
+      </div>,
+    );
+    // Sized for the final figure (14 characters, 700 px) even while counting up from 0.0.
+    const n = document.querySelector<HTMLElement>("[data-big-number]")!;
+    expect(n).toHaveClass("whitespace-nowrap");
+    expect(n.style.fontSize).toBe("68px");
+    rerender(
+      <div>
+        <BigNumber
+          value={2.4}
+          format={(v) => `${v.toFixed(1)}×`}
+          reveal={Infinity}
+          motion
+          className="text-[120px]"
+        />
+      </div>,
+    );
+    expect(n.style.fontSize).toBe("");
   });
 });

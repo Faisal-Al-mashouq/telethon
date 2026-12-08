@@ -10,6 +10,7 @@ import arIncident from "@/messages/ar/incident.json";
 import arOverview from "@/messages/ar/overview.json";
 import arPresenter from "@/messages/ar/presenter.json";
 import arScorecard from "@/messages/ar/scorecard.json";
+import arSentinel from "@/messages/ar/sentinel.json";
 import enAgents from "@/messages/en/agents.json";
 import enAggregator from "@/messages/en/aggregator.json";
 import enChat from "@/messages/en/chat.json";
@@ -19,6 +20,7 @@ import enIncident from "@/messages/en/incident.json";
 import enOverview from "@/messages/en/overview.json";
 import enPresenter from "@/messages/en/presenter.json";
 import enScorecard from "@/messages/en/scorecard.json";
+import enSentinel from "@/messages/en/sentinel.json";
 import type { Locale } from "@/data/types";
 import type { MessageTree } from "./translate";
 
@@ -32,6 +34,7 @@ const en = {
   presenter: enPresenter,
   overview: enOverview,
   agents: enAgents,
+  sentinel: enSentinel,
 };
 
 export type Namespace = keyof typeof en;
@@ -48,6 +51,7 @@ export const messages: Record<Locale, Record<Namespace, MessageTree>> = {
     presenter: arPresenter,
     overview: arOverview,
     agents: arAgents,
+    sentinel: arSentinel,
   },
 };
 

@@ -150,7 +150,8 @@ export function createDemoApi(
   };
 }
 
-async function errorFrom(res: Response): Promise<DemoApiError> {
+/** The DemoApiError for a non-2xx response: the server's `detail` and `code` when it sent them. */
+export async function errorFrom(res: Response): Promise<DemoApiError> {
   let detail: unknown;
   let code: unknown;
   try {

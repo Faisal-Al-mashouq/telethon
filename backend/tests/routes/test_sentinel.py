@@ -432,7 +432,7 @@ def test_the_demo_script_ends_with_the_designed_numbers(
         "risk_tier",
         "partner_system",
     ]
-    assert "20 ريال" in silent["notifications"]["fixed"]["ar"]
+    assert "20 ر.س" in silent["notifications"]["fixed"]["ar"]
     client.post(f"{BASE}/incidents/{silent['id']}/playbook", json={"approvedBy": "layla"})
     tick(clock, sentinel, 15_000)
     state = client.get(f"{BASE}/state").json()

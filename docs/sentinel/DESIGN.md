@@ -124,12 +124,12 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `SentinelScreen.tsx` | Page body: local-mode panel, loading skeleton, error, the layout in §10. | P0 |
 | `LiveBadge.tsx` | "Live · 21 events/s" dot; "Reconnecting…" only after **more than 4 s** with no snapshot (a normal stream rollover reconnects in ~2 s and must not flash). | P0 |
 | `CounterTiles.tsx` | The six tiles (§7.3). | P0 |
-| `EventTicker.tsx` | Newest 30 events, `role="log"` with `aria-live="off"`, monospace hashed IDs, a coloured mark on violation/fix lines. | P0 |
+| `EventTicker.tsx` | Newest 30 events in a plain list inside a `role="log"` wrapper with `aria-live="off"`; rows fade in only when one or two arrive at once (never under reduced motion); monospace hashed IDs, a coloured mark on violation/fix lines. | P0 |
 | `IncidentList.tsx` | Incident cards; click selects. | P0 |
 | `IncidentDetail.tsx` | Composes the panels below for the selected incident. | P0 |
 | `SentinelOwnerChip.tsx` | `OwnerChip` for soob/aggregator/unknown, plus a neutral chip for `operator`. | P0 |
-| `Triangulation.tsx` | Cell / cohort / line columns + the decision-table row that fired. | P0 |
-| `LinkedChange.tsx` | The deploy/config change card, or "no change in the 4 h before". | P0 |
+| `Triangulation.tsx` | Cell / cohort / line columns + the decision-table row that fired. The cell column is labelled "Cell health · operator feed (phase 2)": a pilot has no operator network feed. | P0 |
+| `LinkedChange.tsx` | The deploy/config change card with the time of the change (never the internal change id), or "no change in the 4 h before". | P0 |
 | `ApprovalBar.tsx` | While `awaiting_approval`: the "Approve and fix N" button and its reasons inside the incident header, so it is on the first screen at 1440×900 with the presenter bar open (the counter tiles stay in view during the run). Exports `ApproveButton` and `useApprovalReason` for the panel. | P0 |
 | `RemediationPanel.tsx` | Playbooks, approval gate (reasons + policy; in `IncidentDetail` the button lives in `ApprovalBar`, `approveAbove`), progress bar (verified / retrying / escalated / pending; fills from the logical start), `HumanStamp` for a human approver. Auto runs (`by: "sentinel"`) never render `HumanStamp` (it would print the raw id): show `AiTag` + "Sentinel (auto)". | P0 |
 | `NotificationPreview.tsx` | AR/EN side by side, counts sent, like `features/incidents/UpdatePreview`. | P0 |
@@ -138,7 +138,7 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `SentinelPresenterGroup.tsx` | Inject buttons + Sentinel reset, rendered inside `PresenterBar` on the Sentinel route. | P0 |
 | `CohortTable.tsx` | Cohort comparison rows (rate, baseline, n). | P1 |
 | `EvidenceList.tsx` | Evidence claims with times. | P1 |
-| `HumanQueue.tsx` | Escalated or blocked pre-cases ("needs a person"). | P1 |
+| `HumanQueue.tsx` | Escalated or blocked pre-cases ("needs a person"); the count is `counters.escalated`, not the capped list. | P1 |
 | `SentinelTile.tsx` (in `features/overview/`) | Read-only tile on Overview linking to Sentinel (§9). | P2 |
 
 Every `.ts(x)` above gets a `<Name>.test.ts(x)` next to it. Other frontend changes:

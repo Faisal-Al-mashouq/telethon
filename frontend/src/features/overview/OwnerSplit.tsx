@@ -21,7 +21,7 @@ export function OwnerSplit({ shares }: { shares: OwnerShare[] }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-3 rounded-xl border border-line px-4 pt-3.5 pb-4"
+      className="space-y-3 rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4 shadow-e1"
     >
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-4">

@@ -77,4 +77,10 @@ describe("NeedsReview", () => {
     const rows = within(screen.getByRole("list")).getAllByRole("link");
     expect(rows[0]).toHaveAttribute("href", "/ar/console?case=CR-24814");
   });
+  it("sits on an opaque card, so small text never lies on the page gradient", () => {
+    renderList();
+    expect(
+      screen.getByRole("region", { name: "Needs your review" }),
+    ).toHaveClass("bg-surface", "shadow-e1");
+  });
 });

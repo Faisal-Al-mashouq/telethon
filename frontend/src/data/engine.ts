@@ -25,6 +25,7 @@ import type {
   ChatMessage,
   ChatSession,
   Customer,
+  CustomerNotification,
   Incident,
   Locale,
   Localized,
@@ -224,7 +225,36 @@ export function createInitialData(now: number): DemoData {
     d.aggregatorCases[ac.id] = ac;
   }
 
+  seedNotifications(d);
   return d;
+}
+
+/**
+ * The updates the seeded cases' customers already got: one on approval and one on fix, as
+ * `notify` sends them live. Oldest first. Their ids are fixed, so the id counter (and every id
+ * the live demo hands out) stays where it was.
+ */
+function seedNotifications(d: DemoData) {
+  const sent: CustomerNotification[] = [];
+  for (const c of Object.values(d.cases)) {
+    const customer = d.customers[c.customerId];
+    const add = (kind: "ack" | "fixed", at: number) => {
+      const text = kind === "ack" ? customerAck(c) : customerFixed(c);
+      sent.push({
+        id: `n-${c.id}-${kind}`,
+        caseId: c.id,
+        customerId: customer.id,
+        locale: customer.language,
+        kind,
+        body: text[customer.language],
+        at,
+      });
+    };
+    const approved = c.actions.find((a) => a.kind === "approved");
+    if (approved) add("ack", approved.at);
+    if (c.fixedAt !== undefined) add("fixed", c.fixedAt);
+  }
+  d.notifications = sent.sort((a, b) => a.at - b.at);
 }
 
 // ---------------------------------------------------------------- new cases

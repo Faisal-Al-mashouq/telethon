@@ -67,4 +67,11 @@ describe("SlaHealth", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("لدى المجمّعين").length).toBeGreaterThan(0);
   });
+  it("sits on an opaque card, so small text never lies on the page gradient", () => {
+    renderIn("en", <SlaHealth lanes={lanes()} />);
+    expect(screen.getByRole("region", { name: "SLA health" })).toHaveClass(
+      "bg-surface",
+      "shadow-e1",
+    );
+  });
 });

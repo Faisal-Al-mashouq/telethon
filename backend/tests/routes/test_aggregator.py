@@ -295,6 +295,7 @@ def test_a_status_must_be_acknowledged_or_fixing(
 def test_a_fix_closes_the_case_and_tells_every_customer(
     client: TestClient, store: DemoStore, rawabi_case: str
 ) -> None:
+    seeded = len(store.snapshot().notifications)
     response = client.post(
         f"/api/aggregator/cases/{rawabi_case}/fix",
         headers=bearer(RAWABI),
@@ -310,7 +311,8 @@ def test_a_fix_closes_the_case_and_tells_every_customer(
     data = store.snapshot()
     covered = [c.id for c in data.cases.values() if c.aggregator_case_id == rawabi_case]
     assert all(data.cases[c].stage == "fixed" for c in covered)
-    assert {n.case_id for n in data.notifications if n.kind == "fixed"} == set(covered)
+    fixed = {n.case_id for n in data.notifications[seeded:] if n.kind == "fixed"}
+    assert fixed == set(covered)
 
 
 def test_a_fixed_case_cannot_be_fixed_again(

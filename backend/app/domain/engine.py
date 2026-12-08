@@ -323,7 +323,38 @@ def create_initial_data(now: int) -> DemoData:
             source.actions.append(HumanAction(kind="fix_posted", by=fixed_by, at=fixed_at))
         d.aggregator_cases[ac.id] = ac
 
+    _seed_notifications(d)
     return d
+
+
+def _seed_notifications(d: DemoData) -> None:
+    """The updates the seeded cases' customers already got: one on approval and one on fix, as
+    `_notify` sends them live. Oldest first. Their ids are fixed, so the id counter (and every id
+    the live demo hands out) stays where it was."""
+    sent: list[CustomerNotification] = []
+    for c in d.cases.values():
+        customer = d.customers[c.customer_id]
+        approved = next((a.at for a in c.actions if a.kind == "approved"), None)
+        due: list[tuple[Literal["ack", "fixed"], int | None]] = [
+            ("ack", approved),
+            ("fixed", c.fixed_at),
+        ]
+        for kind, at in due:
+            if at is None:
+                continue
+            text = customer_ack(c) if kind == "ack" else customer_fixed(c)
+            sent.append(
+                CustomerNotification(
+                    id=f"n-{c.id}-{kind}",
+                    case_id=c.id,
+                    customer_id=customer.id,
+                    locale=customer.language,
+                    kind=kind,
+                    body=text.get(customer.language),
+                    at=at,
+                )
+            )
+    d.notifications = sorted(sent, key=lambda n: n.at)
 
 
 # ---------------------------------------------------------------- new cases

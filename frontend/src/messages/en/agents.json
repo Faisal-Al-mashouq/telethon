@@ -5,6 +5,10 @@
   "picker": {
     "label": "Agents",
     "online": "Online",
+    "noModel": {
+      "l0": "Rule-based (no model key)",
+      "l1": "Scripted (no model key)"
+    },
     "tagline": {
       "l0": "Chat and calls",
       "l1": "Finds who owns the fault"
@@ -59,15 +63,27 @@
     "learns": "L1 learns from every edit and rejection a reviewer makes."
   },
   "tools": {
-    "caption": "What the agent may call. Turning a tool off takes effect on its next case.",
+    "caption": {
+      "l0": "L0's model only talks. Its steps run in the chat's own code, so they have no switch.",
+      "l1": "The tools L1 calls while it investigates."
+    },
     "access": {
       "read": "Read",
       "write": "Write"
     },
-    "allow": "Allow {tool}",
+    "wiring": {
+      "model": "L1 tool",
+      "scripted": "Scripted flow",
+      "planned": "Planned"
+    },
+    "groups": {
+      "built": "Built",
+      "planned": "Planned"
+    },
     "locked": "Always on",
     "lockedReason": "Customers can always reach a person.",
-    "partner": "Aggregators' own agents connect on their side, over MCP."
+    "partner": "Aggregators' own agents connect on their side, over MCP.",
+    "planned": "Not built yet: on the roadmap, not in this demo."
   },
   "settings": {
     "caption": "Limits the agent works within.",

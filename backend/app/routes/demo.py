@@ -5,7 +5,7 @@ from collections.abc import AsyncIterable, Callable
 from typing import Annotated
 
 import anyio
-from fastapi import APIRouter, Body, HTTPException, Response, status
+from fastapi import APIRouter, Body, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
@@ -90,11 +90,13 @@ def _with_revision(response: Response, state: Versioned) -> DemoData:
 
 class Health(BaseModel):
     status: str
+    # The model L0 and L1 call, or None: no key, so L0 is rule-based and L1 scripted.
+    model: str | None
 
 
 @router.get("/health")
-def health() -> Health:
-    return Health(status="ok")
+def health(request: Request) -> Health:
+    return Health(status="ok", model=request.app.state.agent_model)
 
 
 @router.get("/state", response_model_exclude_none=True)

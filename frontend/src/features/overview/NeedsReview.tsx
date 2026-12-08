@@ -31,7 +31,7 @@ export function NeedsReview({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-xl border border-line"
+      className="rounded-xl border border-line bg-surface shadow-e1"
     >
       <header className="flex items-center justify-between gap-4 px-4 pt-3.5 pb-2.5">
         <h2 id={headingId} className="text-sm font-semibold">

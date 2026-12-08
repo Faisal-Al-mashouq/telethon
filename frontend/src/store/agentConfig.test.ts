@@ -98,18 +98,22 @@ describe("useAgentConfig", () => {
     expect(useAgentConfig.getState().changes).toEqual([]);
   });
 
-  it("turns a tool off, but never a locked one", () => {
+  it("turns a model's tool off, but never a locked, scripted or planned one", () => {
     const { setTool } = useAgentConfig.getState();
-    setTool("l1", "absher.match_id", false);
+    setTool("l1", "deploys.recent", false);
     setTool("l0", "handoff_to_human", false);
+    setTool("l0", "lookup_order", false);
+    setTool("l1", "absher.match_id", false);
     const s = useAgentConfig.getState();
-    expect(s.settings.tools.l1["absher.match_id"]).toBe(false);
+    expect(s.settings.tools.l1["deploys.recent"]).toBe(false);
     expect(s.settings.tools.l0.handoff_to_human).toBe(true);
+    expect(s.settings.tools.l0.lookup_order).toBe(true);
+    expect(s.settings.tools.l1["absher.match_id"]).toBe(true);
     expect(s.changes).toHaveLength(1);
     expect(s.changes[0]).toMatchObject({
       agent: "l1",
       key: "tool",
-      tool: "absher.match_id",
+      tool: "deploys.recent",
       value: false,
     });
   });

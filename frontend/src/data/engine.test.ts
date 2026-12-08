@@ -58,6 +58,32 @@ describe("createInitialData", () => {
       .sort();
     expect(statuses).toEqual(["fixed", "fixed", "new"]);
   });
+
+  it("seeds the updates the seeded approvals and fixes already sent their customers", () => {
+    const d = createInitialData(T0);
+    const sent = d.notifications.map((n) => [n.caseId, n.kind, n.at]);
+    const at = (caseId: string, kind: string) =>
+      kind === "ack"
+        ? d.cases[caseId].actions.find((a) => a.kind === "approved")!.at
+        : d.cases[caseId].fixedAt!;
+    // Oldest first, as the live engine appends them.
+    expect(sent).toEqual([
+      ["CR-24701", "ack", at("CR-24701", "ack")],
+      ["CR-24701", "fixed", at("CR-24701", "fixed")],
+      ["CR-24772", "ack", at("CR-24772", "ack")],
+      ["CR-24772", "fixed", at("CR-24772", "fixed")],
+      ["CR-24790", "ack", at("CR-24790", "ack")],
+    ]);
+    for (const n of d.notifications) {
+      const c = d.cases[n.caseId];
+      expect(n.customerId).toBe(c.customerId);
+      expect(n.locale).toBe(d.customers[c.customerId].language);
+      expect(n.body.length).toBeGreaterThan(0);
+    }
+    // Seeding them leaves the id counter alone, so the live ids don't move.
+    expect(d.counters.seq).toBe(createInitialData(T0).counters.seq);
+    expect(new Set(d.notifications.map((n) => n.id)).size).toBe(5);
+  });
 });
 
 describe("L1 investigation", () => {
@@ -179,7 +205,9 @@ describe("approve", () => {
   it("tells every affected customer, each in their own language", () => {
     const { d, chatCaseId, now } = storyAtReview();
     const after = approve(d, chatCaseId, "layla", now);
-    const acks = after.notifications.filter((n) => n.kind === "ack");
+    const acks = after.notifications
+      .slice(d.notifications.length)
+      .filter((n) => n.kind === "ack");
     expect(acks).toHaveLength(21);
     for (const n of acks) {
       expect(n.locale).toBe(after.customers[n.customerId].language);
@@ -412,7 +440,9 @@ describe("aggregator bridge", () => {
     expect(incident.caseIds.every((id) => d.cases[id].stage === "fixed")).toBe(
       true,
     );
-    const fixed = d.notifications.filter((n) => n.kind === "fixed");
+    const fixed = d.notifications
+      .slice(start.notifications.length)
+      .filter((n) => n.kind === "fixed");
     expect(fixed).toHaveLength(21);
     expect(
       fixed.every((n) => n.locale === d.customers[n.customerId].language),

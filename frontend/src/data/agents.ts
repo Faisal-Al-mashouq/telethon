@@ -35,9 +35,18 @@ export interface AgentTool {
   access: "read" | "write";
   /** The systems it touches, by their internal names. */
   systems: string[];
-  /** Can't be turned off; the page says why. */
+  /**
+   * How the tool really runs today. `model`: the agent's model calls it (L1's tools in
+   * backend/app/l1/tools.py). `scripted`: a step the chat runs in its own code, not the model
+   * (L0's model only talks, see backend/app/l0/agent.py). `planned`: not built yet. Only a
+   * model's tools have a switch.
+   */
+  wiring: ToolWiring;
+  /** Can't be turned off once built; the page says why. */
   locked?: boolean;
 }
+
+export type ToolWiring = "model" | "scripted" | "planned";
 
 export interface AgentDefinition {
   id: AgentId;
@@ -111,6 +120,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
     tools: [
       tool({
         id: "lookup_order",
+        wiring: "scripted",
         summary: {
           en: "Finds the customer's order from their number.",
           ar: "يجد طلب العميل من رقم جواله.",
@@ -120,6 +130,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "check_payment",
+        wiring: "planned",
         summary: {
           en: "Checks whether a payment went through.",
           ar: "يتحقق من إتمام الدفع.",
@@ -129,6 +140,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "open_case",
+        wiring: "scripted",
         summary: {
           en: "Opens a case for L1 with the customer's own words.",
           ar: "يفتح بلاغًا للمحقق L1 بكلام العميل نفسه.",
@@ -138,6 +150,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "send_message",
+        wiring: "scripted",
         summary: {
           en: "Sends the customer an update in their language.",
           ar: "يرسل للعميل تحديثًا بلغته.",
@@ -147,6 +160,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "handoff_to_human",
+        wiring: "planned",
         summary: {
           en: "Passes the conversation to a person.",
           ar: "يحوّل المحادثة إلى موظف.",
@@ -210,6 +224,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
     tools: [
       tool({
         id: "logfire.query_traces",
+        wiring: "model",
         summary: {
           en: "Follows one order through every service.",
           ar: "يتتبع الطلب الواحد عبر كل الخدمات.",
@@ -219,6 +234,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "logfire.query_logs",
+        wiring: "model",
         summary: {
           en: "Searches service logs around the failure.",
           ar: "يبحث في سجلات الخدمات حول وقت العطل.",
@@ -228,6 +244,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "logfire.query_metrics",
+        wiring: "model",
         summary: {
           en: "Spots spikes in errors and latency.",
           ar: "يرصد الارتفاع في الأخطاء وزمن الاستجابة.",
@@ -237,6 +254,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "orders.read",
+        wiring: "model",
         summary: {
           en: "Reads the order and its provisioning steps.",
           ar: "يقرأ الطلب وخطوات تفعيله.",
@@ -246,6 +264,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "payments.read",
+        wiring: "model",
         summary: {
           en: "Reads charges, refunds and wallet entries.",
           ar: "يقرأ المبالغ المخصومة والمستردة وحركات المحفظة.",
@@ -255,6 +274,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "aggregator.status",
+        wiring: "model",
         summary: {
           en: "Asks the aggregator's API what happened on their side.",
           ar: "يستعلم من واجهة المجمّع عمّا حدث من جهته.",
@@ -264,6 +284,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "deploys.recent",
+        wiring: "model",
         summary: {
           en: "Lists Soob's recent deploys to a service.",
           ar: "يعرض آخر عمليات النشر على خدمات صوب.",
@@ -273,6 +294,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "runbooks.search",
+        wiring: "model",
         summary: {
           en: "Finds the fault runbook for an error or symptom.",
           ar: "يجد دليل معالجة العطل لخطأ أو عرض معيّن.",
@@ -282,6 +304,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "absher.match_id",
+        wiring: "planned",
         summary: {
           en: "Checks the ID on the order against Absher, without seeing it in full.",
           ar: "يطابق الهوية في الطلب مع أبشر دون الاطلاع عليها كاملة.",
@@ -291,6 +314,7 @@ export const agents: Record<AgentId, AgentDefinition> = {
       }),
       tool({
         id: "group_into_incident",
+        wiring: "planned",
         summary: {
           en: "Groups cases with the same cause into one incident.",
           ar: "يجمع البلاغات ذات السبب الواحد في حادثة واحدة.",
@@ -346,6 +370,13 @@ export const limits = {
   timeBudget: { min: 30, max: 300, step: 30 },
 } as const;
 
+/** Only a model's own tools can be turned off: a scripted step or a planned tool has no switch. */
+export const switchable = (t: AgentTool) => t.wiring === "model" && !t.locked;
+
+/** The tools that exist today, scripted or the model's: what the Tools tab counts. */
+export const builtTools = (a: AgentDefinition) =>
+  a.tools.filter((t) => t.wiring !== "planned");
+
 const allTools = (id: AgentId) =>
   Object.fromEntries(agents[id].tools.map((t) => [t.id, true]));
 
@@ -389,7 +420,9 @@ function parseTools(id: AgentId, saved: unknown): Record<string, boolean> {
   return Object.fromEntries(
     agents[id].tools.map((t) => [
       t.id,
-      t.locked || typeof s[t.id] !== "boolean" ? true : (s[t.id] as boolean),
+      !switchable(t) || typeof s[t.id] !== "boolean"
+        ? true
+        : (s[t.id] as boolean),
     ]),
   );
 }

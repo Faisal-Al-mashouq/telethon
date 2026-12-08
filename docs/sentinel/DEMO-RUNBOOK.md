@@ -105,7 +105,7 @@ the incident appears 0.3–1 s after the click).
 | 2 Customer chat | `http://localhost:3100/ar/chat` | phone size (390 px): DevTools device mode, or a narrow window |
 | 3 L2 console | `http://localhost:3100/en/console` | 1440 |
 | 4 Nova's portal | `http://localhost:3100/ar/nova` | 1440 |
-| (spare) Overview | `/en/overview`: shows the Sentinel tile "Caught before anyone called" | |
+| (spare) Overview | `/en/overview`: the relay live, with Sentinel's lane under it and the proof card **Found before the call** (customers Sentinel found, not a call, and the contacts from them). After the eSIM fix the lane reads "1 incident · Fixed · 3 with a person", the same words as Sentinel's page | |
 
 **Keep it to these four tabs.** The browser allows 6 open connections to the backend. The
 Sentinel tab uses 2 live streams and the others 1 each, so 4 tabs fit (tested: the approval
@@ -288,7 +288,8 @@ build at SAR 11 per avoided contact:
 
 - Sentinel, full script: `sentinel-{en,ar}-01-idle`, `-02-payment-incident`, `-02b-payment-fixed`,
   `-03-esim-blast-radius`, `-03b-esim-fixing`, `-04-remediated`, `-04b-fix-and-messages`,
-  `-05-silent-failure`, `-06-silent-fixed`, `-07-guardrails`, `-08-overview-tile`.
+  `-05-silent-failure`, `-06-silent-fixed`, `-07-guardrails`, `-08-overview-tile` (the old
+  Overview's one-line Sentinel tile; the new Overview is `overview-v2-*` below).
 - Sentinel, stage path (eSIM only): `sentinel-{en,ar}-stage-01-esim-incident`,
   `-stage-02-esim-fixed`, `-stage-03-fix-and-messages`.
 - Relay: `caserelay-ar-01-chat-mid-conversation`, `-ar-02-chat-case-opened`,
@@ -296,7 +297,13 @@ build at SAR 11 per avoided contact:
   `-en-06-console-grouped`, `-en-07-console-approved`, `-en-08-incident-sent-to-nova`,
   `-en-09-incident-fixed`, `-ar-10-chat-customer-updated`, `-en-11-incidents`,
   `-{en,ar}-12-aggregator-portal`, `-en-12b-aggregator-case`, `-en-13-aggregator-mcp`,
-  `-en-14-scorecard`, `-{en,ar}-15-overview`.
+  `-en-14-scorecard`, `-{en,ar}-15-overview` (the old Overview, stat tiles first).
+- Overview v2, "The relay, live": `overview-v2-{en,ar}-01-fresh` (after a reset: the five stage
+  cards with their trend lines, Sentinel "All clear", **Found before the call** watching) and
+  `overview-v2-{en,ar}-02-live` (after the eSIM fix: Sentinel's lane "1 incident · Fixed · 3 with
+  a person", **Found before the call** 312 · 0 contacts from them). Use these in the deck, not
+  `-15-overview` or `-08-overview-tile`. Retake them from this build: the stage cards now carry
+  trend lines, and the lane uses Sentinel's own status words.
 
 ---
 

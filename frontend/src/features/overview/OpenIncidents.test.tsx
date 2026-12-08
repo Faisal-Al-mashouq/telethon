@@ -39,4 +39,11 @@ describe("OpenIncidents", () => {
     const links = within(screen.getByRole("list")).getAllByRole("link");
     expect(links[0]).toHaveAttribute("href", "/ar/incidents/INC-0409");
   });
+  it("sits on an opaque card, so small text never lies on the page gradient", () => {
+    renderIn("en", <OpenIncidents rows={[]} />);
+    expect(screen.getByRole("region", { name: "Open incidents" })).toHaveClass(
+      "bg-surface",
+      "shadow-e1",
+    );
+  });
 });

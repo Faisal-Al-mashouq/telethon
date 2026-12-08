@@ -33,6 +33,33 @@ describe("agent definitions", () => {
     }
   });
 
+  it("says which tools the model calls, which steps the chat runs in code, and which aren't built", () => {
+    const wiring = (id: "l0" | "l1") =>
+      Object.fromEntries(agents[id].tools.map((t) => [t.id, t.wiring]));
+    // L0's model only talks (backend/app/l0/agent.py); the chat's own steps find the order,
+    // open the case and send the updates. Nothing checks a payment or hands over to a person yet.
+    expect(wiring("l0")).toEqual({
+      lookup_order: "scripted",
+      check_payment: "planned",
+      open_case: "scripted",
+      send_message: "scripted",
+      handoff_to_human: "planned",
+    });
+    // L1's model calls the tools backend/app/l1/tools.py implements, and no others.
+    expect(wiring("l1")).toEqual({
+      "logfire.query_traces": "model",
+      "logfire.query_logs": "model",
+      "logfire.query_metrics": "model",
+      "orders.read": "model",
+      "payments.read": "model",
+      "aggregator.status": "model",
+      "deploys.recent": "model",
+      "runbooks.search": "model",
+      "absher.match_id": "planned",
+      group_into_incident: "planned",
+    });
+  });
+
   it("gives L0 the front-door tools and keeps the human handoff locked on", () => {
     const tools = agents.l0.tools;
     expect(tools.map((t) => t.id)).toEqual([
@@ -98,14 +125,19 @@ describe("parseSettings", () => {
     expect(saved.l0.languages).toEqual(DEFAULT_SETTINGS.l0.languages);
   });
 
-  it("keeps locked tools on whatever was saved", () => {
+  it("keeps locked, scripted and planned tools on whatever was saved", () => {
     const saved = parseSettings(
       JSON.stringify({
-        tools: { l0: { handoff_to_human: false, send_message: false } },
+        tools: {
+          l0: { handoff_to_human: false, send_message: false },
+          l1: { "deploys.recent": false, "absher.match_id": false },
+        },
       }),
     );
     expect(saved.tools.l0.handoff_to_human).toBe(true);
-    expect(saved.tools.l0.send_message).toBe(false);
+    expect(saved.tools.l0.send_message).toBe(true);
+    expect(saved.tools.l1["absher.match_id"]).toBe(true);
+    expect(saved.tools.l1["deploys.recent"]).toBe(false);
     expect(saved.tools.l1["logfire.query_traces"]).toBe(true);
   });
 

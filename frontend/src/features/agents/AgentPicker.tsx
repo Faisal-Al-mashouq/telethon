@@ -7,9 +7,20 @@ import { type AgentId, agentIds, agents } from "@/data/agents";
 import { useL, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { AgentGlyph } from "./AgentGlyph";
+import type { AgentModel } from "./agentModel";
 
-/** The list pane: L0 and L1 to choose from, then the L2 reviewer they both answer to. */
-export function AgentPicker({ current }: { current: AgentId }) {
+/**
+ * The list pane: L0 and L1 to choose from, then the L2 reviewer they both answer to. Each agent's
+ * dot is green only when the backend calls a model; without a key it is grey and says so.
+ */
+export function AgentPicker({
+  current,
+  model,
+}: {
+  current: AgentId;
+  /** Undefined while unknown: no dot. */
+  model?: AgentModel;
+}) {
   const t = useT("agents");
   const l = useL();
   const pathname = usePathname() ?? "";
@@ -51,11 +62,20 @@ export function AgentPicker({ current }: { current: AgentId }) {
                     {t(`picker.tagline.${id}`)}
                   </span>
                 </span>
-                <span
-                  aria-hidden="true"
-                  title={t("picker.online")}
-                  className="size-1.5 shrink-0 rounded-full bg-success"
-                />
+                {model !== undefined && (
+                  <span
+                    aria-hidden="true"
+                    title={
+                      model === null
+                        ? t(`picker.noModel.${id}`)
+                        : t("picker.online")
+                    }
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      model === null ? "bg-fg-subtle" : "bg-success",
+                    )}
+                  />
+                )}
               </Link>
             </li>
           );

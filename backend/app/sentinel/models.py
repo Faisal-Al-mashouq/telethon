@@ -323,6 +323,8 @@ class NotificationPreview(CamelModel):
     sent_by_language: SentByLanguage = Field(default_factory=SentByLanguage)
     by_language: dict[Locale, int] = Field(default_factory=dict)
     last_sent_at: int | None = None
+    # The SMS sender ID: the brand on most of the incident's lines ("NovaMobile").
+    sender: str | None = None
 
 
 class Incident(CamelModel):

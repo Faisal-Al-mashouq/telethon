@@ -149,7 +149,7 @@ def cohort_of(rule: Rule, journey: Journey, event: SentinelEvent | None = None) 
 
 
 def cohort_key(rule: Rule, cohort: dict[str, str]) -> str:
-    """`gw-route-B`, `Galaxy A56 5G|A566BXXS6CZK2|poolB`, `Data-XL|apn-v14` (§5.3).
+    """`Card · PSP-2`, `Galaxy A56 5G|A566BXXS6CZK2|poolB`, `Data-XL|apn-v14` (§5.3).
     Parts are joined by `|` only, so labels may hold spaces and `·`."""
     parts = [f"pool{cohort[d]}" if d == DIM_ESIM_VENDOR else cohort[d] for d in rule.dims]
     return "|".join(parts)

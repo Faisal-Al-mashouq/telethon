@@ -11,11 +11,14 @@ from app.sentinel.incidents import (
     by_minutes_ar,
     cases_ar,
     change_agrees,
+    customers_ar,
+    days_ar,
     derive_status,
     expectation_evidence,
     linked_change,
     minutes_ar,
     minutes_en,
+    route_subject,
     signature,
     silent_evidence,
     summary_for,
@@ -84,7 +87,7 @@ def record() -> IncidentRecord:
 
 
 def test_signature() -> None:
-    assert signature("INV-01", "gw-route-B", "soob") == "INV-01|gw-route-B|soob"
+    assert signature("INV-01", "Card · PSP-2", "soob") == "INV-01|Card · PSP-2|soob"
 
 
 @pytest.mark.parametrize(
@@ -143,7 +146,7 @@ def test_titles_isolate_latin_runs_in_arabic() -> None:
         == "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles"
     )
     assert "⁦Galaxy A56 5G (A566BXXS6CZK2)⁩" in title.ar
-    assert title_for("INV-01", {"paymentRoute": "gw-route-B"}).ar.endswith("بدون ما ينشأ الطلب")
+    assert title_for("INV-01", {"paymentRoute": "Card · PSP-2"}).ar.endswith("بدون ما ينشأ الطلب")
     silent = title_for("SIL-01", {"planFamily": "Data-XL", "apnProfile": "apn-v14"})
     assert "Data-XL" in silent.en and "⁦apn-v14⁩" in silent.ar
     assert title_for("INV-05", ESIM).en.endswith("but lines not enabled")
@@ -286,3 +289,55 @@ def test_silent_evidence() -> None:
     assert [i.event_id for i in items] == ["c1", "r1"]
     assert items[1].claim.en == "7-day usage: attached on 3 days, 0 data sessions"
     assert silent_evidence(None, None, T, "r1", 3)[0].event_id == "r1"
+
+
+@pytest.mark.parametrize(
+    ("n", "text"),
+    [
+        (1, "يوم واحد"),
+        (2, "يومين"),
+        (3, "3 أيام"),
+        (10, "10 أيام"),
+        (11, "11 يومًا"),
+        (30, "30 يومًا"),
+    ],
+)
+def test_days_agree_with_their_number_in_arabic(n: int, text: str) -> None:
+    assert days_ar(n) == text
+
+
+@pytest.mark.parametrize(
+    ("n", "text"),
+    [
+        (1, "عميل واحد"),
+        (2, "عميلان"),
+        (5, "5 عملاء"),
+        (37, "37 عميلًا"),
+        (100, "100 عميل"),
+        (103, "103 عملاء"),
+        (312, "312 عميلًا"),
+    ],
+)
+def test_customers_agree_with_their_number_in_arabic(n: int, text: str) -> None:
+    assert customers_ar(n) == text
+
+
+def test_arabic_summaries_and_evidence_read_as_formal_agreement() -> None:
+    tri = triangulate(RULES["INV-04"], [sig()] * 5, CohortStat(KEY, 1733, 312, 0.02))
+    summary = summary_for("INV-04", 312, ESIM, tri, None)
+    assert summary.ar.startswith("312 عميلًا استلموا رمز التفعيل")
+    overdue = expectation_evidence("INV-01", "e1", T, T + 60_000, [])[-1]
+    assert overdue.claim.ar == "لم يُنشأ طلب خلال 60 ثانية"
+    rollup = silent_evidence(None, None, T, None, 1)[-1]
+    assert rollup.claim.ar == "استخدام 7 أيام: متصل يوم واحد، ولا توجد أي جلسة بيانات"
+    assert rollup.claim.en == "7-day usage: attached on 1 day, 0 data sessions"
+    silent = title_for("SIL-01", {"planFamily": "Data-XL", "apnProfile": "apn-v14"})
+    assert "ولا توجد أي جلسة بيانات" in silent.ar
+
+
+def test_payment_titles_name_the_route_never_a_brand_as_the_cause() -> None:
+    title = title_for("INV-01", {"paymentRoute": "Card · PSP-2"})
+    assert title.en == "Card payments via PSP-2 captured, no order created"
+    assert title.ar.startswith("مدفوعات البطاقات عبر")
+    assert "Apple Pay" not in title.en and "gw-route" not in title.en
+    assert route_subject("mada · PSP-1")[0] == "Payments via mada · PSP-1"

@@ -28,14 +28,14 @@ export const backgroundTicker: SentinelEventLine[] = [
     ts: T + 1540,
     type: "order.created",
     subscriberId: "5be2d07c19a3f468",
-    label: "gw-route-A",
+    label: "mada · PSP-1",
   },
   {
     eventId: "bg-000911",
     ts: T + 1490,
     type: "payment.captured",
     subscriberId: "5be2d07c19a3f468",
-    label: "gw-route-A",
+    label: "mada · PSP-1",
   },
   {
     eventId: "bg-000910",
@@ -131,7 +131,7 @@ export const playbooks: Playbook[] = [
   },
   {
     id: "PB-08",
-    action: { en: "Issue a SAR 20 credit", ar: "إضافة رصيد 20 ريال" },
+    action: { en: "Issue a SAR 20 credit", ar: "إضافة رصيد 20 ر.س" },
     verify: { en: "Ledger entry recorded", ar: "القيد مسجّل في الدفتر" },
     risk: "medium",
     runsAt: "soob",
@@ -153,18 +153,18 @@ export const playbooks: Playbook[] = [
 
 export const paymentIncident: SentinelIncident = {
   id: "inc_001",
-  signature: "INV-01|gw-route-B|soob",
+  signature: "INV-01|Card · PSP-2|soob",
   ruleId: "INV-01",
   title: {
-    en: "Payments captured on gateway route B, but no order created",
-    ar: "مبالغ مخصومة عبر مسار الدفع ⁦B⁩ بدون ما ينشأ الطلب",
+    en: "Card payments via PSP-2 captured, no order created",
+    ar: "مدفوعات البطاقات عبر ⁦PSP-2⁩ انخصمت بدون ما ينشأ الطلب",
   },
   summary: {
-    en: "37 customers paid on gateway route B and no order opened. It started 2 minutes after soob-orders was deployed. Other routes are normal.",
-    ar: "37 عميل دفعوا عبر مسار الدفع ⁦B⁩ وما انفتح لهم طلب. بدأت المشكلة بعد دقيقتين من نشر ⁦soob-orders⁩. باقي المسارات سليمة.",
+    en: "37 customers were charged via Card · PSP-2 and no order opened. It started 2 minutes after soob-orders was deployed. Other routes are normal.",
+    ar: "37 عميلًا دفعوا عبر ⁦Card · PSP-2⁩ وما انفتح لهم طلب. بدأت المشكلة بعد دقيقتين من نشر ⁦soob-orders⁩. باقي المسارات سليمة.",
   },
-  cohortKey: "gw-route-B",
-  cohort: { paymentRoute: "gw-route-B" },
+  cohortKey: "Card · PSP-2",
+  cohort: { paymentRoute: "Card · PSP-2" },
   status: "resolved",
   owner: "soob",
   basis: "cohort",
@@ -183,7 +183,7 @@ export const paymentIncident: SentinelIncident = {
   },
   cohortComparison: [
     {
-      label: { en: "Gateway route B", ar: "مسار الدفع ⁦B⁩" },
+      label: { en: "Card · PSP-2", ar: "⁦Card · PSP-2⁩" },
       n: 37,
       affected: 37,
       rate: 1.0,
@@ -191,16 +191,16 @@ export const paymentIncident: SentinelIncident = {
       isIncidentCohort: true,
     },
     {
-      label: { en: "Gateway route A", ar: "مسار الدفع ⁦A⁩" },
-      n: 68,
+      label: { en: "Apple Pay · PSP-1", ar: "⁦Apple Pay · PSP-1⁩" },
+      n: 52,
       affected: 0,
       rate: 0,
       baseline: 0.001,
       isIncidentCohort: false,
     },
     {
-      label: { en: "Gateway route C", ar: "مسار الدفع ⁦C⁩" },
-      n: 52,
+      label: { en: "mada · PSP-1", ar: "⁦mada · PSP-1⁩" },
+      n: 68,
       affected: 0,
       rate: 0,
       baseline: 0.001,
@@ -230,8 +230,8 @@ export const paymentIncident: SentinelIncident = {
     {
       ts: T - 10 * MIN + 410,
       claim: {
-        en: "All 37 captures on route B have no order after 60 s; routes A and C are normal",
-        ar: "كل الـ 37 دفعة على المسار ⁦B⁩ بدون طلب بعد 60 ثانية، والمساران ⁦A⁩ و⁦C⁩ سليمين",
+        en: "All 37 captures on Card · PSP-2 have no order after 60 s; the other routes are normal",
+        ar: "كل الـ 37 دفعة على ⁦Card · PSP-2⁩ بدون طلب بعد 60 ثانية، والمسارات الثانية سليمة",
       },
     },
   ],
@@ -251,17 +251,18 @@ export const paymentIncident: SentinelIncident = {
   },
   notifications: {
     fixed: {
-      en: "Your payment for the line ending ••31 went through, but your order didn't open. We spotted it and fixed it, and your order is now active. There's nothing you need to do.",
-      ar: "دفعتك للرقم المنتهي بـ ⁦••31⁩ وصلت، بس طلبك ما انفتح. انتبهنا للمشكلة وصلّحناها، وطلبك الحين مفعّل. ما يحتاج تسوي أي شي.",
+      en: "Your payment for the line ending ••31 went through, but your order didn't open. We spotted it and fixed it, and your order is now active. There's nothing you need to do. – Sahab Telecom",
+      ar: "عميلنا العزيز، وصلت دفعتك للرقم المنتهي بـ ⁦••31⁩ لكن طلبك لم يُنشأ، وقد عالجنا المشكلة وأصبح طلبك مفعّلًا. لا يلزمك أي إجراء. سحاب للاتصالات",
     },
     fixing: {
-      en: "Your payment for the line ending ••31 went through, but your order hasn't opened yet. We're fixing it and expect it to be ready by 5:00 PM today. You won't be charged twice.",
-      ar: "دفعتك للرقم المنتهي بـ ⁦••31⁩ وصلت، بس طلبك للحين ما انفتح. نشتغل على حلها ونتوقع يجهز قبل الساعة 5:00 م اليوم، وما راح ينخصم منك مرة ثانية.",
+      en: "Your payment for the line ending ••31 went through, but your order hasn't opened yet. We're fixing it and expect it to be ready by 5:00 PM today. You won't be charged twice. – Sahab Telecom",
+      ar: "عميلنا العزيز، وصلت دفعتك للرقم المنتهي بـ ⁦••31⁩ لكن طلبك لم يُنشأ بعد. نعمل على معالجة ذلك ونتوقع جاهزيته قبل الساعة 5:00 م اليوم، ولن يُخصم المبلغ مرة أخرى. سحاب للاتصالات",
     },
     sent: { fixed: 37, fixing: 0 },
     sentByLanguage: { fixed: { ar: 26, en: 11 }, fixing: {} },
     byLanguage: { ar: 26, en: 11 },
     lastSentAt: T - 10 * MIN + 4900,
+    sender: "SahabTelecom",
   },
 };
 
@@ -400,16 +401,17 @@ export const esimIncident: SentinelIncident = {
   },
   notifications: {
     fixed: {
-      en: "Your eSIM for the line ending ••31 couldn't download. We've sent the profile again and it's now installed on your phone. There's nothing you need to do.",
-      ar: "شريحتك الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ما كانت تنزل. أرسلنا الملف من جديد وتثبّتت الحين في جوالك. ما يحتاج تسوي أي شي.",
+      en: "Your eSIM for the line ending ••31 couldn't download. We've sent the profile again and it's now installed on your phone. There's nothing you need to do. – Nova Mobile",
+      ar: "عميلنا العزيز، تعذّر تنزيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩، وقد أعدنا إرسالها وتم تثبيتها. لا يلزمك أي إجراء. نوفا موبايل",
     },
     fixing: {
-      en: "We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by 5:00 PM today, and we'll message you as soon as it's done.",
-      ar: "لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونشتغل على حلها. نتوقع تنحل قبل الساعة 5:00 م اليوم، وبنرسل لك أول ما تخلص.",
+      en: "We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by 5:00 PM today, and we'll message you as soon as it's done. – Nova Mobile",
+      ar: "عميلنا العزيز، رصدنا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونعمل على حلها، ونتوقع حلها قبل الساعة 5:00 م اليوم. سنراسلك فور الانتهاء. نوفا موبايل",
     },
     sent: { fixed: 0, fixing: 0 },
     sentByLanguage: { fixed: {}, fixing: {} },
     byLanguage: { ar: 218, en: 94 },
+    sender: "NovaMobile",
   },
 };
 
@@ -528,16 +530,17 @@ export const silentIncident: SentinelIncident = {
   },
   notifications: {
     fixed: {
-      en: "Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. We've also added SAR 20 to your balance for the days you couldn't use it.",
-      ar: "الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات الشبكة والحين يشتغل. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها.",
+      en: "Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. We've also added SAR 20 to your balance for the days you couldn't use it. – Rawabi Connect",
+      ar: "عميلنا العزيز، لم تكن خدمة البيانات تعمل على الرقم المنتهي بـ ⁦••31⁩ رغم أن باقتك فعّالة، وقد حدّثنا إعدادات الشبكة وأصبحت تعمل الآن. كما أضفنا 20 ر.س إلى رصيدك عن الأيام التي لم تتمكن فيها من استخدامها. روابي كونكت",
     },
     fixing: {
-      en: "Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by 7:00 PM today. We've already added SAR 20 to your balance for the days you couldn't use it.",
-      ar: "الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل الساعة 7:00 م اليوم. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها.",
+      en: "Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by 7:00 PM today. We've already added SAR 20 to your balance for the days you couldn't use it. – Rawabi Connect",
+      ar: "عميلنا العزيز، خدمة البيانات لا تعمل على الرقم المنتهي بـ ⁦••31⁩ رغم أن باقتك فعّالة. نعمل على حلها ونتوقع عودتها قبل الساعة 7:00 م اليوم، وقد أضفنا 20 ر.س إلى رصيدك عن الأيام التي لم تتمكن فيها من استخدامها. روابي كونكت",
     },
     sent: { fixed: 0, fixing: 0 },
     sentByLanguage: { fixed: {}, fixing: {} },
     byLanguage: { ar: 290, en: 122 },
+    sender: "RawabiConnect",
   },
 };
 

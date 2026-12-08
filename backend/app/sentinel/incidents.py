@@ -205,21 +205,51 @@ def cases_ar(n: int) -> str:
     return "حالات" if 3 <= n <= 10 else "حالة"
 
 
+def customers_ar(n: int) -> str:
+    """ "312 عميلًا": the counted noun agrees with the number (by its last two digits)."""
+    tail = n % 100
+    if n == 1:
+        return "عميل واحد"
+    if n == 2:
+        return "عميلان"
+    if 3 <= tail <= 10:
+        return f"{n} عملاء"
+    if 11 <= tail <= 99:
+        return f"{n} عميلًا"
+    return f"{n} عميل"
+
+
+def days_ar(n: int) -> str:
+    """1 «يوم واحد», 2 «يومين», 3-10 «أيام», 11 and up «يومًا»."""
+    if n == 1:
+        return "يوم واحد"
+    if n == 2:
+        return "يومين"
+    return f"{n} أيام" if 3 <= n <= 10 else f"{n} يومًا"
+
+
 def pct(rate: float) -> str:
     return f"{rate * 100:.1f}%"
 
 
-def _route_letter(route: str) -> str:
-    return route.removeprefix("gw-route-")
+# How a title names a payment route. The planted route reads as its card scheme; any other
+# route is named as it is (a dimension, never the cause).
+_ROUTE_SUBJECT: dict[str, tuple[str, str]] = {
+    "Card · PSP-2": ("Card payments via PSP-2", f"مدفوعات البطاقات عبر {iso('PSP-2')}"),
+}
+
+
+def route_subject(route: str) -> tuple[str, str]:
+    return _ROUTE_SUBJECT.get(route, (f"Payments via {route}", f"مدفوعات عبر {iso(route)}"))
 
 
 def title_for(rule_id: RuleId, cohort: dict[str, str]) -> Localized:
     match rule_id:
         case "INV-01":
-            letter = _route_letter(cohort[DIM_PAYMENT_ROUTE])
+            en, ar = route_subject(cohort[DIM_PAYMENT_ROUTE])
             return Localized(
-                en=f"Payments captured on gateway route {letter}, but no order created",
-                ar=f"مبالغ مخصومة عبر مسار الدفع {iso(letter)} بدون ما ينشأ الطلب",
+                en=f"{en} captured, no order created",
+                ar=f"{ar} انخصمت بدون ما ينشأ الطلب",
             )
         case "INV-04" | "INV-05" | "COH-01":
             device = f"{cohort[DIM_DEVICE_MODEL]} ({cohort[DIM_FIRMWARE]})"
@@ -238,7 +268,8 @@ def title_for(rule_id: RuleId, cohort: dict[str, str]) -> Localized:
             plan, apn = cohort[DIM_PLAN_FAMILY], cohort[DIM_APN_PROFILE]
             return Localized(
                 en=f"Paying for data but no data sessions on {plan} lines with {apn}",
-                ar=f"يدفعون للإنترنت بدون أي جلسة بيانات على خطوط {iso(plan)} بإعدادات {iso(apn)}",
+                ar=f"يدفعون مقابل البيانات ولا توجد أي جلسة بيانات على خطوط {iso(plan)} "
+                f"بإعدادات {iso(apn)}",
             )
         case "INV-02":
             plan = cohort[DIM_PLAN_FAMILY]
@@ -251,32 +282,32 @@ def title_for(rule_id: RuleId, cohort: dict[str, str]) -> Localized:
 def _symptom(rule_id: RuleId, n: int, cohort: dict[str, str]) -> tuple[str, str]:
     match rule_id:
         case "INV-01":
-            letter = _route_letter(cohort[DIM_PAYMENT_ROUTE])
+            route = cohort[DIM_PAYMENT_ROUTE]
             return (
-                f"{n} customers were charged on gateway route {letter} but no order was created.",
-                f"{n} عميل انخصم منهم المبلغ عبر مسار الدفع {iso(letter)} بدون ما ينشأ طلبهم.",
+                f"{n} customers were charged via {route} but no order was created.",
+                f"{customers_ar(n)} انخصم منهم المبلغ عبر {iso(route)} بدون ما ينشأ طلبهم.",
             )
         case "INV-04" | "COH-01":
             return (
                 f"{n} customers got an activation code but their eSIM never downloaded.",
-                f"{n} عميل استلموا رمز التفعيل لكن شريحتهم الإلكترونية ما نزلت.",
+                f"{customers_ar(n)} استلموا رمز التفعيل لكن شريحتهم الإلكترونية ما نزلت.",
             )
         case "INV-05":
             return (
                 f"{n} customers installed their eSIM but their line was never enabled.",
-                f"{n} عميل ثبّتوا شريحتهم الإلكترونية لكن خطهم ما تفعّل.",
+                f"{customers_ar(n)} ثبّتوا شريحتهم الإلكترونية لكن خطهم ما تفعّل.",
             )
         case "SIL-01":
             return (
                 f"{n} customers are paying for an active data bundle and their line attaches, "
                 "but they had no data session in 7 days.",
-                f"{n} عميل يدفعون باقة بيانات فعّالة وخطهم متصل، "
-                "لكن ما صار عندهم ولا جلسة بيانات خلال 7 أيام.",
+                f"{customers_ar(n)} يدفعون باقة بيانات فعّالة وخطهم متصل، "
+                "لكن لا توجد أي جلسة بيانات خلال 7 أيام.",
             )
         case "INV-02":
             return (
                 f"{n} customers completed an order but their line was never provisioned.",
-                f"{n} عميل أكملوا طلبهم لكن خطهم ما تجهّز.",
+                f"{customers_ar(n)} أكملوا طلبهم لكن خطهم ما تجهّز.",
             )
 
 
@@ -562,7 +593,7 @@ _TRIGGER_CLAIM: dict[RuleId, Localized] = {
     "INV-05": Localized(en="eSIM downloaded", ar="نزلت الشريحة الإلكترونية"),
 }
 _OVERDUE_CLAIM: dict[RuleId, Localized] = {
-    "INV-01": Localized(en="No order created within 60 seconds", ar="ما انشأ طلب خلال 60 ثانية"),
+    "INV-01": Localized(en="No order created within 60 seconds", ar="لم يُنشأ طلب خلال 60 ثانية"),
     "INV-02": Localized(en="Line not provisioned within 5 minutes", ar="الخط ما تجهّز خلال 5 دقائق"),
     "INV-04": Localized(
         en="No completed download within 10 minutes", ar="ما اكتمل التنزيل خلال 10 دقائق"
@@ -615,8 +646,9 @@ def silent_evidence(
             ts=rollup_at,
             event_id=rollup_event_id,
             claim=Localized(
-                en=f"7-day usage: attached on {attach_days} days, 0 data sessions",
-                ar=f"استخدام 7 أيام: متصل {attach_days} أيام، 0 جلسات بيانات",
+                en=f"7-day usage: attached on {attach_days} day{'' if attach_days == 1 else 's'}, "
+                "0 data sessions",
+                ar=f"استخدام 7 أيام: متصل {days_ar(attach_days)}، ولا توجد أي جلسة بيانات",
             ),
         )
     )

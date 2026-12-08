@@ -270,6 +270,11 @@
       "other": "Sent to {count} customers"
     },
     "preview": "Preview · sends after verify",
+    "header": "From: {sender} · {parts} · {lang}",
+    "parts": {
+      "one": "{count} SMS part",
+      "other": "{count} SMS parts"
+    },
     "notNeeded": "Not needed: every fix verified",
     "lang": {
       "en": "English",

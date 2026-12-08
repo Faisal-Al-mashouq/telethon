@@ -161,6 +161,8 @@ export interface NotificationPreview {
   };
   byLanguage: Record<Locale, number>; // affected customers per stored language
   lastSentAt?: number;
+  /** SMS sender ID: the brand on most of the incident's lines ("NovaMobile"). */
+  sender?: string;
 }
 
 export interface SentinelIncident {

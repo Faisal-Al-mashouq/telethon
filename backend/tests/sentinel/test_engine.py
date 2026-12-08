@@ -110,8 +110,8 @@ def test_payment_incident(engine: SentinelEngine, clock: FakeClock) -> None:
     t = inject_and_tick(engine, clock, "payment")
     [incident] = engine.incident_models()
     assert incident.id == "inc_001"
-    assert incident.signature == "INV-01|gw-route-B|soob"
-    assert incident.cohort == {"paymentRoute": "gw-route-B"}
+    assert incident.signature == "INV-01|Card · PSP-2|soob"
+    assert incident.cohort == {"paymentRoute": "Card · PSP-2"}
     assert (incident.owner, incident.basis, incident.confidence) == ("soob", "cohort", 0.9)
     assert incident.owner_aggregator_id is None
     assert (incident.count, incident.blast_radius) == (37, 37)
@@ -137,11 +137,11 @@ def test_payment_incident(engine: SentinelEngine, clock: FakeClock) -> None:
         120_000,
     )
     assert [(r.label.en, r.n, r.affected) for r in incident.cohort_comparison] == [
-        ("Gateway route B", 37, 37),
-        ("Gateway route A", 68, 0),
-        ("Gateway route C", 52, 0),
+        ("Card · PSP-2", 37, 37),
+        ("Apple Pay · PSP-1", 52, 0),
+        ("mada · PSP-1", 68, 0),
     ]
-    assert incident.title.en == "Payments captured on gateway route B, but no order created"
+    assert incident.title.en == "Card payments via PSP-2 captured, no order created"
     assert incident.remediation.playbook_ids == ["PB-01"]
     assert incident.remediation.total == 37
     assert {pc.confidence for pc in engine.precases.values()} == {0.9}
@@ -230,12 +230,23 @@ def test_on_screen_labels_use_the_current_fleet_and_pool_words(
     engine: SentinelEngine, clock: FakeClock
 ) -> None:
     inject_and_tick(engine, clock, "esim")
+    inject_and_tick(engine, clock, "payment")
     tick_until(engine, clock, 10_000)
     shown = engine.snapshot(clock(), 1, 11).model_dump_json(by_alias=True)
     shown += "".join(line.model_dump_json() for line in engine.ticker(200))
-    for stale in ("Pixel", "A15-2412", "vendor B", "eSIM B", "OneUI", "iOS 18", "chg_nova"):
+    for stale in (
+        "Pixel",
+        "A15-2412",
+        "vendor B",
+        "eSIM B",
+        "OneUI",
+        "iOS 18",
+        "chg_nova",
+        "gw-route",
+    ):
         assert stale not in shown
     assert "Galaxy A56 5G" in shown and "SM-DP+ pool B" in shown
+    assert "Card payments via PSP-2 captured, no order created" in shown
 
 
 def test_t6_healthy_control_and_background_open_no_precases(clock: FakeClock) -> None:
@@ -312,7 +323,7 @@ def test_a_late_precase_refreshes_the_published_facts(
     engine.set_playbook("PB-01", False, clock())
     inject_and_tick(engine, clock, "payment")
     journey = engine.journeys[pop.sets["payment_a"][0]]
-    journey.payment_route = "gw-route-B"
+    journey.payment_route = "Card · PSP-2"
     engine.ingest([ev("payment.captured", clock(), journey, "late-1", "SB-99002")], clock())
     tick_until(engine, clock, 61_000)
     [incident] = engine.incident_models()
@@ -339,7 +350,7 @@ def test_an_unknown_subscriber_gets_a_journey_from_its_event(
     event = ev("payment.captured", clock(), None, "new-1", "SB-77002")
     event.subscriber_id = "00112233aabbccdd"
     event.msisdn_masked = "+966 5• ••• ••07"
-    event.payment_route = "gw-route-A"
+    event.payment_route = "mada · PSP-1"
     engine.ingest([event], clock())
     tick_until(engine, clock, 61_000)
     [pc] = engine.precases.values()
@@ -366,7 +377,7 @@ def test_ticker_is_newest_first_with_neutral_labels_and_marks(
     assert change.mark == "change"
     assert change.label == "dep_soob_orders_412"
     capture = next(line for line in engine.ticker(5_000) if line.type == "payment.captured")
-    assert capture.label in {"gw-route-A", "gw-route-B", "gw-route-C"}
+    assert capture.label in {"mada · PSP-1", "Card · PSP-2", "Apple Pay · PSP-1"}
 
 
 def test_scheduled_events_are_released_at_their_time(

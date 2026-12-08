@@ -58,7 +58,9 @@ FIRMWARE: dict[str, tuple[str, ...]] = {
 }
 PLANS = ("Data-S", "Data-XL", "Unlimited")
 REGIONS = {"Riyadh": "RUH", "Jeddah": "JED", "Dammam": "DMM", "Madinah": "MED"}
-ROUTE_A, ROUTE_B, ROUTE_C = "gw-route-A", "gw-route-B", "gw-route-C"
+# Three payment routes, relabelled 1:1 (more routes would change the RNG draws). Card · PSP-2 is
+# the planted defect; real brands appear only as a dimension, never in an incident title.
+ROUTE_A, ROUTE_B, ROUTE_C = "mada · PSP-1", "Card · PSP-2", "Apple Pay · PSP-1"
 APN_OLD, APN_NEW = "apn-v13", "apn-v14"
 
 # Baselines p0 (seeded 7-day history, §12.1).

@@ -64,8 +64,8 @@ export const PAST_INCIDENTS: readonly PastIncident[] = [
     daysAgo: 1,
     ruleId: "INV-01",
     title: {
-      en: "Payments captured via mada · PSP-1, but no order created",
-      ar: `مبالغ مخصومة عبر ${iso("mada · PSP-1")} بدون ما ينشأ الطلب`,
+      en: "Payments via mada · PSP-1 captured, no order created",
+      ar: `مدفوعات عبر ${iso("mada · PSP-1")} انخصمت بدون ما ينشأ الطلب`,
     },
     owner: "soob",
     cohort: "mada · PSP-1",
@@ -163,8 +163,8 @@ export const PAST_INCIDENTS: readonly PastIncident[] = [
     daysAgo: 6,
     ruleId: "INV-01",
     title: {
-      en: "Payments captured via SADAD, but no order created",
-      ar: `مبالغ مخصومة عبر ${iso("SADAD")} بدون ما ينشأ الطلب`,
+      en: "Payments via SADAD captured, no order created",
+      ar: `مدفوعات عبر ${iso("SADAD")} انخصمت بدون ما ينشأ الطلب`,
     },
     owner: "soob",
     cohort: "SADAD",

@@ -279,8 +279,7 @@ def esim_comparison(key: str, stats: dict[str, CohortStat]) -> list[CohortRow]:
 
 def payment_comparison(key: str, stats: dict[str, CohortStat]) -> list[CohortRow]:
     def label(route: str) -> Localized:
-        letter = route.removeprefix("gw-route-")
-        return Localized(en=f"Gateway route {letter}", ar=f"مسار الدفع {iso(letter)}")
+        return Localized(en=route, ar=iso(route))
 
     rows = [_row(label(key), stats.get(key), True, BASELINE_NO_ORDER)]
     rows += [

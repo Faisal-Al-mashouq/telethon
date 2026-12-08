@@ -45,14 +45,14 @@ def test_cohort_bad_needs_rate_z_and_n(n: int, affected: int, bad: bool) -> None
 
 def test_payment_stats_count_captures_without_order_in_the_anchored_window() -> None:
     a = T0
-    captures = [CaptureRecord(a - 5 * MIN, "gw-route-B") for _ in range(37)]
-    captures += [CaptureRecord(a - 5 * MIN, "gw-route-A", has_order=True) for _ in range(68)]
-    captures.append(CaptureRecord(a - 20 * MIN, "gw-route-B"))  # before the window
-    captures.append(CaptureRecord(a - 10_000, "gw-route-A"))  # its 60 s haven't passed
+    captures = [CaptureRecord(a - 5 * MIN, "Card · PSP-2") for _ in range(37)]
+    captures += [CaptureRecord(a - 5 * MIN, "mada · PSP-1", has_order=True) for _ in range(68)]
+    captures.append(CaptureRecord(a - 20 * MIN, "Card · PSP-2"))  # before the window
+    captures.append(CaptureRecord(a - 10_000, "mada · PSP-1"))  # its 60 s haven't passed
     stats = payment_stats(captures, a, now=a)
-    assert (stats["gw-route-B"].n, stats["gw-route-B"].affected) == (37, 37)
-    assert stats["gw-route-B"].bad
-    assert (stats["gw-route-A"].n, stats["gw-route-A"].affected) == (69, 0)
+    assert (stats["Card · PSP-2"].n, stats["Card · PSP-2"].affected) == (37, 37)
+    assert stats["Card · PSP-2"].bad
+    assert (stats["mada · PSP-1"].n, stats["mada · PSP-1"].affected) == (69, 0)
 
 
 def test_esim_stats_are_first_attempt_failures_per_device_cohort() -> None:
@@ -181,13 +181,13 @@ def test_esim_comparison_rows() -> None:
 
 def test_payment_and_silent_comparison_rows() -> None:
     stats = {
-        "gw-route-B": CohortStat("gw-route-B", 37, 37, 0.001),
-        "gw-route-A": CohortStat("gw-route-A", 68, 0, 0.001),
+        "Card · PSP-2": CohortStat("Card · PSP-2", 37, 37, 0.001),
+        "mada · PSP-1": CohortStat("mada · PSP-1", 68, 0, 0.001),
     }
-    rows = comparison_rows("INV-01", "gw-route-B", stats)
+    rows = comparison_rows("INV-01", "Card · PSP-2", stats)
     assert [(r.label.en, r.rate) for r in rows] == [
-        ("Gateway route B", 1.0),
-        ("Gateway route A", 0.0),
+        ("Card · PSP-2", 1.0),
+        ("mada · PSP-1", 0.0),
     ]
     silent = {"Data-XL|apn-v14": CohortStat("Data-XL|apn-v14", 430, 412, 0.005)}
     assert comparison_rows("SIL-01", "Data-XL|apn-v14", silent)[0].label.en == "Data-XL · apn-v14"

@@ -28,7 +28,7 @@ describe("IncidentList", () => {
       within(esim).getByText("Fixed · 3 with a person"),
     ).toBeInTheDocument();
     expect(within(esim).getByText("Detected in 0.4 s")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /route B/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /PSP-2/ })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
@@ -37,7 +37,7 @@ describe("IncidentList", () => {
   it("selects an incident on click", async () => {
     const onSelect = vi.fn();
     renderIn("en", <IncidentList incidents={incidents} onSelect={onSelect} />);
-    await userEvent.click(screen.getByRole("button", { name: /route B/ }));
+    await userEvent.click(screen.getByRole("button", { name: /PSP-2/ }));
     expect(onSelect).toHaveBeenCalledWith("inc_001");
   });
 

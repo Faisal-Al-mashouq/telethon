@@ -7,9 +7,12 @@ from app.domain.types import Localized
 from app.sentinel.engine import SentinelEngine
 from app.sentinel.models import ActionRecord
 from app.sentinel.notifications import (
+    EN_DASH,
     LRI,
     PDI,
     RIYADH,
+    TEMPLATES,
+    brand,
     credited,
     eta,
     line_suffix,
@@ -41,10 +44,41 @@ def test_line_suffix_keeps_only_the_last_two_digits() -> None:
 
 def test_eta_crosses_midnight_in_riyadh() -> None:
     late = eta(at_riyadh(21, 30), response_hours("aggregator", "nova"))
-    assert late == Localized(en="1:30 AM tomorrow", ar="الساعة 1:30 ص بكرة")
+    assert late == Localized(en="1:30 AM tomorrow", ar="الساعة 1:30 ص غدًا")
     morning = eta(at_riyadh(8, 0), response_hours("aggregator", "nova"))
     assert morning == Localized(en="12:00 PM today", ar="الساعة 12:00 م اليوم")
     assert eta(at_riyadh(13, 0), 4) == Localized(en="5:00 PM today", ar="الساعة 5:00 م اليوم")
+
+
+def test_eta_rounds_up_to_the_next_half_hour() -> None:
+    assert eta(at_riyadh(13, 30), 4).en == "5:30 PM today"
+    assert eta(at_riyadh(13, 1), 4).en == "5:30 PM today"
+    assert eta(at_riyadh(13, 31), 4).en == "6:00 PM today"
+    assert eta(at_riyadh(23, 45), 0).ar == "الساعة 12:00 ص غدًا"
+
+
+def test_messages_are_signed_by_the_lines_own_brand() -> None:
+    when = eta(at_riyadh(9, 0), 4)
+    nova = render("esim", "fixed", "+966 5• ••• ••31", when, aggregator_id="nova")
+    assert nova.ar == (
+        f"عميلنا العزيز، تعذّر تنزيل الشريحة الإلكترونية للرقم المنتهي بـ {LRI}••31{PDI}، "
+        "وقد أعدنا إرسالها وتم تثبيتها. لا يلزمك أي إجراء. نوفا موبايل"
+    )
+    assert nova.en.endswith(f"There's nothing you need to do. {EN_DASH} Nova Mobile")
+    assert render("order", "fixed", "+966 5• ••• ••31", when, aggregator_id="sahab").ar.endswith(
+        "سحاب للاتصالات"
+    )
+    assert render("service", "fixed", "+966 5• ••• ••31", when).en.endswith("Soob")
+    assert brand("rawabi") == ("RawabiConnect", "Rawabi Connect", "روابي كونكت")
+
+
+def test_arabic_messages_are_formal_and_never_dialect() -> None:
+    when = eta(at_riyadh(9, 0), 4)
+    for template, kind in TEMPLATES:
+        text = render(template, kind, "+966 5• ••• ••31", when, aggregator_id="nova").ar
+        assert text.startswith("عميلنا العزيز، ")
+        for dialect in ("بس ", "ما يحتاج", "نشتغل", "الحين", "بكرة", "ريال"):
+            assert dialect not in text
 
 
 @pytest.mark.parametrize(
@@ -74,7 +108,7 @@ def test_plain_data_templates_never_mention_a_credit() -> None:
     for kind in ("fixed", "fixing"):
         text = render("data", kind, "+966 5• ••• ••31", eta(at_riyadh(9, 0), 6))
         assert "SAR" not in text.en and "balance" not in text.en
-        assert "ريال" not in text.ar and "رصيد" not in text.ar
+        assert "ر.س" not in text.ar and "رصيد" not in text.ar
         assert f"{LRI}••31{PDI}" in text.ar
 
 
@@ -94,7 +128,7 @@ def test_credit_counts_only_once_it_ran_and_for_fixed_once_it_verified(
     assert "SAR" not in message(pc, "fixed", clock(), "aggregator", "sahab").en
     pc.actions[0] = pc.actions[0].model_copy(update={"verified_at": clock()})
     assert credited(pc, "fixed")
-    assert "20 ريال" in message(pc, "fixed", clock(), "aggregator", "sahab").ar
+    assert "20 ر.س" in message(pc, "fixed", clock(), "aggregator", "sahab").ar
 
 
 def test_full_silent_run_credits_every_fixed_message(
@@ -134,17 +168,17 @@ def test_kill_switch_on_the_credit_never_claims_a_credit_that_did_not_run(
     for pc in killed:
         assert pc.actions == [] and pc.notified == "fixing"
         text = message(pc, "fixing", clock(), "aggregator", "sahab")
-        assert "SAR 20" not in text.en and "20 ريال" not in text.ar
+        assert "SAR 20" not in text.en and "20 ر.س" not in text.ar
     assert record.notifications is not None
     assert "SAR 20" not in record.notifications.fixing.en
-    assert "20 ريال" not in record.notifications.fixing.ar
+    assert "20 ر.س" not in record.notifications.fixing.ar
     assert "SAR 20" in record.notifications.fixed.en  # the first batch did get its credit
 
 
 def test_arabic_wraps_the_line_and_keeps_numbers_plain() -> None:
     text = render("data_credit", "fixed", "+966 5• ••• ••31", eta(at_riyadh(9, 0), 6))
     assert f"{LRI}••31{PDI}" in text.ar
-    assert "20 ريال" in text.ar
+    assert "20 ر.س" in text.ar
     assert "SAR 20" in text.en
     assert "••31" in text.en and LRI not in text.en
 
@@ -166,9 +200,12 @@ def test_t9_arabic_notification_is_rtl_masked_without_internal_ids(
             for lang_text in (text.ar, text.en):
                 assert line_suffix(pc.msisdn_masked) in lang_text
                 forbidden = ["pc_", "inc_", "PB-", "SB-", pc.subscriber_id, pc.id]
-                forbidden += ["Nova", "نوفا", "vendor", "pool", "Galaxy", "A566", "+966", "SM-DP"]
+                forbidden += ["vendor", "pool", "Galaxy", "A566", "+966", "SM-DP", "Sentinel"]
                 for token in forbidden:
                     assert token not in lang_text
+            # Nova appears only as the sign-off: the brand on the customer's own line.
+            assert text.en.endswith(f"{EN_DASH} Nova Mobile") and text.en.count("Nova") == 1
+            assert text.ar.endswith("نوفا موبايل") and text.ar.count("نوفا") == 1
             assert first_strong(text.ar) == "AL"
             assert first_strong(text.en) == "L"
     order = engine.precase_order.get(escalated[0].id)
@@ -183,6 +220,7 @@ def test_preview_renders_the_first_precase_and_counts_what_was_sent(
     record = next(iter(engine.incidents.values()))
     mine = [engine.precases[p] for p in record.precase_ids]
     shown = preview(mine, False, "soob", None, clock(), 123)
+    assert shown.sender == "SahabTelecom"  # the planted payment lines are all Sahab's
     assert line_suffix(mine[0].msisdn_masked) in shown.fixed.en
     assert shown.sent.fixed == 37 and shown.sent.fixing == 0
     assert sum(shown.by_language.values()) == 37

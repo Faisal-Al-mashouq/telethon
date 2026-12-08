@@ -123,11 +123,11 @@ def test_apn_v14_and_rawabi_data_xl_exist_only_in_the_silent_cohort(pop: Populat
 
 def test_payment_and_control_sets(pop: Population) -> None:
     assert {(s.aggregator_id, s.payment_route) for s in attrs(pop, "payment_b")} == {
-        ("sahab", "gw-route-B")
+        ("sahab", "Card · PSP-2")
     }
-    assert {s.payment_route for s in attrs(pop, "payment_a")} == {"gw-route-A"}
-    assert {s.payment_route for s in attrs(pop, "payment_c")} == {"gw-route-C"}
-    route_b = {s.subscriber_id for s in pop.subscribers if s.payment_route == "gw-route-B"}
+    assert {s.payment_route for s in attrs(pop, "payment_a")} == {"mada · PSP-1"}
+    assert {s.payment_route for s in attrs(pop, "payment_c")} == {"Apple Pay · PSP-1"}
+    route_b = {s.subscriber_id for s in pop.subscribers if s.payment_route == "Card · PSP-2"}
     assert route_b == set(pop.sets["payment_b"])
     control = attrs(pop, "control_esim")
     assert {(s.aggregator_id, s.device_model, s.esim_vendor) for s in control} == {
@@ -135,7 +135,10 @@ def test_payment_and_control_sets(pop: Population) -> None:
     }
     control_pay = attrs(pop, "control_payment")
     assert {s.aggregator_id for s in control_pay} == {"sahab"}
-    assert Counter(s.payment_route for s in control_pay) == {"gw-route-A": 100, "gw-route-C": 100}
+    assert Counter(s.payment_route for s in control_pay) == {
+        "mada · PSP-1": 100,
+        "Apple Pay · PSP-1": 100,
+    }
 
 
 def test_defect_model_only_in_the_three_defect_cohorts(pop: Population) -> None:
@@ -150,7 +153,7 @@ def test_background_pool(pop: Population) -> None:
     assert Counter(s.aggregator_id for s in bg) == {"nova": 917, "rawabi": 2_100, "sahab": 2_343}
     assert all(s.device_model != "Galaxy A56 5G" for s in bg)
     assert all(s.apn_profile != "apn-v14" for s in bg)
-    assert all(s.payment_route != "gw-route-B" for s in bg)
+    assert all(s.payment_route != "Card · PSP-2" for s in bg)
     assert not any(s.aggregator_id == "rawabi" and s.plan_family == "Data-XL" for s in bg)
 
 
@@ -188,17 +191,20 @@ def test_payment_inject(pop: Population) -> None:
     assert deploy[0].ts == T - 12 * MIN
     assert deploy[0].payload["changeId"] == "dep_soob_orders_412"
     assert deploy[0].payload["scopeDim"] == "paymentRoute"
-    assert deploy[0].payload["scopeValue"] == "gw-route-B"
+    assert deploy[0].payload["scopeValue"] == "Card · PSP-2"
     captures = by_type(events, "payment.captured")
-    route_b = [e for e in captures if e.payment_route == "gw-route-B"]
+    route_b = [e for e in captures if e.payment_route == "Card · PSP-2"]
     assert len(route_b) == 37
     assert min(e.ts for e in route_b) == T - 10 * MIN
     assert max(e.ts for e in route_b) == T - 70_000
     assert min(e.ts for e in route_b) - deploy[0].ts == 120_000
     orders = {e.order_id: e.ts for e in by_type(events, "order.created")}
     assert not any(e.order_id in orders for e in route_b)
-    controls = [e for e in captures if e.payment_route != "gw-route-B"]
-    assert Counter(e.payment_route for e in controls) == {"gw-route-A": 68, "gw-route-C": 52}
+    controls = [e for e in captures if e.payment_route != "Card · PSP-2"]
+    assert Counter(e.payment_route for e in controls) == {
+        "mada · PSP-1": 68,
+        "Apple Pay · PSP-1": 52,
+    }
     for e in controls:
         assert 1_000 <= orders[e.order_id] - e.ts <= 5_000
     assert all(e.ts <= T for e in events)

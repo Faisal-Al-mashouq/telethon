@@ -153,10 +153,10 @@ describe("SentinelScreen", () => {
     live();
     renderIn("en", <SentinelScreen />);
     push(esimAwaitingSnapshot);
-    await userEvent.click(screen.getByRole("button", { name: /route B/ }));
+    await userEvent.click(screen.getByRole("button", { name: /PSP-2/ }));
     expect(
       within(screen.getByRole("article")).getByRole("heading", { level: 2 }),
-    ).toHaveTextContent("Payments captured on gateway route B");
+    ).toHaveTextContent("Card payments via PSP-2 captured, no order created");
   });
 
   it("brings a newly published incident into view and announces it", () => {

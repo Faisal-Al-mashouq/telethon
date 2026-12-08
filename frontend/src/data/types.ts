@@ -76,11 +76,29 @@ export interface MetricSeries {
   spikeFrom?: number;
 }
 
+/** How many of one aggregator's orders passed a step, out of those that reached it. */
+export interface PeerRow {
+  aggregatorId: string;
+  ok: number;
+  total: number;
+}
+
+/**
+ * The same step, through the same Soob flow, at every aggregator over the same window.
+ * Soob sells for all of them, so the others are the control group for the one that fails.
+ */
+export interface PeerComparison {
+  /** What is counted, e.g. "eSIM profiles released since 09:40". */
+  label: Localized;
+  rows: PeerRow[];
+}
+
 export interface Evidence {
   traceId: string;
   trace: TraceSpan[];
   logs: LogLine[];
   metric: MetricSeries;
+  peers?: PeerComparison;
 }
 
 export interface Verdict {
@@ -118,7 +136,9 @@ export type HumanActionKind =
   | "rejected"
   | "reassigned"
   | "revealed"
-  | "fix_posted";
+  | "fix_posted"
+  /** The aggregator said the fault isn't theirs; `by` is who, `note` is their reason. */
+  | "returned";
 
 export interface HumanAction {
   kind: HumanActionKind;
@@ -157,7 +177,8 @@ export type TimelineKind =
   | "sent"
   | "acknowledged"
   | "fixed"
-  | "notified";
+  | "notified"
+  | "returned";
 
 export interface TimelineEvent {
   kind: TimelineKind;
@@ -177,15 +198,26 @@ export interface Incident {
   createdAt: number;
   timeline: TimelineEvent[];
   aggregatorCaseId?: string;
+  /**
+   * A reviewer ended the standing approval: later reports of the same fault still join the
+   * incident, but wait for review instead of going to the owner on the earlier approval.
+   */
+  autoJoinStopped?: { by: string; at: number };
 }
 
-export type AggregatorCaseStatus = "new" | "acknowledged" | "fixing" | "fixed";
+export type AggregatorCaseStatus =
+  | "new"
+  | "acknowledged"
+  | "fixing"
+  | "fixed"
+  /** The aggregator said the fault isn't theirs and gave a reason. Soob's reviewer has it again. */
+  | "returned";
 
 export interface ThreadMessage {
   id: string;
   at: number;
   from: "soob" | "aggregator" | "agent" | "system";
-  kind?: "sent" | "reminder" | "acknowledged" | "status" | "fix";
+  kind?: "sent" | "reminder" | "acknowledged" | "status" | "fix" | "returned";
   author: string;
   body: Localized;
   /** The agent's own confidence, 0..1, on a judgment it reports (confirming the fault, the fix). */

@@ -9,6 +9,7 @@ const tones: Record<AggregatorCaseStatus, Tone> = {
   acknowledged: "neutral",
   fixing: "warning",
   fixed: "success",
+  returned: "warning",
 };
 
 export function AggStatusChip({

@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   approve,
   createInitialData,
+  postFix,
   reassign,
   spawnCustomers,
+  stopAutoJoin,
+  tick,
   triggerScenario,
 } from "./engine";
 import { investigationSeconds } from "./scenarios";
@@ -20,6 +23,7 @@ import {
   revealedBy,
   scorecard,
   stageAt,
+  standingApproval,
 } from "./selectors";
 
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
@@ -221,5 +225,54 @@ describe("revealedBy", () => {
         actions: [{ kind: "revealed", by: "majed", at: T0 }],
       }),
     ).toBe("majed");
+  });
+});
+
+describe("standingApproval", () => {
+  const T = new Date(2026, 11, 7, 11, 0).getTime();
+
+  function approvedPair() {
+    let d = triggerScenario(createInitialData(T), 5, T);
+    d = triggerScenario(d, 5, T + 1000);
+    d = tick(d, T + 30_000);
+    const lead = Object.values(d.cases).find((c) => c.openedAt === T)!;
+    return { d: approve(d, lead.id, "layla", T + 31_000), leadId: lead.id };
+  }
+
+  it("is undefined until the incident is approved", () => {
+    let d = triggerScenario(createInitialData(T), 5, T);
+    d = triggerScenario(d, 5, T + 1000);
+    d = tick(d, T + 30_000);
+    const lead = Object.values(d.cases).find((c) => c.openedAt === T)!;
+    expect(standingApproval(d, d.cases[lead.id])).toBeUndefined();
+  });
+
+  it("counts the later reports that went to the owner on the approval", () => {
+    const { d, leadId } = approvedPair();
+    const after = spawnCustomers(d, 3, 5, T + 60_000);
+    expect(standingApproval(after, after.cases[leadId])).toEqual({
+      incidentId: after.cases[leadId].incidentId,
+      by: "layla",
+      at: T + 31_000,
+      covered: 3,
+      stopped: undefined,
+    });
+  });
+
+  it("carries who stopped it, and ends once the incident is fixed", () => {
+    const { d, leadId } = approvedPair();
+    const incidentId = d.cases[leadId].incidentId!;
+    const stopped = stopAutoJoin(d, incidentId, "majed", T + 40_000);
+    expect(standingApproval(stopped, stopped.cases[leadId])?.stopped).toEqual({
+      by: "majed",
+      at: T + 40_000,
+    });
+    const fixed = postFix(
+      d,
+      d.cases[leadId].aggregatorCaseId!,
+      { by: "nova-ops", note: "done" },
+      T + 50_000,
+    );
+    expect(standingApproval(fixed, fixed.cases[leadId])).toBeUndefined();
   });
 });

@@ -49,7 +49,7 @@
           }
         },
         {
-          "at": 10.5,
+          "at": 10,
           "label": {
             "en": "41 more webhooks are stuck since the 6 Dec deploy",
             "ar": "41 إشعارًا آخر عالقة منذ تحديث 6 ديسمبر"
@@ -765,6 +765,13 @@
           }
         },
         {
+          "at": 10,
+          "label": {
+            "en": "Compared the other aggregators over the same window: 61 of 63 released",
+            "ar": "مقارنة المجمّعين الآخرين في الفترة نفسها: أُصدر 61 من 63"
+          }
+        },
+        {
           "at": 12,
           "label": {
             "en": "Verdict ready",
@@ -781,8 +788,8 @@
           "ar": "ملفات الشرائح الإلكترونية المطلوبة من نوفا منذ 09:40 غير مُصدَرة على خادم ⁦SM-DP+⁩ لديها"
         },
         "description": {
-          "en": "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, and Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
-          "ar": "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، وخدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم ⁦SM-DP+⁩ لديها."
+          "en": "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, while the other aggregators released 61 of 63 over the same window. Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
+          "ar": "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، بينما أصدر المجمّعون الآخرون 61 من 63 في الفترة نفسها. خدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم ⁦SM-DP+⁩ لديها."
         }
       },
       "evidence": {
@@ -863,7 +870,7 @@
             "offsetMs": 2370,
             "level": "warn",
             "service": "soob-esim",
-            "message": "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed"
+            "message": "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed; other aggregators 61 of 63 released"
           }
         ],
         "metric": {
@@ -895,6 +902,29 @@
             12
           ],
           "spikeFrom": 12
+        },
+        "peers": {
+          "label": {
+            "en": "eSIM profiles released since 09:40",
+            "ar": "ملفات الشرائح الإلكترونية المُصدَرة منذ 09:40"
+          },
+          "rows": [
+            {
+              "aggregatorId": "nova",
+              "ok": 0,
+              "total": 23
+            },
+            {
+              "aggregatorId": "rawabi",
+              "ok": 27,
+              "total": 28
+            },
+            {
+              "aggregatorId": "sahab",
+              "ok": 34,
+              "total": 35
+            }
+          ]
         }
       },
       "customerAck": {

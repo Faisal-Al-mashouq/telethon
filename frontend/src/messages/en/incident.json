@@ -43,6 +43,7 @@
       "sent": "Sent to {owner}",
       "acknowledged": "Owner picked it up",
       "fixed": "Fix posted",
+      "returned": "Returned by {owner}",
       "notified": {
         "one": "{count} customer updated",
         "other": "{count} customers updated"
@@ -57,7 +58,8 @@
       "acknowledged": "The owner picks up the case",
       "fixed": "Waiting for {owner} to fix it",
       "notified": "Each customer is told in their language",
-      "rejected": "Reviewer rejected the verdict"
+      "rejected": "Reviewer rejected the verdict",
+      "returned": "The owner says the fault isn't theirs. Back with a Soob reviewer."
     },
     "reason": "Reason: {reason}",
     "actor": {
@@ -91,6 +93,26 @@
     "customerFixed": "The customer confirmed the fix worked.",
     "rejectedTitle": "Not sent",
     "rejectedBody": "A reviewer rejected L1's verdict, so nothing went to an owner."
+  },
+  "storefront": {
+    "heading": "Storefront",
+    "from": "From {aggregator}",
+    "status": {
+      "paused": "Paused",
+      "verifying": "Verifying",
+      "on_sale": "On sale"
+    },
+    "change": {
+      "paused": "Paused",
+      "fixPosted": "Fix posted",
+      "reopened": "On sale again"
+    },
+    "body": {
+      "paused": "Not for sale while {aggregator} fixes the fault, so no new orders run into it. Shoppers are shown other aggregators' plans meanwhile.",
+      "verifying": "{aggregator} posted a fix. It stays paused until the first install confirms it.",
+      "on_sale": "One install confirmed the fix. Shoppers can buy it again."
+    },
+    "simulated": "The install confirmation is simulated in this demo."
   },
   "customers": {
     "heading": "Affected customers",

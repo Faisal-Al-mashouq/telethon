@@ -92,6 +92,22 @@ describe("evidencePack", () => {
     expect(logs.some((l) => l.message.includes("activation code"))).toBe(false);
   });
 
+  it("compares the owner with the other aggregators as one total, never by name", () => {
+    const { d, acId } = withLiveNovaCase();
+    const pack = evidencePack(d, d.aggregatorCases[acId]);
+    expect(pack.peers).toMatchObject({
+      own: { ok: 0, total: 23 },
+      others: { ok: 61, total: 63 },
+    });
+    expect(pack.evidence.peers).toBeUndefined();
+    expect(JSON.stringify(pack)).not.toMatch(/rawabi|sahab/i);
+  });
+
+  it("has no comparison when the scenario has none", () => {
+    const { d, acId } = withLiveNovaCase(3);
+    expect(evidencePack(d, d.aggregatorCases[acId]).peers).toBeUndefined();
+  });
+
   it("says when a Soob reviewer edited the AI's verdict", () => {
     const { d, acId } = withLiveNovaCase(3);
     const pack = evidencePack(d, d.aggregatorCases[acId]);

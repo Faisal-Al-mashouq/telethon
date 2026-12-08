@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.domain import engine
-from app.domain.commands import Note
+from app.domain.commands import NonBlankText, Note
 from app.domain.content import content
 from app.domain.types import (
     AggregatorCase,
@@ -27,6 +27,7 @@ from app.domain.types import (
     Locale,
     Localized,
     McpTool,
+    PeerComparison,
     ThreadMessage,
     Verdict,
 )
@@ -104,6 +105,19 @@ class Approval(CamelModel):
     at: int
 
 
+class Tally(CamelModel):
+    ok: int
+    total: int
+
+
+class PackPeers(CamelModel):
+    """The owner's own orders against every other aggregator's as one total."""
+
+    label: Localized
+    own: Tally
+    others: Tally
+
+
 class EvidencePack(CamelModel):
     aggregator_case_id: str
     verdict: Verdict
@@ -111,7 +125,9 @@ class EvidencePack(CamelModel):
     edited_by: str | None = None
     approval: Approval | None = None
     customer_count: int
+    # Without `peers`: an aggregator never sees another's numbers.
     evidence: Evidence
+    peers: PackPeers | None = None
 
 
 # ---------------------------------------------------------------- requests
@@ -123,6 +139,10 @@ class StatusUpdate(CamelModel):
 
 class FixRequest(CamelModel):
     note: Note
+
+
+class ReturnRequest(CamelModel):
+    reason: NonBlankText
 
 
 # ---------------------------------------------------------------- reads
@@ -169,6 +189,19 @@ def _detail(d: DemoData, ac: AggregatorCase) -> CaseDetail:
     )
 
 
+def _pack_peers(peers: PeerComparison | None, aggregator_id: str) -> PackPeers | None:
+    """A port of `packPeers` in features/aggregator/select.ts."""
+    own = next((r for r in peers.rows if r.aggregator_id == aggregator_id), None) if peers else None
+    if peers is None or own is None:
+        return None
+    others = [r for r in peers.rows if r is not own]
+    return PackPeers(
+        label=peers.label,
+        own=Tally(ok=own.ok, total=own.total),
+        others=Tally(ok=sum(r.ok for r in others), total=sum(r.total for r in others)),
+    )
+
+
 def _evidence_pack(d: DemoData, ac: AggregatorCase) -> EvidencePack:
     """A port of `evidencePack` in features/aggregator/select.ts: the diagnosis and machine
     evidence, with only the logs that concern this aggregator, and no customer details."""
@@ -183,7 +216,8 @@ def _evidence_pack(d: DemoData, ac: AggregatorCase) -> EvidencePack:
         edited_by=source.verdict_edited_by if source else None,
         approval=Approval(by=approved.by, at=approved.at) if approved else None,
         customer_count=ac.customer_count,
-        evidence=evidence.model_copy(update={"logs": logs}),
+        evidence=evidence.model_copy(update={"logs": logs, "peers": None}),
+        peers=_pack_peers(evidence.peers, ac.aggregator_id),
     )
 
 
@@ -246,7 +280,11 @@ _OUTCOMES = {
 }
 
 
-def _log_call(owner: str | None, tool: McpTool | None, case_id: str | None, outcome: str) -> None:
+# `return_case` is an API call but not an MCP tool yet, so it has no line in the MCP activity log.
+Call = McpTool | Literal["return_case"]
+
+
+def _log_call(owner: str | None, tool: Call | None, case_id: str | None, outcome: str) -> None:
     logger.info(
         "aggregator call",
         extra=fields(aggregator=owner, tool=tool, case_id=case_id, outcome=outcome),
@@ -254,7 +292,7 @@ def _log_call(owner: str | None, tool: McpTool | None, case_id: str | None, outc
 
 
 @contextmanager
-def _logged(owner: str, tool: McpTool, case_id: str | None = None) -> Generator[None]:
+def _logged(owner: str, tool: Call, case_id: str | None = None) -> Generator[None]:
     """Logs the call's outcome: ok, not_found, conflict, or error."""
     try:
         yield
@@ -276,8 +314,9 @@ def list_open_cases(store: StoreDep, owner: AggregatorDep) -> list[CaseSummary]:
 
     def step(d: DemoData, now: int) -> tuple[DemoData, list[CaseSummary]]:
         mine = [ac for ac in d.aggregator_cases.values() if ac.aggregator_id == owner]
-        open_ = sorted((ac for ac in mine if ac.status != "fixed"), key=lambda ac: ac.sla_due_at)
-        fixed = sorted((ac for ac in mine if ac.status == "fixed"), key=lambda ac: -ac.sent_at)
+        closed = engine.aggregator_case_closed
+        open_ = sorted((ac for ac in mine if not closed(ac)), key=lambda ac: ac.sla_due_at)
+        fixed = sorted((ac for ac in mine if closed(ac)), key=lambda ac: -ac.sent_at)
         listed = [*open_, *fixed]
         new = sum(1 for ac in mine if ac.status == "new")
         first = listed[0].id if listed else None
@@ -356,7 +395,27 @@ def post_fix(case_id: str, body: FixRequest, store: StoreDep, owner: AggregatorD
         return store.update(step)
 
 
+@router.post("/cases/{case_id}/return", response_model_exclude_none=True)
+def return_case(
+    case_id: str, body: ReturnRequest, store: StoreDep, owner: AggregatorDep
+) -> CaseDetail:
+    """The fault isn't this aggregator's: the case goes back to Soob's reviewer with the reason,
+    and its SLA clock stops. No customer is told."""
+
+    def step(d: DemoData, now: int) -> tuple[DemoData, CaseDetail]:
+        ac = _own_case(d, owner, case_id)
+        returned = engine.return_case(d, ac.id, by=_caller(owner), reason=body.reason, now=now)
+        if returned is d:
+            raise _conflict(ac)
+        return returned, _detail(returned, returned.aggregator_cases[ac.id])
+
+    with _logged(owner, "return_case", case_id):
+        return store.update(step)
+
+
 def _conflict(ac: AggregatorCase) -> HTTPException:
+    if ac.status == "returned":
+        return HTTPException(status.HTTP_409_CONFLICT, detail=f"Case {ac.id} was returned to Soob")
     if ac.status == "fixed":
         return HTTPException(status.HTTP_409_CONFLICT, detail=f"Case {ac.id} is already fixed")
     return HTTPException(

@@ -15,6 +15,7 @@ from app.domain.content import content, investigation_ms, make_customer, make_or
 from app.domain.types import (
     Aggregator,
     AggregatorCase,
+    AutoJoinStop,
     Case,
     CaseStage,
     Channel,
@@ -363,6 +364,17 @@ def _add_case(
     return case_id
 
 
+def _same_fault(d: DemoData, a: Case, b: Case) -> bool:
+    """The same fault: the same failure state, at the same aggregator, on the same product.
+    Anything less and the report stands alone, however alike the two customers sound."""
+    x, y = d.orders.get(a.order_id), d.orders.get(b.order_id)
+    return (
+        a.scenario_id == b.scenario_id
+        and (x.aggregator_id if x else None) == (y.aggregator_id if y else None)
+        and (x.product.en if x else None) == (y.product.en if y else None)
+    )
+
+
 def _group(d: DemoData, c: Case, now: int) -> None:
     """L1 groups a new case with open cases that share its root cause."""
     # A fault on a customer's own phone is theirs alone, however many share the pattern.
@@ -372,7 +384,7 @@ def _group(d: DemoData, c: Case, now: int) -> None:
         (
             i
             for i in d.incidents.values()
-            if i.scenario_id == c.scenario_id
+            if _same_fault(d, d.cases[i.case_ids[0]], c)
             and any(d.cases[cid].stage not in ("fixed", "rejected") for cid in i.case_ids)
         ),
         None,
@@ -384,7 +396,7 @@ def _group(d: DemoData, c: Case, now: int) -> None:
         x
         for x in d.cases.values()
         if x.id != c.id
-        and x.scenario_id == c.scenario_id
+        and _same_fault(d, x, c)
         and not x.incident_id
         # A peer L1 is still investigating has no verdict yet; it joins when it finishes.
         and stage_at(x, now) == "review"
@@ -437,7 +449,8 @@ def _join_incident(d: DemoData, incident: Incident, c: Case, now: int) -> None:
     # case records whose approval it was. The incident's timeline holds the approval, because the
     # lead can be a late first reporter that was itself only covered. No approval, nothing is sent.
     approval = next((e for e in reversed(incident.timeline) if e.kind == "approved"), None)
-    if approval and lead.stage == "with_owner":
+    # A reviewer can end that standing approval; from then on a late case waits for review.
+    if approval and lead.stage == "with_owner" and not incident.auto_join_stopped:
         c.stage = "with_owner"
         c.actions.append(HumanAction(kind="covered", by=approval.by, at=now, note=incident.id))
         c.aggregator_case_id = lead.aggregator_case_id
@@ -681,6 +694,22 @@ def approve(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     if incident:
         incident.timeline.append(TimelineEvent(kind="approved", at=now, by=by, actor="human"))
 
+    # Reports held back after the standing approval ended join the case the owner already has.
+    sent = (
+        d.aggregator_cases.get(incident.aggregator_case_id)
+        if incident and incident.aggregator_case_id
+        else None
+    )
+    if (
+        sent
+        and not aggregator_case_closed(sent)
+        and sent.aggregator_id == lead.verdict.aggregator_id
+    ):
+        sent.customer_count += len(cases)
+        for c in cases:
+            c.aggregator_case_id = sent.id
+        return d
+
     if lead.verdict.owner == "aggregator" and aggregator:
         d.counters.aggregator_case += 1
         ac = AggregatorCase(
@@ -825,7 +854,7 @@ def post_fix(
     confidence: float | None = None,
 ) -> DemoData:
     current = data.aggregator_cases.get(aggregator_case_id)
-    if not current or current.status == "fixed":
+    if not current or aggregator_case_closed(current):
         return data
     d = _clone(data)
     ac = d.aggregator_cases[aggregator_case_id]
@@ -860,6 +889,64 @@ def post_fix(
     return d
 
 
+def stop_auto_join(data: DemoData, incident_id: str, by: str, now: int) -> DemoData:
+    """Ends an incident's standing approval. Reports already covered stay with the owner; later
+    ones join the incident and wait for a reviewer."""
+    incident = data.incidents.get(incident_id)
+    if not incident or incident.auto_join_stopped:
+        return data
+    if not any(e.kind == "approved" for e in incident.timeline):
+        return data
+    d = _clone(data)
+    d.incidents[incident_id].auto_join_stopped = AutoJoinStop(by=by, at=now)
+    return d
+
+
+def aggregator_case_closed(ac: AggregatorCase) -> bool:
+    """Nothing more happens on it: the aggregator fixed it, or returned it to Soob."""
+    return ac.status in ("fixed", "returned")
+
+
+def return_case(
+    data: DemoData, aggregator_case_id: str, *, by: str, reason: str, now: int
+) -> DemoData:
+    """The aggregator says the fault isn't theirs and gives a reason. Every case on it goes back
+    to Soob's reviewer, who can send it again or change the owner. The aggregator's clock stops,
+    and the customers hear nothing new: they were told the cause was found, and that may still be
+    true."""
+    current = data.aggregator_cases.get(aggregator_case_id)
+    reason = reason.strip()
+    if not current or not reason or aggregator_case_closed(current):
+        return data
+    d = _clone(data)
+    ac = d.aggregator_cases[aggregator_case_id]
+    ac.status = "returned"
+    ac.stopped_at = now
+    ac.thread.append(
+        ThreadMessage(
+            id=_next_seq(d),
+            at=now,
+            from_="aggregator",
+            author=by,
+            kind="returned",
+            body=_same_text(reason),
+        )
+    )
+    incident = d.incidents[ac.incident_id] if ac.incident_id else None
+    for case_id in list(incident.case_ids) if incident else [ac.source_case_id]:
+        c = d.cases[case_id]
+        if c.aggregator_case_id != ac.id or c.stage != "with_owner":
+            continue
+        c.stage = "review"
+        c.aggregator_case_id = None
+        c.sla_due_at = now + content().constants.review_sla_minutes * MIN
+        c.actions.append(HumanAction(kind="returned", by=by, at=now, note=reason))
+    if incident:
+        incident.aggregator_case_id = None
+        incident.timeline.append(TimelineEvent(kind="returned", at=now, by=by, actor="human"))
+    return d
+
+
 def mark_fixed(data: DemoData, case_id: str, by: str, now: int) -> DemoData:
     """Closes a case Soob's side can vouch for: a Soob engineer after their fix ships, or the
     reviewer once a customer confirms their own fix worked."""
@@ -888,7 +975,9 @@ def update_status(
     """The owner moves its case forward: acknowledged once it has the case, fixing once it has
     confirmed the fault. A case never moves back, and a fixed case stays fixed."""
     current = data.aggregator_cases.get(aggregator_case_id)
-    if not current or _STATUS_ORDER.index(status) <= _STATUS_ORDER.index(current.status):
+    if not current or aggregator_case_closed(current):
+        return data
+    if _STATUS_ORDER.index(status) <= _STATUS_ORDER.index(current.status):
         return data
     d = _clone(data)
     ac = d.aggregator_cases[aggregator_case_id]
@@ -951,7 +1040,7 @@ def _agent_works(d: DemoData, ac: AggregatorCase) -> bool:
     aggregator = content().aggregators.get(ac.aggregator_id)
     return (
         d.agent_auto
-        and ac.status != "fixed"
+        and not aggregator_case_closed(ac)
         and aggregator is not None
         and aggregator.agent_connected
         and _agent_id(ac) in content().people
@@ -959,14 +1048,14 @@ def _agent_works(d: DemoData, ac: AggregatorCase) -> bool:
 
 
 def _agent_due(d: DemoData, ac: AggregatorCase, now: int) -> bool:
-    if not _agent_works(d, ac) or ac.status == "fixed":
+    if ac.status == "fixed" or ac.status == "returned" or not _agent_works(d, ac):
         return False
     step_seconds = content().constants.agent_step_seconds[ac.status]
     return now >= _last_activity(ac) + step_seconds * SEC
 
 
 def _reminders_due(ac: AggregatorCase, now: int) -> int:
-    if ac.status == "fixed":
+    if aggregator_case_closed(ac):
         return 0
     # Same float division as engine.ts, so 50/75/90% land on exactly the same millisecond.
     elapsed = (now - ac.sent_at) / (ac.sla_due_at - ac.sent_at)

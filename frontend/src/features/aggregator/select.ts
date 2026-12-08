@@ -1,23 +1,25 @@
 // Read-side rules for the aggregator portal. Pure; the portal only ever sees its own cases,
 // and an evidence pack carries the diagnosis and machine evidence, never customer details.
 
-import { aggregatorCaseList } from "@/data/selectors";
+import { aggregatorCaseClosed, aggregatorCaseList } from "@/data/selectors";
 import { scenarios } from "@/data/scenarios";
 import type { DemoData } from "@/data/state";
 import type {
   AggregatorCase,
   Evidence,
+  Localized,
   McpActivity,
+  PeerComparison,
   ThreadMessage,
   Verdict,
 } from "@/data/types";
 
-/** Open cases (least time left first), then fixed ones (newest first). */
+/** Open cases (least time left first), then the closed ones, fixed or returned (newest first). */
 export function portalCases(d: DemoData, aggregatorId: string) {
   const all = aggregatorCaseList(d, aggregatorId);
   return {
-    open: all.filter((a) => a.status !== "fixed"),
-    fixed: all.filter((a) => a.status === "fixed"),
+    open: all.filter((a) => !aggregatorCaseClosed(a)),
+    fixed: all.filter(aggregatorCaseClosed),
   };
 }
 
@@ -31,13 +33,44 @@ export function portalCase(
   return ac?.aggregatorId === aggregatorId ? ac : undefined;
 }
 
+export interface Tally {
+  ok: number;
+  total: number;
+}
+
+/** The owner's own orders against every other aggregator's as one total: no names, no volumes each. */
+export interface PackPeers {
+  label: Localized;
+  own: Tally;
+  others: Tally;
+}
+
 export interface EvidencePackData {
   verdict: Verdict;
   /** A Soob reviewer changed the AI's verdict before approving it. */
   editedBy?: string;
   approval?: { by: string; at: number };
   customerCount: number;
+  /** The evidence without `peers`: an aggregator never sees another's numbers. */
   evidence: Evidence;
+  peers?: PackPeers;
+}
+
+function packPeers(
+  peers: PeerComparison | undefined,
+  aggregatorId: string,
+): PackPeers | undefined {
+  const own = peers?.rows.find((r) => r.aggregatorId === aggregatorId);
+  if (!peers || !own) return undefined;
+  const others = peers.rows.filter((r) => r !== own);
+  return {
+    label: peers.label,
+    own: { ok: own.ok, total: own.total },
+    others: {
+      ok: others.reduce((n, r) => n + r.ok, 0),
+      total: others.reduce((n, r) => n + r.total, 0),
+    },
+  };
 }
 
 /** What Soob shares with the owner: verdict, approval, trace, their side's logs and the metric. */
@@ -48,7 +81,7 @@ export function evidencePack(
   const source = d.cases[ac.sourceCaseId];
   const scenario = scenarios[ac.scenarioId];
   const approved = source?.actions.find((a) => a.kind === "approved");
-  const { traceId, trace, logs, metric } = scenario.evidence;
+  const { traceId, trace, logs, metric, peers } = scenario.evidence;
   const theirServices = new Set(
     trace.filter((s) => s.side === "aggregator").map((s) => s.service),
   );
@@ -65,6 +98,7 @@ export function evidencePack(
       ),
       metric,
     },
+    peers: packPeers(peers, ac.aggregatorId),
   };
 }
 

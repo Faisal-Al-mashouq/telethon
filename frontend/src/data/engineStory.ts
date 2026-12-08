@@ -114,6 +114,12 @@ export const story: StoryStep[] = [
   tickAt(46 * SEC), // the agent would be due now, but it is off
   tickAt(49 * SEC), // L1 finishes the chat case; it joins INC-0413, covered by the approval
   at(50 * SEC, { type: "reveal", caseId: CHAT_CASE }),
+  // The reviewer ends the standing approval. A late report joins INC-0413 but waits for review,
+  // and approving it adds it to the case Nova already has.
+  at(51 * SEC, { type: "stopAutoJoin", incidentId: "INC-0413" }),
+  at(52 * SEC, { type: "stopAutoJoin", incidentId: "INC-0413" }), // already stopped: no change
+  at(53 * SEC, { type: "spawn", count: 1, scenarioId: 5 }),
+  at(54 * SEC, { type: "approve", caseId: "CR-24854" }),
 
   // Soob-owned and customer-owned cases: approve, then close by hand.
   at(60 * SEC, { type: "approve", caseId: "CR-24811" }),
@@ -143,6 +149,23 @@ export const story: StoryStep[] = [
 
   // Sahab's seeded AC-1036 (8 h SLA, sent 420 min before T0) reaches 90% at +12 min.
   tickAt(12 * MIN),
+  // Sahab says the port-in fault isn't theirs. The case goes back to review, its reminders stop,
+  // and the reviewer sends it again as a new case (AC-1040).
+  at(13 * MIN, {
+    type: "returnCase",
+    aggregatorCaseId: "AC-1036",
+    by: "sahab-ops",
+    reason:
+      "The previous operator rejected the port with PR-17. Our lookup sent the right ID.",
+  }),
+  at(13 * MIN + 1 * SEC, {
+    type: "returnCase",
+    aggregatorCaseId: "AC-1036",
+    by: "sahab-ops",
+    reason: "Again.",
+  }), // already returned: no change
+  tickAt(14 * MIN),
+  at(15 * MIN, { type: "approve", caseId: "CR-24790" }),
 
   // Nova's case reaches 50% of its 4 h SLA with the agent still off.
   tickAt(NOVA_SENT + 2 * HOUR),

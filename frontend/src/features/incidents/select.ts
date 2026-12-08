@@ -130,6 +130,17 @@ export function timelineSteps(d: DemoData, incident: Incident): TimelineStep[] {
     { kind: "approved", done: last(incident, "approved") },
     { kind: "sent", done: last(incident, "sent") },
   );
+  // The owner sent it back and no one has sent it again: the story waits on Soob's reviewer.
+  const returned = last(incident, "returned");
+  const sent = last(incident, "sent");
+  if (returned && (!sent || returned.at >= sent.at)) {
+    steps.push({
+      kind: "returned",
+      done: returned,
+      note: lead?.actions.findLast((a) => a.kind === "returned")?.note,
+    });
+    return steps;
+  }
   const acknowledged = last(incident, "acknowledged");
   if (acknowledged) steps.push({ kind: "acknowledged", done: acknowledged });
   steps.push({ kind: "fixed", done: last(incident, "fixed") });

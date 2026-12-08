@@ -99,11 +99,27 @@ class MetricSeries(CamelModel):
     spike_from: int | None = None
 
 
+class PeerRow(CamelModel):
+    """How many of one aggregator's orders passed a step, out of those that reached it."""
+
+    aggregator_id: str
+    ok: int
+    total: int
+
+
+class PeerComparison(CamelModel):
+    """The same step, through the same Soob flow, at every aggregator over the same window."""
+
+    label: Localized
+    rows: list[PeerRow]
+
+
 class Evidence(CamelModel):
     trace_id: str
     trace: list[TraceSpan]
     logs: list[LogLine]
     metric: MetricSeries
+    peers: PeerComparison | None = None
 
 
 class Verdict(CamelModel):
@@ -128,7 +144,15 @@ class Scenario(CamelModel):
 
 CaseStage = Literal["investigating", "review", "with_owner", "fixed", "rejected"]
 HumanActionKind = Literal[
-    "approved", "covered", "edited", "rejected", "reassigned", "revealed", "fix_posted"
+    "approved",
+    "covered",
+    "edited",
+    "rejected",
+    "reassigned",
+    "revealed",
+    "fix_posted",
+    # The aggregator said the fault isn't theirs; `by` is who, `note` is their reason.
+    "returned",
 ]
 
 
@@ -165,7 +189,7 @@ class Case(CamelModel):
 
 
 TimelineKind = Literal[
-    "first_report", "grouped", "approved", "sent", "acknowledged", "fixed", "notified"
+    "first_report", "grouped", "approved", "sent", "acknowledged", "fixed", "notified", "returned"
 ]
 
 
@@ -178,6 +202,11 @@ class TimelineEvent(CamelModel):
     confidence: float | None = None
 
 
+class AutoJoinStop(CamelModel):
+    by: str
+    at: int
+
+
 class Incident(CamelModel):
     id: str
     scenario_id: ScenarioId
@@ -185,16 +214,20 @@ class Incident(CamelModel):
     created_at: int
     timeline: list[TimelineEvent]
     aggregator_case_id: str | None = None
+    # A reviewer ended the standing approval: later reports of the same fault still join the
+    # incident, but wait for review instead of going to the owner on the earlier approval.
+    auto_join_stopped: AutoJoinStop | None = None
 
 
-AggregatorCaseStatus = Literal["new", "acknowledged", "fixing", "fixed"]
+# "returned": the aggregator said the fault isn't theirs; Soob's reviewer has the case again.
+AggregatorCaseStatus = Literal["new", "acknowledged", "fixing", "fixed", "returned"]
 
 
 class ThreadMessage(CamelModel):
     id: str
     at: int
     from_: Literal["soob", "aggregator", "agent", "system"] = Field(alias="from")
-    kind: Literal["sent", "reminder", "acknowledged", "status", "fix"] | None = None
+    kind: Literal["sent", "reminder", "acknowledged", "status", "fix", "returned"] | None = None
     author: str
     body: Localized
     confidence: float | None = None

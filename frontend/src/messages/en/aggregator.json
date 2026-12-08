@@ -60,6 +60,11 @@
     "lowTitle": "Low confidence",
     "lowBody": "Soob's AI was unsure about this one. A Soob reviewer confirmed you as the owner; check the evidence before you change anything.",
     "customers": "Customers affected",
+    "peers": "Compared with the other aggregators",
+    "peersOwn": "Your orders",
+    "peersOthers": "Other aggregators on Soob",
+    "peersCount": "{ok} of {total}",
+    "peersNote": "Same step, same Soob flow, same window. Soob shares the others as one total, never by name.",
     "traceId": "Trace",
     "trace": "Failing request",
     "logs": "Log lines from your side",
@@ -80,7 +85,8 @@
       "reminder": "Reminder",
       "acknowledged": "Acknowledged",
       "status": "Status update",
-      "fix": "Fix posted"
+      "fix": "Fix posted",
+      "returned": "Returned to Soob"
     }
   },
   "fix": {
@@ -93,6 +99,16 @@
     "postedTitle": "Fix posted",
     "postedBody": "The timer stopped at {time}. Soob is updating {customers}.",
     "toast": "Fix posted. Timer stopped at {time}."
+  },
+  "return": {
+    "summary": "Not your fault?",
+    "label": "Why isn't this yours?",
+    "hint": "A Soob reviewer gets your reason and takes the case back. Your timer stops.",
+    "placeholder": "e.g. These profiles were released at 09:35; our logs show the downloads succeeding.",
+    "required": "Give a reason before you return it.",
+    "submit": "Return to Soob",
+    "doneTitle": "Returned to Soob",
+    "doneBody": "A Soob reviewer has your reason and will take it from here."
   },
   "mcp": {
     "title": "MCP connection",

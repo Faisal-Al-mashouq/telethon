@@ -1,6 +1,8 @@
 {
   "title": "Scorecard",
   "subtitle": "Last 30 days, plus today's live cases. Updates as cases move.",
+  "sample": "Sample data",
+  "sampleBody": "The 30-day history is seeded for this demo; only today's cases are live.",
   "notEnough": "Not enough data",
   "aggregators": {
     "heading": "Aggregators",

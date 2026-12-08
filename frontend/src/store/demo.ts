@@ -81,6 +81,12 @@ export interface DemoStore {
     by: string,
     note: string | Localized,
   ): ActionResult;
+  returnCase(
+    aggregatorCaseId: string,
+    by: string,
+    reason: string,
+  ): ActionResult;
+  stopAutoJoin(incidentId: string): ActionResult;
   tick(): void;
   setAgentAuto(on: boolean): ActionResult;
   chatAppend(messages: Omit<ChatMessage, "id" | "at">[]): ActionResult;
@@ -232,6 +238,10 @@ export const useDemo = create<DemoStore>()(
         markFixed: (caseId) => dispatch({ type: "markFixed", caseId }),
         postFix: (aggregatorCaseId, by, note) =>
           dispatch({ type: "postFix", aggregatorCaseId, by, note }),
+        stopAutoJoin: (incidentId) =>
+          dispatch({ type: "stopAutoJoin", incidentId }),
+        returnCase: (aggregatorCaseId, by, reason) =>
+          dispatch({ type: "returnCase", aggregatorCaseId, by, reason }),
         // In remote mode the server runs the clock.
         tick: () => {
           if (!backend) apply((d, now) => engine.tick(d, now));

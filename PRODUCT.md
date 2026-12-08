@@ -34,7 +34,8 @@ provider has been chosen. See `REPORT.md` and `DESIGN-DECISIONS.md`.
 
 ## Product Purpose
 
-CaseRelay is AI-assisted customer support for **Soob (صوب)**, a Saudi MVNO/aggregator platform.
+CaseRelay is AI-assisted customer support for **Soob (صوب)**, a Saudi marketplace that compares and
+sells mobile plans, SIMs and eSIMs from several operators. Soob is a licensed broker, not an operator.
 Today support runs on email and old CRMs and is slow. The worst case is a fault at an aggregator
 (an operator brand served through Soob): Soob emails the aggregator and the fix takes days.
 

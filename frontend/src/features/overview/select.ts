@@ -2,6 +2,7 @@
 
 import { aggregatorIds } from "@/data/fixtures";
 import {
+  aggregatorCaseClosed,
   reviewQueue,
   scorecard,
   stageAt,
@@ -50,7 +51,7 @@ export function overviewStats(d: DemoData, now: number) {
     investigating: stages.filter((s) => s === "investigating").length,
     withOwner: stages.filter((s) => s === "with_owner").length,
     ownerOverdue: Object.values(d.aggregatorCases).filter(
-      (a) => a.status !== "fixed" && a.slaDueAt <= now,
+      (a) => !aggregatorCaseClosed(a) && a.slaDueAt <= now,
     ).length,
     fixed24h: cases.filter(
       (c) => stageAt(c, now) === "fixed" && within24h(c.fixedAt, now),
@@ -185,7 +186,7 @@ export function slaHealth(d: DemoData, now: number): SlaLane[] {
     .filter((e) => e.stage === "review")
     .map((e) => e.slaDueAt);
   const owners = Object.values(d.aggregatorCases)
-    .filter((a) => a.status !== "fixed")
+    .filter((a) => !aggregatorCaseClosed(a))
     .map((a) => a.slaDueAt);
   return [lane("review", review, now), lane("owners", owners, now)];
 }

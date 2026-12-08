@@ -67,7 +67,7 @@ def test_make_customer_matches_every_customer_the_story_generated() -> None:
         if cid.startswith("g")
     }
 
-    assert len(generated) == 25  # 2 triggers, spawn 20, spawn 3
+    assert len(generated) == 26  # 2 triggers, spawn 20, spawn 1, spawn 3
     for cid, entry in generated.items():
         assert Customer.model_validate(entry) == make_customer(int(cid[1:]))
 
@@ -95,3 +95,14 @@ def test_every_aggregator_has_an_ops_person() -> None:
     people = content().people
     for aggregator_id in content().aggregators:
         assert f"{aggregator_id}-ops" in people, aggregator_id
+
+
+def test_scenario_5_carries_the_comparison_across_aggregators() -> None:
+    peers = content().scenarios[5].evidence.peers
+    assert peers is not None
+    assert [(r.aggregator_id, r.ok, r.total) for r in peers.rows] == [
+        ("nova", 0, 23),
+        ("rawabi", 27, 28),
+        ("sahab", 34, 35),
+    ]
+    assert content().scenarios[3].evidence.peers is None

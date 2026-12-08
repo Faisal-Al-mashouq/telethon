@@ -103,6 +103,43 @@ export function EvidencePack({ pack }: { pack: EvidencePackData }) {
           )}
         </div>
 
+        {pack.peers && (
+          <div
+            role="group"
+            aria-labelledby="pack-peers"
+            className="space-y-2 rounded-md bg-sunk px-4 py-3"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h3
+                id="pack-peers"
+                className="text-sm font-semibold text-fg-muted"
+              >
+                {t("pack.peers")}
+              </h3>
+              <p className="text-sm text-fg-muted">{l(pack.peers.label)}</p>
+            </div>
+            <dl className="flex flex-wrap gap-x-10 gap-y-2">
+              {(
+                [
+                  ["peersOwn", pack.peers.own, "text-danger-fg"],
+                  ["peersOthers", pack.peers.others, "text-fg"],
+                ] as const
+              ).map(([key, tally, tone]) => (
+                <div key={key} className="flex items-baseline gap-2">
+                  <dt className="text-sm text-fg-muted">{t(`pack.${key}`)}</dt>
+                  <dd className={`tabular text-base font-semibold ${tone}`}>
+                    {t("pack.peersCount", {
+                      ok: formatNumber(tally.ok, locale),
+                      total: formatNumber(tally.total, locale),
+                    })}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-fg-subtle">{t("pack.peersNote")}</p>
+          </div>
+        )}
+
         <Block
           title={t("pack.trace")}
           aside={

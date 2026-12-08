@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
@@ -60,6 +60,26 @@ describe("ConsoleScreen", () => {
     expect(
       screen.getByRole("heading", { name: "Evidence" }),
     ).toBeInTheDocument();
+  });
+
+  it("sets the owner against the other aggregators when the scenario compares them", () => {
+    nav.search = "case=CR-24701";
+    renderIn("en", <ConsoleScreen />);
+    const rows = within(
+      screen
+        .getByRole("heading", { name: "Across aggregators" })
+        .closest("section")!,
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Nova Mobile");
+    expect(rows[0]).toHaveTextContent("0 of 23");
+  });
+
+  it("shows no comparison for a scenario without one", () => {
+    nav.search = "case=CR-24814";
+    renderIn("en", <ConsoleScreen />);
+    expect(
+      screen.queryByRole("heading", { name: "Across aggregators" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the decided case on screen and focuses its outcome", async () => {

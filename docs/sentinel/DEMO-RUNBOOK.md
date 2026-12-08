@@ -1,0 +1,262 @@
+# CaseRelay + Sentinel: demo runbook
+
+Confidential, team only. How to start the demo, what to click, what to say, how to reset, and what
+to do if something breaks on stage. Checked on 2026-12-08 against branch `ajlan/sentinel` (dev and
+production builds, no LLM key): the Sentinel script was run 9 times (EN and AR, a reset before each
+run) and the relay 4 times. The numbers were the same every time.
+
+Source of truth for the Sentinel behaviour is [DESIGN.md](DESIGN.md) (§14 is the 70 s script). The
+pitch's own demo section is `telethon-pitch/PITCH-SCRIPT.md` (rev 3.1, "05 Demo").
+
+---
+
+## 1. Start the servers
+
+The verification run used backend `8600` and front end `3600`. The examples below use the repo's
+usual ports, **8000** and **3100**. Any free pair works, as long as the four places that name a
+port agree: the backend `--port`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_CASERELAY_API_URL` and the front
+end's `-p`.
+
+Stage settings, and why:
+
+| Variable | Value | Why |
+|---|---|---|
+| `STREAM_MAX_SECONDS` | `1800` | The live stream doesn't roll over in the middle of the demo (the default is 300 s) |
+| `FRONTEND_ORIGIN` | `http://localhost:3100` | CORS: must be exactly the address in the browser bar |
+| `SENTINEL_COST_PER_CONTACT_SAR` | `11` | The pitch and QA-PREP use SAR 11 per avoided contact. The code's default is 25 (DESIGN §7.2: SAR 18,775), which would contradict the slides |
+| `L0_API_KEY` | not set | Keyless is the safe stage default: rule-based L0 and a scripted L1. The server reads only its own environment. Pass `--env-file ../.env` only if you have rehearsed with the live model |
+
+Needs Node ≥ 20.19 (this PC: `C:\Users\ajlan\tools\node22`) and `uv`. Fresh worktree: `npm ci` in
+`frontend/`, `uv sync` in `backend/`.
+
+### Git Bash
+
+```bash
+# Terminal 1: backend
+cd backend
+SENTINEL_COST_PER_CONTACT_SAR=11 STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:3100 \
+  uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
+
+# Terminal 2: front end, production build (recommended on stage: no compile pauses, no dev badge)
+export PATH="/c/Users/ajlan/tools/node22:$PATH"
+cd frontend
+NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:8000 npm run build   # ~1-2 min; the API URL is baked in
+npm start -- -p 3100
+
+# ...or the dev server (works too; each page compiles on its first visit, so open every tab once first)
+NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:8000 npm run dev -- -p 3100
+```
+
+### PowerShell
+
+```powershell
+# Window 1: backend
+cd backend
+$env:SENTINEL_COST_PER_CONTACT_SAR = "11"; $env:STREAM_MAX_SECONDS = "1800"; $env:FRONTEND_ORIGIN = "http://localhost:3100"
+uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
+
+# Window 2: front end
+$env:PATH = "C:\Users\ajlan\tools\node22;$env:PATH"
+cd frontend
+$env:NEXT_PUBLIC_CASERELAY_API_URL = "http://localhost:8000"
+npm run build; if ($?) { npm start -- -p 3100 }
+```
+
+If you change the backend port, **rebuild** the front end: `NEXT_PUBLIC_*` is fixed at build time.
+
+### Check it's up
+
+```bash
+curl -s http://127.0.0.1:8000/api/health            # {"status":"ok"}
+curl -s http://127.0.0.1:8000/api/sentinel/metrics  # 3 zero metrics after a reset
+```
+
+Use `127.0.0.1`, not `localhost`, for `curl` and scripts on Windows: `localhost` tries IPv6 first
+and uvicorn listens on IPv4 only, so every call waits ~2 s. The browser is not affected (measured:
+the incident appears 0.3–1 s after the click).
+
+---
+
+## 2. URLs and tabs
+
+| Tab | URL | Size |
+|---|---|---|
+| 1 Sentinel | `http://localhost:3100/en/sentinel` (or `/ar/sentinel`) | 1440 wide |
+| 2 Customer chat | `http://localhost:3100/ar/chat` | phone size (390 px): DevTools device mode, or a narrow window |
+| 3 L2 console | `http://localhost:3100/en/console` | 1440 |
+| 4 Nova's portal | `http://localhost:3100/ar/nova` | 1440 |
+| (spare) Overview | `/en/overview`: shows the Sentinel tile "Caught before anyone called" | |
+
+**Keep it to these four tabs.** The browser allows 6 open connections to the backend. The
+Sentinel tab uses 2 live streams and the others 1 each, so 4 tabs fit (tested: the approval
+landed in 50–100 ms). A fifth or a duplicate tab can make the Approve click hang silently. Close
+`/docs` and any old tabs.
+
+Presenter controls: **Shift+D** shows and hides the bar. It is hidden again on every page load.
+
+---
+
+## 3. Before going on stage (2 minutes)
+
+1. Servers running with the settings in §1.
+2. **Reset the relay demo**: Shift+D → **Reset demo** → click again. This also clears the
+   customer chat, which lives on the server (a chat left from a rehearsal won't start a new case),
+   and turns Nova's agent back to Auto.
+3. **Reset Sentinel**: on tab 1, Shift+D → **Reset Sentinel** → click again ("All clear" comes back
+   at once).
+4. **Reload tab 1** right before you start, then Shift+D so the inject buttons are ready.
+5. Tab 2 shows the greeting. Have on a sticky note: the message `الشريحة الإلكترونية ما تنزل`,
+   the phone `552147731`, the OTP `482916`.
+6. Tab 3 shows "No case selected". Tab 4 shows Nova's empty queue.
+7. Backup recording cued.
+
+Command-line reset (both, same effect as the buttons):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/sentinel/demo/reset > /dev/null
+curl -s -X POST -H "Content-Type: application/json" -d '{"type":"reset"}' http://127.0.0.1:8000/api/commands > /dev/null
+```
+
+---
+
+## 4. The stage demo (PITCH-SCRIPT rev 3.1: 100 s, Sentinel first, then the relay)
+
+### 4.1 Sentinel, eSIM only (Ajlan, ~45 s)
+
+| t | Click | On screen (measured) | Say |
+|---|---|---|---|
+| 0:00 | none | Ticker ~15–20 events/s; six tiles at 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "Twelve thousand synthetic subscribers, Soob's own service events, zero pre-cases. Healthy groups stay quiet." |
+| 0:08 | **2 eSIM** | In 0.3–1 s: **Nova Mobile · 312 customers · Open**, 90 %. "Detected 0.x s after it became detectable". Linked change: "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs, **5m before the first failure**". Where the fault is: Cell **Normal** · Cohort **High 18.0 % vs 2.0 %** (n = 1,733) · Line **Normal** → **Row 2 → Nova Mobile** | "Only one group fails: Pixel 9a, firmware A15-2412, vendor B profiles. 18 % against 2 %. Right after Nova's template change. Sentinel says Nova." |
+| 0:23 | point at the approval box | "312 customers is over the 200 cap" · "Runs on Nova Mobile's systems" · **Approve and fix 312** | "Over our cap, and it runs on Nova's systems, so a person approves." |
+| 0:28 | **Approve and fix 312** | Status "Fixing", bar fills over ~8 s. Then **Fixed · 3 with a person**; "Needs a person: 3" with masked lines | "Nova re-sends each profile; a fix counts only when the download completes. 309 verified. Three didn't, so they go to a person with an honest ETA." |
+| 0:40 | point at the tiles | **0.x s · 312 · 0 · 0 · 309 · SAR 3,399** ("Assumes SAR 11 per avoided contact") | "312 affected, zero contacts, zero tickets." |
+
+The AR and EN customer messages ("Sent to 309 customers", Arabic 217 · English 92) are lower on the
+page under **Customer messages**: scroll only if there is time.
+
+### 4.2 The relay (Faisal, ~55 s)
+
+| t | Tab | Click | On screen |
+|---|---|---|---|
+| 0:45 | 2 chat | Paste the message, Enter; phone `552147731`, Enter; OTP `482916`; tap the first **هذا هو** (5G unlimited eSIM) | Arabic replies, OTP, the order picked from a description (no order number), then "case opened" and the 4-step tracker |
+| 1:03 | 3 console | Click the new **eSIM profile download fails** case at the top of "To review" | L1's live checks run (7–12 s with four tabs open; talk over them), then **L1 verdict 92 %**: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+"; Across aggregators **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35**. **How L1 got here** (7 checks, each tool call and what it returned) is just below the evidence |
+| 1:18 | 3 console | Press **A**, then **A** again (or click **Approve and send**) | "Approved and sent · With Nova Mobile"; the listing is paused on Soob |
+| 1:22 | 4 Nova | none | The case arrives with its timer; Nova's agent (Auto) picks it up over MCP and posts the fix in ~20 s. `/ar/nova/mcp` shows the tool calls |
+| 1:40 | 2 chat | none | Two Arabic updates (the cause, then the fix); the tracker reads تم الإصلاح |
+
+Optional, if time: Shift+D → **Spawn 20 customers** before approving, so one approval tells 21
+customers (the incident page then shows the 21 masked rows).
+
+### 4.3 The full Sentinel script (DESIGN §14, ~70 s: booth, jury Q&A, longer slots)
+
+Same start as 4.1, then:
+
+| t | Click | On screen |
+|---|---|---|
+| 0:08 | **1 Payment** | < 1 s: "Payments captured on gateway route B, but no order created", **Soob · 37**, linked deploy "soob-orders deployed version 2026.12.09-1, 2m before the first failure". "Fixing automatically", then **Fixed** ~4 s after the click (under the cap, Soob's own system: no approval) |
+| 0:22 | **2 eSIM** → **Approve and fix 312** | As 4.1: 309 verified · 3 to a person, ~8 s |
+| 0:50 | tiles | Customers affected **349** · contacts **0** · tickets **0** |
+| 0:54 | **3 Silent** | "Paying for data but no data sessions on Data-XL lines with apn-v14", **Rawabi Connect · 412**, 75 %, no linked change. Three reasons: over the cap · includes a medium-risk action (the SAR 20 credit) · runs on Rawabi's systems |
+| 1:00 | **Approve and fix 412** | ~8 s: **405 verified · 7 to a person**; messages mention the SAR 20 credit only to those whose credit ran |
+| 1:08 | tiles, then scroll to **Guardrails** | **761 · 0 · 0 · 751 · SAR 8,261**; "Auto-fix success 100 % · False positives 0 %" |
+
+Each inject button greys out once used; the numbers are exact on every run after a reset.
+
+### 4.4 Numbers to expect (all synthetic, say "in our demo")
+
+| | Payment | eSIM | Silent | Total |
+|---|---|---|---|---|
+| Owner | Soob | Nova Mobile | Rawabi Connect | |
+| Affected | 37 | 312 | 412 | 761 |
+| Approval | none (auto) | Layla | Layla | |
+| Verified | 37 | 309 | 405 | 751 |
+| To a person | 0 | 3 | 7 | 10 |
+| Fix time after click | ~4 s | ~8 s | ~8 s | |
+
+Tiles: stage path (eSIM only) **312 · 0 · 0 · 309 · SAR 3,399**; full script **761 · 0 · 0 · 751 ·
+SAR 8,261** (both with `SENTINEL_COST_PER_CONTACT_SAR=11`). Detection latency reads 0.1–0.5 s.
+
+---
+
+## 5. Reset between rehearsals
+
+| What | How | Notes |
+|---|---|---|
+| Sentinel | Shift+D → **Reset Sentinel** ×2 on the Sentinel tab, or `POST /api/sentinel/demo/reset` | Fresh seeded world, every playbook back on, inject buttons enabled again. No reload needed, but reload before going on stage |
+| Relay (chat, console, incidents, Nova) | Shift+D → **Reset demo** ×2 on any staff tab, or `POST /api/commands {"type":"reset"}` | Also resets the chat on the server and Nova's agent to Auto. Do it before **every** rehearsal: the chat won't start a second case on top of a finished one |
+| Both servers | Ctrl+C both, start again | State is in memory only: a restart is a full reset |
+
+The two resets are independent: resetting the relay doesn't touch Sentinel, and the other way round.
+
+---
+
+## 6. If something fails on stage
+
+Rule: don't debug on stage. Say "this is the recording of the same run" and switch to the video.
+
+| Symptom | Do this |
+|---|---|
+| A Sentinel number looks wrong, or you clicked the wrong inject | Shift+D → Reset Sentinel ×2 → inject again. Each inject is exact per reset |
+| Approve does nothing / spins | Too many tabs on the backend (connection limit). Close the other tabs, reload the Sentinel tab, click Approve again (a second approve after the first went through is answered "already done", never twice) |
+| Sentinel page says "Sentinel runs on the CaseRelay server" | The front end was built or started without `NEXT_PUBLIC_CASERELAY_API_URL`. Restart it with the variable (rebuild for `npm start`) |
+| Badge says reconnecting / page frozen | Backend down or restarted: start it, reload the tab, Reset Sentinel |
+| Chat doesn't ask for the phone number | The relay wasn't reset after a rehearsal. Reset demo ×2, reload the chat tab, paste the message again |
+| L1 seems stuck | It takes 7–12 s. Keep talking about the comparison bar; if it passes 30 s, use the recording |
+| Sentinel not demoable at all | PITCH-SCRIPT fallback: skip to the relay, use the spare time on Spawn 20 customers → one approval tells 21 |
+| Everything is down | Screenshots in `telethon-pitch/screenshots/` (`sentinel-en-stage-*` match the stage path) |
+
+---
+
+## 7. Guardrails talking points (what the backend actually enforces)
+
+- **A person approves anything big, risky or outside Soob.** Auto-fixes only run when they are
+  low-risk, reversible, on Soob's own systems and under **200 customers**. The 312 and 412 need
+  Layla's click; only Soob staff can approve (`l1`, `nova-ops`, `sentinel` are refused).
+- **Never "fixed" before it's verified.** Each customer counts as fixed only when the follow-up
+  event arrives (the download completes, a session starts). One retry, then a person; those
+  customers get an honest ETA, not "fixed".
+- **Evidence, not a guess.** Every incident shows the cell / cohort / line check, the cohort table
+  with its siblings, the linked change and its timing, the confidence, and the events behind it.
+- **Privacy by design.** Metadata and service events only (no content, browsing or message bodies).
+  Keyed-hash (HMAC) pseudonymous IDs in detection; masked numbers (`+966 5• ••• ••31`); location
+  only at cell level. Ingest refuses phone numbers, names, coordinates and free text (422).
+- **Statistics with a floor.** Cohort rates need at least 30 lines; background traffic and a
+  healthy control group stay at 0 pre-cases.
+- **Kill switches.** Every playbook can be stopped at once from the Playbooks table; queued
+  auto-actions stop immediately and an approval with a stopped playbook is refused.
+- **Honest numbers.** "Contacts avoided" is provisional (24 h window still open) and the SAR value
+  is labelled as an assumption (SAR 11 per contact).
+- **Regulation.** Built to SAMA and CST expectations and the PDPL; pilot path through the CST
+  sandbox. Say "built to", not "compliant".
+- **Honesty line.** All data is synthetic and the demo is deterministic; the detection, grouping,
+  approval and verification are real code with tests.
+
+---
+
+## 8. Screenshots for the deck
+
+`C:\Users\ajlan\Projects\telethon-pitch\screenshots\`, 1440×900 (chat 390×844), taken from this
+build with `SENTINEL_COST_PER_CONTACT_SAR=11`:
+
+- Sentinel, full script: `sentinel-{en,ar}-01-idle`, `-02-payment-incident`, `-02b-payment-fixed`,
+  `-03-esim-blast-radius`, `-03b-esim-fixing`, `-04-remediated`, `-04b-fix-and-messages`,
+  `-05-silent-failure`, `-06-silent-fixed`, `-07-guardrails`, `-08-overview-tile`.
+- Sentinel, stage path (eSIM only): `sentinel-{en,ar}-stage-01-esim-incident`,
+  `-stage-02-esim-fixed`, `-stage-03-fix-and-messages`.
+- Relay: `caserelay-ar-01-chat-mid-conversation`, `-ar-02-chat-case-opened`,
+  `-en-03-console-l1-investigating`, `-en-04-console-l1-verdict`, `-en-05-console-how-l1-got-here`,
+  `-en-06-console-grouped`, `-en-07-console-approved`, `-en-08-incident-sent-to-nova`,
+  `-en-09-incident-fixed`, `-ar-10-chat-customer-updated`, `-en-11-incidents`,
+  `-{en,ar}-12-aggregator-portal`, `-en-12b-aggregator-case`, `-en-13-aggregator-mcp`,
+  `-en-14-scorecard`, `-{en,ar}-15-overview`.
+
+---
+
+## 9. Known, not fixed (non-blocking)
+
+- While a batch of customer messages goes out (~2 s after the payment inject, and during each
+  approved fix), the Live events list replaces all its rows every half second and each row fades
+  in, so the list flickers. Cosmetic; it settles when the batch ends.
+- The events/s badge rises to ~50 during a fix (the verify outcomes count as events).
+- The Playbooks table counts runs per playbook; PB-09 (notify) stays at 0 because messages aren't
+  counted as actions (DESIGN §15 #16).

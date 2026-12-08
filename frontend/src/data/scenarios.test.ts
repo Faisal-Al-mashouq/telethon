@@ -55,6 +55,18 @@ describe.each(scenarioIds)("scenario %i", (id) => {
       expect(text.ar).not.toMatch(/ORD-\d+/);
     }
   });
+
+  it("never pins its verdict or evidence to a clock time, which a reset at any hour would make wrong", () => {
+    // Log lines keep their own timestamps; what L1 and the reviewer read says "in the last 3 hours".
+    const readable = { ...s.evidence, logs: [] };
+    const text = JSON.stringify([
+      s.investigation,
+      s.verdict,
+      readable,
+      s.fixNote,
+    ]);
+    expect(text).not.toMatch(/\b\d\d:\d\d\b/);
+  });
 });
 
 describe("Arabic copy", () => {

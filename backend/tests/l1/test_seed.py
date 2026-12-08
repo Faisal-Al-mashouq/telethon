@@ -1,3 +1,5 @@
+import re
+
 from app.domain.content import content
 from app.l1.seed import l1_seed
 from app.l1.tools import TOOL_NAMES
@@ -48,3 +50,29 @@ def test_what_l1_reads_calls_them_operators() -> None:
             prose.append(s.aggregator.model_dump_json())
         prose += [str(call.args) for call in s.plan]
     assert [p for p in prose if "aggregator" in p.lower()] == []
+
+
+def test_a_payment_with_a_price_on_the_order_card_charged_that_price() -> None:
+    # Hana's eSIM card, her chat and L1's payments.read must name one amount (SAR 287.50 on stage).
+
+    checked = 0
+    for scenario_id, s in l1_seed().scenarios.items():
+        card = content().scenario_product[scenario_id].plain_detail.en
+        price = re.search(r"SAR (\d+(?:\.\d\d)?)", card)
+        if price is None or s.payment.state == "NONE":
+            continue
+        assert s.payment.amount.startswith(f"{float(price.group(1)):.2f} SAR"), scenario_id
+        checked += 1
+    assert checked >= 3
+
+
+def test_hanas_esim_payment_is_the_vat_inclusive_price() -> None:
+    payment = l1_seed().scenarios[5].payment
+    assert payment.amount == "287.50 SAR (250.00 + 37.50 VAT)"
+    assert re.fullmatch(r"pay_[0-9a-f]{14}", payment.id)
+
+
+def test_l1_findings_never_name_a_clock_time() -> None:
+    # The reset can happen at any hour: "in the last 3 hours", never "since 09:40".
+    text = l1_seed().model_dump_json()
+    assert not re.search(r"\b\d\d:\d\d\b", text)

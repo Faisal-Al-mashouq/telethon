@@ -237,7 +237,7 @@ def test_the_evidence_pack_compares_the_owner_with_the_others_as_one_total(
     body = response.json()
     assert body["peers"]["own"] == {"ok": 0, "total": 23}
     assert body["peers"]["others"] == {"ok": 61, "total": 63}
-    assert body["peers"]["label"]["en"] == "eSIM profiles released since 09:40"
+    assert body["peers"]["label"]["en"] == "eSIM profiles released in the last 3 hours"
     # An aggregator never sees another's name or numbers.
     assert "peers" not in body["evidence"]
     assert "rawabi" not in response.text.lower()

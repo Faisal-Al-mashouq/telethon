@@ -27,6 +27,17 @@ describe("fixtures", () => {
     }
   });
 
+  it("prices Hana's eSIM as bought today, VAT included, in both languages", () => {
+    // Her order card, her chat and L1's payments.read all say SAR 287.50 (250 + 15 % VAT).
+    const esim = chatOrders.find((o) => o.id === "ORD-77812")!;
+    expect(esim.plainDetail).toEqual({
+      en: "Bought today · SAR 287.50",
+      ar: "اشتريتها اليوم · 287.50 ر.س",
+    });
+    // "today" for any reset between 09:00 and 22:00 Riyadh.
+    expect(esim.purchasedMinutesAgo).toBeLessThan(540);
+  });
+
   it("links every seeded aggregator case to a seeded case of the same scenario", () => {
     for (const ac of seedAggregatorCases) {
       const source = seedCases.find((c) => c.id === ac.sourceCaseId);

@@ -177,8 +177,8 @@ export const scenarioProduct: Record<
     },
     plainLabel: { en: "5G unlimited eSIM", ar: "شريحة إلكترونية 5G بلا حدود" },
     plainDetail: {
-      en: "Bought yesterday evening · SAR 199",
-      ar: "اشتريتها مساء أمس · 199 ريال",
+      en: "Bought today · SAR 287.50",
+      ar: "اشتريتها اليوم · 287.50 ر.س",
     },
   },
   6: {
@@ -304,7 +304,7 @@ export const chatOrders: Order[] = [
     customerId: chatCustomer.id,
     aggregatorId: "nova",
     ...scenarioProduct[5],
-    purchasedMinutesAgo: 960,
+    purchasedMinutesAgo: 55,
   },
   {
     id: "ORD-77544",

@@ -55,7 +55,9 @@ describe("EvidencePack", () => {
     const block = screen.getByRole("group", {
       name: "Compared with the other operators",
     });
-    expect(block).toHaveTextContent("eSIM profiles released since 09:40");
+    expect(block).toHaveTextContent(
+      "eSIM profiles released in the last 3 hours",
+    );
     expect(block).toHaveTextContent("Your orders");
     expect(block).toHaveTextContent("0 of 23");
     expect(block).toHaveTextContent("Other operators on Soob");

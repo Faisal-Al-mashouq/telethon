@@ -9,6 +9,8 @@ from fastapi import FastAPI, Request
 from app.domain.commands import (
     MAX_CASES,
     ApproveCommand,
+    ChatResetCommand,
+    ChatStepCommand,
     EditCommand,
     ResetCommand,
     RevealCommand,
@@ -93,6 +95,26 @@ def test_an_edit_that_leaves_an_aggregator_case_unrouted_is_invalid() -> None:
         store.execute(EditCommand(case_id="CR-24811", patch=VerdictPatch(owner="aggregator")))
 
     assert store.snapshot() is before
+
+
+def test_a_guard_refuses_a_command_against_the_state_it_would_apply_to() -> None:
+    """The caller's own rule, checked under the store's lock, so no change can slip in between."""
+    store = DemoStore(now=FakeClock())
+    before = store.snapshot()
+    seen: list[DemoData] = []
+
+    def needs_order_step(d: DemoData) -> str | None:
+        seen.append(d)
+        return None if d.chat.step == "order" else "Not at the order step"
+
+    with pytest.raises(InvalidCommand, match="Not at the order step"):
+        store.execute(ChatResetCommand(), guard=needs_order_step)
+
+    assert store.snapshot() is before
+    assert seen == [before]
+    store.execute(ChatStepCommand(step="order"))
+    store.execute(ChatResetCommand(), guard=needs_order_step)
+    assert store.snapshot().chat.step == "describe"
 
 
 def test_the_demo_refuses_cases_past_its_ceiling_until_a_reset() -> None:

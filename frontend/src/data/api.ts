@@ -66,15 +66,22 @@ export function parseRevision(
   return Number.isSafeInteger(n) ? n : undefined;
 }
 
+/**
+ * Who the browser is: staff (and the presenter) get the whole demo; the customer's chat gets only
+ * its own view, with orders named by opaque handles, through the backend's /api/customer routes.
+ */
+export type Audience = "staff" | "customer";
+
 export function createDemoApi(
   baseUrl: string,
   deps: {
     fetch?: typeof fetch;
     EventSource?: typeof EventSource;
     timeoutMs?: number;
+    audience?: Audience;
   } = {},
 ): DemoApi {
-  const root = baseUrl.replace(/\/+$/, "");
+  const root = `${baseUrl.replace(/\/+$/, "")}/api${deps.audience === "customer" ? "/customer" : ""}`;
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init));
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
@@ -84,7 +91,7 @@ export function createDemoApi(
       const timer = setTimeout(() => abort.abort(), timeoutMs);
       let res: Response;
       try {
-        res = await doFetch(`${root}/api/commands`, {
+        res = await doFetch(`${root}/commands`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(cmd),
@@ -116,7 +123,7 @@ export function createDemoApi(
       let stopped = false;
 
       const open = () => {
-        const s = new Source(`${root}/api/stream`);
+        const s = new Source(`${root}/stream`);
         source = s;
         s.addEventListener("snapshot", (e) => {
           const event = e as MessageEvent<string>;

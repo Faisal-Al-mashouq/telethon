@@ -433,8 +433,16 @@ export function spawnCustomers(
   return d;
 }
 
-/** Which scenario a chat order leads to when the customer reports a fault with it. */
-const chatOrderScenario: Record<string, ScenarioId> = { "ORD-77812": 5 };
+/**
+ * Which scenario a chat order leads to when the customer reports a fault with it: the eSIM is
+ * Nova's eSIM fault, the top-up that never arrived is Soob's payment fault, the add-on that never
+ * applied is the bundle fault.
+ */
+const chatOrderScenario: Record<string, ScenarioId> = {
+  "ORD-77812": 5,
+  "ORD-77544": 1,
+  "ORD-76102": 3,
+};
 
 export function escalateFromChat(
   data: DemoData,

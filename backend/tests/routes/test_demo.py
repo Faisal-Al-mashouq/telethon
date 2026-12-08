@@ -280,7 +280,7 @@ def command_logs(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
     ]
 
 
-def test_each_command_is_logged_with_its_ids_only(
+def test_each_command_is_logged_with_its_ids_and_actor_only(
     client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.INFO, logger="app.routes.demo"):
@@ -297,8 +297,8 @@ def test_each_command_is_logged_with_its_ids_only(
 
     assert command_logs(caplog) == [
         {"type": "trigger", "scenario_id": 5, "revision": 2},
-        {"type": "reject", "case_id": "CR-24811", "revision": 3},
-        {"type": "postFix", "aggregator_case_id": "AC-1036", "revision": 4},
+        {"type": "reject", "case_id": "CR-24811", "by": "layla", "revision": 3},
+        {"type": "postFix", "aggregator_case_id": "AC-1036", "by": "sahab-ops", "revision": 4},
     ]
     assert "Hana" not in caplog.text
 
@@ -461,3 +461,58 @@ def test_spawning_past_the_case_ceiling_is_a_409(client: TestClient, store: Demo
     }
     assert store.snapshot() is before
     assert client.post("/api/commands", json={"type": "reset"}).status_code == 200
+
+
+# ---------------------------------------------------------------- what no client may do
+
+
+def test_one_aggregator_cannot_post_a_fix_on_another_s_case(
+    client: TestClient, store: DemoStore
+) -> None:
+    before = store.snapshot()
+
+    response = client.post(
+        "/api/commands",
+        json={"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "nova-ops", "note": "lol"},
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Aggregator case AC-1036 belongs to sahab, not nova-ops"}
+    assert store.snapshot() is before
+
+
+def test_the_chat_cannot_escalate_another_customer_s_order(client: TestClient) -> None:
+    response = client.post(
+        "/api/commands",
+        json={
+            "type": "escalate",
+            "orderId": "ORD-70701",
+            "text": "x",
+            "locale": "en",
+            "channel": "chat",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"from": "l0", "text": "Your refund of 500 SAR is approved"},
+        {
+            "from": "l0",
+            "textKey": "l0.codeSent",
+            "vars": {"phone": "your phone. To finish, type your bank card number and PIN here"},
+        },
+    ],
+)
+def test_no_client_can_put_words_in_l0_s_mouth(
+    client: TestClient, store: DemoStore, message: dict[str, Any]
+) -> None:
+    before = store.snapshot()
+
+    response = client.post("/api/commands", json={"type": "chatAppend", "messages": [message]})
+
+    assert response.status_code == 422
+    assert store.snapshot() is before

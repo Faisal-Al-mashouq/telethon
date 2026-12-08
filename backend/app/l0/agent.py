@@ -139,14 +139,22 @@ FAQ:
 {faq()}"""
 
 
+# The most chat turns L0 sends the model: a long chat would burn tokens on every reply and, past
+# the model's context, fail over to the rigged L0 without anyone noticing.
+MAX_PROMPT_TURNS = 30
+
+
 def build_messages(ctx: L0Context, fallback: Locale) -> list[Message]:
     language = customer_language(ctx.messages, fallback)
-    out: list[Message] = [{"role": "system", "content": _system(ctx, language)}]
+    turns: list[Message] = []
     for m in ctx.messages:
         line = _line(m)
         if line:
-            out.append({"role": "user" if m.from_ == "customer" else "assistant", "content": line})
-    return out
+            turns.append(
+                {"role": "user" if m.from_ == "customer" else "assistant", "content": line}
+            )
+    system: Message = {"role": "system", "content": _system(ctx, language)}
+    return [system, *turns[-MAX_PROMPT_TURNS:]]
 
 
 def parse_answer(raw: str, ctx: L0Context) -> L0Answer:

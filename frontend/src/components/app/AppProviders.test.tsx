@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as demoStore from "@/store/demo";
 import { useDemo } from "@/store/demo";
 import { nav, resetNav } from "@/test/navigation";
 import { AppProviders } from "./AppProviders";
@@ -69,5 +70,29 @@ describe("AppProviders", () => {
     });
     await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(screen.queryAllByText("Approved and sent")).toHaveLength(0);
+  });
+
+  it("has the customer chat follow only the customer's own view", async () => {
+    const hydrate = vi.spyOn(demoStore, "hydrateDemo");
+    nav.pathname = "/ar/chat";
+    render(
+      <AppProviders locale="ar">
+        <p>screen</p>
+      </AppProviders>,
+    );
+    await waitFor(() => expect(hydrate).toHaveBeenCalledWith("customer"));
+    hydrate.mockRestore();
+  });
+
+  it("has staff and partner screens follow the whole demo", async () => {
+    const hydrate = vi.spyOn(demoStore, "hydrateDemo");
+    nav.pathname = "/en/console";
+    render(
+      <AppProviders locale="en">
+        <p>screen</p>
+      </AppProviders>,
+    );
+    await waitFor(() => expect(hydrate).toHaveBeenCalledWith("staff"));
+    hydrate.mockRestore();
   });
 });

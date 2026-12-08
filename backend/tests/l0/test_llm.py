@@ -72,3 +72,24 @@ async def test_raises_when_the_model_is_unreachable() -> None:
 
     with pytest.raises(LLMError, match="unreachable"):
         await _client(handler)([{"role": "user", "content": "x"}])
+
+
+async def test_a_budget_lets_through_so_many_calls_a_minute_then_refuses() -> None:
+    from app.l0.llm import CallBudget
+
+    calls: list[int] = []
+    now = [0.0]
+
+    async def model(messages: list[dict[str, str]]) -> str:
+        calls.append(1)
+        return "ok"
+
+    limited = CallBudget(model, per_minute=2, clock=lambda: now[0])
+
+    assert await limited([]) == "ok"
+    assert await limited([]) == "ok"
+    with pytest.raises(LLMError, match="budget"):
+        await limited([])
+    now[0] = 61.0
+    assert await limited([]) == "ok"
+    assert len(calls) == 3

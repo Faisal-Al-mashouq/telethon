@@ -4,6 +4,7 @@ import {
   createInitialData,
   postFix,
   reassign,
+  returnCase,
   spawnCustomers,
   stopAutoJoin,
   tick,
@@ -212,6 +213,28 @@ describe("scorecard", () => {
       expect(rate).toBeLessThanOrEqual(1);
     }
     for (const r of s.rows) expect(r.avgFixMinutes).toBeGreaterThan(0);
+  });
+});
+
+describe("scorecard: L1's accuracy", () => {
+  it("doesn't count a verdict the owner sent back as one L1 got right", () => {
+    // Kept by the reviewer, then returned by the aggregator as not theirs: L1 named the wrong owner.
+    let d = spawnCustomers(createInitialData(T0), 1, 5, T0);
+    const lead = Object.values(d.cases).find(
+      (c) => c.scenarioId === 5 && stageAt(c, T0 + SEC) === "review",
+    )!;
+    d = approve(d, lead.id, "layla", T0 + SEC);
+    const approved = scorecard(d, T0 + SEC).l1Accuracy;
+    const acId = d.cases[lead.id].aggregatorCaseId!;
+
+    d = returnCase(
+      d,
+      acId,
+      { by: "nova-ops", reason: "Not ours" },
+      T0 + 2 * SEC,
+    );
+
+    expect(scorecard(d, T0 + 2 * SEC).l1Accuracy).toBeLessThan(approved);
   });
 });
 

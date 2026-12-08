@@ -475,3 +475,111 @@ describe("demo store, remote mode: connection", () => {
     expect(error).not.toHaveBeenCalled();
   });
 });
+
+describe("demo store, remote mode: the customer's chat", () => {
+  const VIEW = { ...SERVER, customers: {}, demoStartedAt: 42 };
+
+  it("follows the customer's own stream, not the whole demo", async () => {
+    const staff = fakeApi(async () => unversioned(SERVER));
+    const customer = fakeApi(async () => unversioned(VIEW));
+    configureDemoBackend(staff.api, customer.api);
+
+    await hydrateDemo("customer");
+
+    expect(customer.subscribed).toBe(true);
+    expect(staff.subscribed).toBe(false);
+    act(() => customer.push(VIEW, 1));
+    expect(useDemo.getState().data).toBe(VIEW);
+    expect(useDemo.getState().ready).toBe(true);
+  });
+
+  it("sends the chat's commands to the customer's endpoint and adopts its reply", async () => {
+    const staff = fakeApi(async () => unversioned(SERVER));
+    const customer = fakeApi(async () => ({ data: VIEW, revision: 5 }));
+    configureDemoBackend(staff.api, customer.api);
+    await hydrateDemo("customer");
+
+    act(() => {
+      useDemo
+        .getState()
+        .chatAppend([{ from: "customer", text: "hi" }], { replyTo: "m1" });
+    });
+    await act(async () => {});
+
+    expect(customer.sent).toEqual([
+      {
+        type: "chatAppend",
+        messages: [{ from: "customer", text: "hi" }],
+        replyTo: "m1",
+      },
+    ]);
+    expect(staff.sent).toEqual([]);
+    expect(useDemo.getState().data).toBe(VIEW);
+  });
+
+  it("sends the presenter's commands to the staff API but keeps the whole demo out of the chat", async () => {
+    const staff = fakeApi(async () => ({ data: SERVER, revision: 9 }));
+    const customer = fakeApi(async () => unversioned(VIEW));
+    configureDemoBackend(staff.api, customer.api);
+    await hydrateDemo("customer");
+    act(() => customer.push(VIEW, 1));
+
+    let ok: boolean | undefined;
+    act(() => {
+      void useDemo
+        .getState()
+        .trigger(5)
+        ?.then((r) => (ok = r));
+    });
+    await act(async () => {});
+
+    expect(staff.sent).toEqual([{ type: "trigger", scenarioId: 5 }]);
+    expect(ok).toBe(true);
+    expect(useDemo.getState().data).toBe(VIEW);
+  });
+
+  it("switches streams when the page changes audience", async () => {
+    const staff = fakeApi(async () => unversioned(SERVER));
+    const customer = fakeApi(async () => unversioned(VIEW));
+    configureDemoBackend(staff.api, customer.api);
+
+    await hydrateDemo("customer");
+    act(() => customer.push(VIEW, 7));
+    await hydrateDemo("staff");
+
+    expect(customer.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(staff.subscribed).toBe(true);
+    // The staff stream counts revisions the same way, but starts fresh: a lower one is taken.
+    act(() => staff.push(SERVER, 3));
+    expect(useDemo.getState().data).toBe(SERVER);
+  });
+});
+
+describe("demo store, remote mode: hidden tabs", () => {
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => (hidden ? "hidden" : "visible"),
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  afterEach(() => setHidden(false));
+
+  it("lets go of the stream while the tab is hidden and follows it again when shown", async () => {
+    // Browsers allow six connections per host: a stream held by every background tab would
+    // leave none for the visible tab's commands.
+    const server = fakeApi(async () => unversioned(SERVER));
+    configureDemoBackend(server.api);
+    await hydrateDemo();
+    act(() => server.push(SERVER, 4));
+
+    setHidden(true);
+    expect(server.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(useDemo.getState().ready).toBe(true);
+
+    setHidden(false);
+    const next = { ...SERVER, agentAuto: false };
+    act(() => server.push(next, 2));
+    expect(useDemo.getState().data).toBe(next);
+  });
+});

@@ -304,3 +304,24 @@ describe("apiBaseUrl", () => {
     expect(apiBaseUrl()).toBe("http://localhost:8000");
   });
 });
+
+describe("createDemoApi for the customer's chat", () => {
+  it("sends commands to, and follows, the customer's own endpoints", async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, SNAPSHOT));
+    const api = createDemoApi("http://api.test/", {
+      fetch,
+      EventSource: asEventSource,
+      audience: "customer",
+    });
+
+    await api.send({ type: "chatReset" });
+    const close = api.subscribe(() => {});
+
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("http://api.test/api/customer/commands");
+    expect(FakeEventSource.last!.url).toBe(
+      "http://api.test/api/customer/stream",
+    );
+    close();
+  });
+});

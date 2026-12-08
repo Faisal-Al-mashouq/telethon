@@ -1,5 +1,7 @@
 from collections.abc import Iterator
 
+import pytest
+
 from app.domain import engine
 from app.domain.content import investigation_ms
 from app.domain.types import DemoData, Localized, dump
@@ -271,3 +273,25 @@ def test_escalating_a_chat_that_is_already_escalated_changes_nothing() -> None:
     )
 
     assert again is d
+
+
+@pytest.mark.parametrize(
+    ("order_id", "scenario_id"),
+    [("ORD-77812", 5), ("ORD-77544", 1), ("ORD-76102", 3)],
+)
+def test_the_chat_opens_the_fault_the_picked_order_points_to(
+    order_id: str, scenario_id: int
+) -> None:
+    # The eSIM is Nova's eSIM fault; the top-up that never arrived is Soob's payment fault; the
+    # add-on that never applied is the bundle fault. None of them may open as Nova's eSIM fault.
+    d = engine.escalate_from_chat(
+        engine.create_initial_data(T0),
+        order_id=order_id,
+        text="It isn't working",
+        locale="en",
+        channel="chat",
+        now=T0,
+    )
+
+    assert d.chat.case_id is not None
+    assert d.cases[d.chat.case_id].scenario_id == scenario_id

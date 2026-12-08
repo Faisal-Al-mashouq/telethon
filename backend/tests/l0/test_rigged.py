@@ -100,3 +100,33 @@ def test_answers_follow_ups_from_the_case_status(status: TrackerStatus | None, e
 
 def test_thanks_after_escalation() -> None:
     assert "welcome" in rigged_answer(said("thanks!", step="escalated"), "en").text
+
+
+def _scenario_statements() -> list[tuple[str, str]]:
+    from app.domain.content import content
+
+    return [
+        (f"{s.id}-{lang}", getattr(s.customer_statement, lang))
+        for s in content().scenarios.values()
+        for lang in ("en", "ar")
+    ]
+
+
+@pytest.mark.parametrize(("label", "text"), _scenario_statements())
+def test_asks_for_the_number_for_every_seeded_complaint(label: str, text: str) -> None:
+    # The chat's suggestion chips and the demo script use these words: each one must reach
+    # verification, or the hero chat stalls on an FAQ answer.
+    assert rigged_answer(said(text), "en").action == "verify", label
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "الشريحة الإلكترونية ما تتفعل، الكود ينقرأ بس الملف ما يتحمل",
+        "التفعيل فشل",
+        "الباقة للحين ما اشتغلت",
+        "الطلب جاري من أمس",
+    ],
+)
+def test_reads_common_arabic_complaints_as_problems(text: str) -> None:
+    assert rigged_answer(said(text), "ar").action == "verify"

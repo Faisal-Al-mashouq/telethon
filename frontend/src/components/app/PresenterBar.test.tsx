@@ -73,6 +73,20 @@ describe("PresenterBar", () => {
     );
   });
 
+  it("posts the fix for a partner that has no portal or agent here, so its loop closes", async () => {
+    // Sahab's open case (Scenario 6) can't be fixed from any screen: Sahab has neither.
+    renderIn("en", <PresenterBar />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Post Sahab Telecom's fix" }),
+    );
+    const ac = useDemo.getState().data.aggregatorCases["AC-1036"];
+    expect(ac.status).toBe("fixed");
+    expect(ac.thread.at(-1)?.author).toBe("sahab-ops");
+    expect(
+      screen.getByRole("button", { name: "No partner fix to post" }),
+    ).toBeDisabled();
+  });
+
   it("starts the big timer", async () => {
     renderIn("en", <PresenterBar />);
     expect(screen.getByRole("timer")).toHaveTextContent("00:00");

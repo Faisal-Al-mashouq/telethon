@@ -59,6 +59,15 @@ describe("useL1Run", () => {
     expect(result.current).toBeUndefined();
   });
 
+  it("asks again only once the last answer is in, so a slow server isn't flooded", async () => {
+    const fetcher = vi.fn(() => new Promise<L1Run | null>(() => {}));
+    renderHook(() => useL1Run("CR-1", true, fetcher));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(L1_POLL_MS * 10);
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("does nothing without a backend", async () => {
     const { result } = renderHook(() => useL1Run("CR-1", true, null));
     await flush();

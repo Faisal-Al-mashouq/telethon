@@ -73,6 +73,19 @@ describe("remoteL0Turn", () => {
     );
   });
 
+  it("asks the server to hold its answer for the chat's typing pause", async () => {
+    const fetch = answering(200, { messages: [{ from: "l0", text: "Hi" }] });
+
+    await remoteL0Turn("en", { baseUrl: BASE, fetch, delayMs: 1440 });
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://api.test/api/customer/l0/reply",
+      expect.objectContaining({
+        body: JSON.stringify({ locale: "en", delayMs: 1440 }),
+      }),
+    );
+  });
+
   it("falls back without a backend", async () => {
     const fetch = vi.fn();
     expect(await remoteL0Turn("en", { baseUrl: undefined, fetch })).toBeNull();

@@ -4,7 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, Pause, Play, RotateCcw, Users } from "lucide-react";
+import {
+  ChevronDown,
+  Pause,
+  Play,
+  RotateCcw,
+  Users,
+  Wrench,
+} from "lucide-react";
+import { PORTAL_AGGREGATOR, aggregators } from "@/data/fixtures";
 import { scenarioIds, scenarios } from "@/data/scenarios";
 import { SentinelPresenterGroup } from "@/features/sentinel/SentinelPresenterGroup";
 import type { ScenarioId } from "@/data/types";
@@ -47,6 +55,23 @@ function useNewestIncidentId(): string | undefined {
   });
 }
 
+/**
+ * The newest open case at a partner that has no portal or agent in the demo (Rawabi, Sahab): only
+ * the presenter can post its fix, or Scenarios 4 and 6 never close.
+ */
+function useOwnerFixCase() {
+  return useDemo((s) => {
+    let newest:
+      { id: string; aggregatorId: string; sentAt: number } | undefined;
+    for (const ac of Object.values(s.data.aggregatorCases)) {
+      if (ac.aggregatorId === PORTAL_AGGREGATOR) continue;
+      if (ac.status === "fixed" || ac.status === "returned") continue;
+      if (!newest || ac.sentAt > newest.sentAt) newest = ac;
+    }
+    return newest;
+  });
+}
+
 function Divider() {
   return <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-ink-line" />;
 }
@@ -63,6 +88,7 @@ export function PresenterBar() {
   const newestIncident = useNewestIncidentId();
   // On Sentinel, the scenario and spawn buttons would add customer-reported cases: swap them out.
   const sentinel = /\/sentinel(\/|$)/.test(usePathname() ?? "");
+  const ownerFix = useOwnerFixCase();
   const [armed, setArmed] = useState(false);
   const disarm = useRef<number | undefined>(undefined);
 
@@ -109,6 +135,21 @@ export function PresenterBar() {
   const spawn = () => {
     whenApplied(useDemo.getState().spawn(SPAWN_COUNT, latestScenario()), () =>
       toast.message(t("toast.spawned", { count: SPAWN_COUNT })),
+    );
+  };
+  const postOwnerFix = () => {
+    if (!ownerFix) return;
+    const store = useDemo.getState();
+    const ac = store.data.aggregatorCases[ownerFix.id];
+    if (!ac) return;
+    const name = l(aggregators[ac.aggregatorId].name);
+    whenApplied(
+      store.postFix(
+        ac.id,
+        `${ac.aggregatorId}-ops`,
+        scenarios[ac.scenarioId].fixNote,
+      ),
+      () => toast.message(t("toast.ownerFixed", { aggregator: name })),
     );
   };
   const reset = () => {
@@ -264,6 +305,24 @@ export function PresenterBar() {
           <span className="w-[5ch] text-start">
             {agentAuto ? t("agent.on") : t("agent.off")}
           </span>
+        </button>
+
+        <button
+          type="button"
+          className={cn(ctl, "disabled:opacity-50")}
+          disabled={!ownerFix}
+          aria-label={
+            ownerFix
+              ? t("ownerFix.label", {
+                  aggregator: l(aggregators[ownerFix.aggregatorId].name),
+                })
+              : t("ownerFix.none")
+          }
+          title={t("ownerFix.hint")}
+          onClick={postOwnerFix}
+        >
+          <Wrench aria-hidden strokeWidth={1.75} />
+          <span className="text-ink-fg-muted">{t("ownerFix.short")}</span>
         </button>
 
         <Divider />

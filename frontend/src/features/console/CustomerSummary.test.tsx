@@ -146,3 +146,40 @@ describe("CustomerSummary", () => {
     });
   });
 });
+
+describe("CustomerSummary, after the chat escalated", () => {
+  it("shows what the customer added in the chat later, as L0 promised them", () => {
+    const s = useDemo.getState();
+    s.chatAppend([{ from: "customer", text: "My eSIM won't activate" }]);
+    s.escalate({
+      orderId: "ORD-77812",
+      text: "My eSIM won't activate",
+      locale: "en",
+      channel: "chat",
+    });
+    s.chatAppend([
+      { from: "l0", textKey: "l0.escalatedEn", widget: "tracker" },
+    ]);
+    s.chatAppend([
+      { from: "customer", text: "I already restarted and reinstalled it" },
+    ]);
+    s.chatAppend([{ from: "l0", textKey: "l0.noted" }]);
+    const { data } = useDemo.getState();
+
+    renderIn(
+      "en",
+      <CustomerSummary data={data} kase={data.cases[data.chat.caseId!]} />,
+    );
+
+    const added = screen.getByRole("list", { name: "Added later in the chat" });
+    expect(added).toHaveTextContent("I already restarted and reinstalled it");
+    expect(added).not.toHaveTextContent("My eSIM won't activate");
+  });
+
+  it("shows nothing extra for a case the chat didn't open", () => {
+    renderCase("CR-24811");
+    expect(
+      screen.queryByRole("list", { name: "Added later in the chat" }),
+    ).not.toBeInTheDocument();
+  });
+});

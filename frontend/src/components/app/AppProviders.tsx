@@ -21,9 +21,10 @@ export function AppProviders({
   const dir = dirOf(locale);
   // Toasts echo staff decisions; a customer must never see "Approved and sent".
   const customerView = /^\/[a-z]{2}\/chat(\/|$)/.test(usePathname() ?? "");
+  // The chat follows only the customer's own view of the demo; every other screen, the whole of it.
   useEffect(() => {
-    void hydrateDemo();
-  }, []);
+    void hydrateDemo(customerView ? "customer" : "staff");
+  }, [customerView]);
   useEffect(() => {
     if (customerView) toast.dismiss();
   }, [customerView]);

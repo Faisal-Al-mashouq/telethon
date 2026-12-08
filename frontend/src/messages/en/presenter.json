@@ -57,6 +57,13 @@
   "toast": {
     "triggered": "New case from a customer: {title}",
     "spawned": "{count} more customers reported the same fault",
-    "reset": "Demo reset"
+    "reset": "Demo reset",
+    "ownerFixed": "{aggregator} posted its fix"
+  },
+  "ownerFix": {
+    "label": "Post {aggregator}'s fix",
+    "none": "No partner fix to post",
+    "short": "Partner fix",
+    "hint": "Rawabi and Sahab have no portal or agent in the demo: post the fix for their newest open case"
   }
 }

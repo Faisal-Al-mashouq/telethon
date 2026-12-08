@@ -1,5 +1,7 @@
 """A minimal client for any OpenAI-compatible chat completions API (Groq, OpenRouter, vLLM...)."""
 
+import time
+from collections import deque
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -62,3 +64,29 @@ class ChatCompletions:
         if not isinstance(content, str) or not content.strip():
             raise LLMError("L0 model answered with no text")
         return content
+
+
+class CallBudget:
+    """At most `per_minute` model calls in any 60 seconds; past that, LLMError, so L0 answers by
+    its rules. Unauthenticated customers reach the model, and this keeps them from draining the
+    provider's quota before or during the demo."""
+
+    def __init__(
+        self,
+        complete: Complete,
+        per_minute: int,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._complete = complete
+        self._per_minute = per_minute
+        self._clock = clock
+        self._calls: deque[float] = deque()
+
+    async def __call__(self, messages: list[Message]) -> str:
+        now = self._clock()
+        while self._calls and now - self._calls[0] >= 60:
+            self._calls.popleft()
+        if len(self._calls) >= self._per_minute:
+            raise LLMError("L0 model call budget spent for this minute")
+        self._calls.append(now)
+        return await self._complete(messages)

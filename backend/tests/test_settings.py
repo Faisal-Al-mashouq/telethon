@@ -240,3 +240,30 @@ def test_sentinel_cost_per_contact_defaults_to_11_and_reads_the_environment() ->
 def test_sentinel_cost_per_contact_must_be_positive(raw: str) -> None:
     with pytest.raises(SettingsError, match="SENTINEL_COST_PER_CONTACT_SAR"):
         load_settings({"SENTINEL_COST_PER_CONTACT_SAR": raw})
+
+
+def test_accepts_several_frontend_origins() -> None:
+    # The same front end opened as localhost, 127.0.0.1 or the laptop's LAN address (a phone).
+    s = load_settings(
+        {"FRONTEND_ORIGIN": "http://localhost:3700, http://127.0.0.1:3700/,http://192.168.1.5:3700"}
+    )
+
+    assert s.frontend_origins == (
+        "http://localhost:3700",
+        "http://127.0.0.1:3700",
+        "http://192.168.1.5:3700",
+    )
+
+
+def test_one_origin_is_a_list_of_one() -> None:
+    assert Settings().frontend_origins == ("http://localhost:3100",)
+
+
+def test_production_checks_every_origin() -> None:
+    with pytest.raises(SettingsError, match="https"):
+        load_settings({**PROD, "FRONTEND_ORIGIN": "https://demo.example.com,http://10.0.0.2:3000"})
+
+
+def test_every_origin_must_be_a_web_origin() -> None:
+    with pytest.raises(SettingsError, match="http"):
+        load_settings({"FRONTEND_ORIGIN": "http://localhost:3700,ftp://x"})

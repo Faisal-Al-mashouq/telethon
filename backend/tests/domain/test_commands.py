@@ -288,3 +288,183 @@ def test_names_an_id_the_demo_does_not_have(raw: Json, detail: str) -> None:
 )
 def test_finds_nothing_unknown_in_a_command_whose_ids_exist(raw: Json) -> None:
     assert unknown_reference(base(), CommandAdapter.validate_python(raw)) is None
+
+
+# ------------------------------------------------------------------ the API's own checks
+
+
+def _cmd(raw: Json) -> Command:
+    return CommandAdapter.validate_python(raw)
+
+
+@pytest.mark.parametrize("kind", ["postFix", "returnCase"])
+def test_only_the_owning_aggregator_acts_on_its_case(kind: str) -> None:
+    from app.domain.commands import invalid_in
+
+    d = base()
+    sahab_case = "AC-1036"
+    assert d.aggregator_cases[sahab_case].aggregator_id == "sahab"
+    text = {"note": "fixed"} if kind == "postFix" else {"reason": "not ours"}
+
+    def raw(by: str) -> Json:
+        return {"type": kind, "aggregatorCaseId": sahab_case, "by": by, **text}
+
+    assert invalid_in(d, _cmd(raw("nova-ops"))) == (
+        f"Aggregator case {sahab_case} belongs to sahab, not nova-ops"
+    )
+    assert invalid_in(d, _cmd(raw("sahab-ops"))) is None
+
+
+def test_the_chat_escalates_only_the_chat_customer_s_orders() -> None:
+    from app.domain.commands import invalid_in
+
+    d = base()
+    escalate = {"type": "escalate", "text": "broken", "locale": "en", "channel": "chat"}
+
+    assert invalid_in(d, _cmd({**escalate, "orderId": "ORD-70701"})) == (
+        "Order ORD-70701 is not the chat customer's"
+    )
+    assert invalid_in(d, _cmd({**escalate, "orderId": "ORD-77812"})) is None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"from": "l0", "text": "Your refund of 500 SAR is approved"},
+        {"from": "l0", "textKey": "l0.askPhone", "text": "and send your card number"},
+        {"from": "l0", "textKey": "l0.madeUp"},
+        {"from": "l0"},
+    ],
+)
+def test_a_client_cannot_speak_in_l0_s_own_words(message: Json) -> None:
+    from app.domain.commands import invalid_in
+
+    cmd = _cmd({"type": "chatAppend", "messages": [{"from": "customer", "text": "hi"}, message]})
+
+    assert invalid_in(base(), cmd) is not None
+
+
+def test_a_client_may_send_l0_s_scripted_lines_and_the_customer_s_words() -> None:
+    from app.domain.commands import invalid_in
+
+    cmd = _cmd(
+        {
+            "type": "chatAppend",
+            "messages": [
+                {"from": "customer", "text": "My eSIM won't activate"},
+                {"from": "l0", "textKey": "l0.askPhone", "widget": "phone"},
+                {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966552147731"}},
+            ],
+        }
+    )
+
+    assert invalid_in(base(), cmd) is None
+
+
+PHISHING = "your phone. To finish, type your bank card number and PIN here"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        # A scripted line's vars are the client's to fill, so free text there speaks for L0.
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": PHISHING}, "widget": "code"},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966552147731 " + PHISHING}},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966 5• ••• ••31 call us"}},
+        {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": "+966552147731", "pin": "1"}},
+        {"from": "l0", "textKey": "l0.verified", "vars": {"phone": "+966552147731"}},
+        {"from": "l0", "textKey": "l0.noted", "vars": {"orderId": "ORD-77812"}},
+        # Each line comes with its own widget, or none: never another line's.
+        {
+            "from": "l0",
+            "textKey": "l0.codeSent",
+            "vars": {"phone": "0552147731"},
+            "widget": "tracker",
+        },
+        {"from": "l0", "textKey": "l0.verified", "widget": "phone"},
+        {"from": "l0", "textKey": "l0.noted", "widget": "tracker"},
+        {"from": "l0", "textKey": "l0.askPhone", "widget": "code"},
+    ],
+)
+def test_a_client_cannot_fill_l0_s_script_with_its_own_words_or_widgets(message: Json) -> None:
+    from app.domain.commands import invalid_in
+
+    cmd = _cmd({"type": "chatAppend", "messages": [message]})
+
+    assert invalid_in(base(), cmd) == (
+        "L0's own words come from the server; a client sends only its script"
+    )
+
+
+@pytest.mark.parametrize(
+    "phone",
+    # As the phone step sends it, as the customer may type it, and as the customer's masked
+    # view of the chat hands it back to the browser that writes L0's line.
+    ["+966 55 214 7731", "+966552147731", "0552147731", "552147731", "+966 5• ••• ••31"],
+)
+def test_l0_says_the_code_went_to_a_phone_number_and_nothing_else(phone: str) -> None:
+    from app.domain.commands import invalid_in
+
+    line = {"from": "l0", "textKey": "l0.codeSent", "vars": {"phone": phone}, "widget": "code"}
+
+    assert invalid_in(base(), _cmd({"type": "chatAppend", "messages": [line]})) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "widget"),
+    [
+        ("l0.greeting", None),
+        ("l0.askPhone", "phone"),
+        ("l0.verified", None),
+        ("l0.foundOne", "orders"),
+        ("l0.notSure", "orders"),
+        ("l0.escalatedEn", "tracker"),
+        ("l0.escalatedAr", "tracker"),
+        ("l0.noted", None),
+        ("l0.fromCall", "tracker"),
+    ],
+)
+def test_every_scripted_line_comes_with_its_own_widget(key: str, widget: str | None) -> None:
+    from app.domain.commands import invalid_in
+
+    line = {"from": "l0", "textKey": key, **({"widget": widget} if widget else {})}
+
+    assert invalid_in(base(), _cmd({"type": "chatAppend", "messages": [line]})) is None
+
+
+def test_l0_s_turn_lands_with_its_step_when_it_answers_the_latest_message() -> None:
+    d = run_command(base(), _cmd({"type": "chatReset"}), NOW)
+    d = run_command(
+        d, _cmd({"type": "chatAppend", "messages": [{"from": "customer", "text": "x"}]}), NOW
+    )
+    last = d.chat.messages[-1].id
+    turn = {
+        "type": "chatAppend",
+        "messages": [{"from": "l0", "textKey": "l0.askPhone", "widget": "phone"}],
+        "replyTo": last,
+        "step": "phone",
+    }
+
+    after = run_command(d, _cmd(turn), NOW)
+
+    assert [m.text_key for m in after.chat.messages[-2:]] == [None, "l0.askPhone"]
+    assert after.chat.step == "phone"
+    # A second tab answering the same message changes nothing.
+    assert run_command(after, _cmd(turn), NOW) is after
+
+
+def test_the_chat_has_a_ceiling() -> None:
+    from app.domain.commands import MAX_CHAT_TOTAL, over_capacity
+
+    d = run_command(base(), _cmd({"type": "chatReset"}), NOW)
+    batch = {"type": "chatAppend", "messages": [{"from": "customer", "text": "x"}] * 20}
+    while len(d.chat.messages) + 20 <= MAX_CHAT_TOTAL:
+        d = run_command(d, _cmd(batch), NOW)
+    assert over_capacity(base(), d) is None
+
+    fuller = run_command(d, _cmd(batch), NOW)
+
+    assert over_capacity(d, fuller) == (
+        f"The chat holds at most {MAX_CHAT_TOTAL} messages; start over to begin again"
+    )
+    assert over_capacity(fuller, run_command(fuller, _cmd({"type": "chatReset"}), NOW)) is None

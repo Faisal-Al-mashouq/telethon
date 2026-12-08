@@ -54,7 +54,8 @@
     "viewIncident": "عرض الحادثة",
     "revealName": "إظهار الاسم (يُسجَّل)",
     "revealPhone": "إظهار رقم الجوال (يُسجَّل)",
-    "noStatement": "لم تُسجَّل أي إفادة."
+    "noStatement": "لم تُسجَّل أي إفادة.",
+    "addedLater": "أضافه العميل لاحقًا في المحادثة"
   },
   "verdict": {
     "heading": "حكم L1",
@@ -96,7 +97,6 @@
     "trace": "التتبع",
     "logs": "السجلات",
     "metric": "المؤشر",
-    "openLogfire": "فتح في Logfire",
     "failing": "المرحلة الفاشلة",
     "sides": {
       "soob": "صوب",
@@ -116,7 +116,8 @@
     "steadySummary": "{label}. مستقر حوالي {value}، بلا ارتفاع.",
     "ms": "{value} م.ث",
     "colSpan": "المرحلة",
-    "colDuration": "المدة"
+    "colDuration": "المدة",
+    "sample": "بيانات رصد تجريبية. في التشغيل الفعلي يُفتح كلٌّ منها في Logfire."
   },
   "actions": {
     "heading": "القرار",

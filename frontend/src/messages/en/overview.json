@@ -184,7 +184,8 @@
         "one": "{count} called us anyway",
         "other": "{count} called us anyway"
       },
-      "idle": "{count} lines watched · nothing found yet"
+      "idle": "{count} lines watched · nothing found yet",
+      "clear": "All clear"
     },
     "ai": {
       "title": "AI you can check",

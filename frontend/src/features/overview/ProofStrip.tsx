@@ -86,7 +86,9 @@ export function ProofStrip({
           <Item
             title={t("proof.before.title")}
             value={
-              sentinel.idle ? undefined : formatNumber(sentinel.told, locale)
+              sentinel.idle
+                ? t("proof.before.clear")
+                : formatNumber(sentinel.told, locale)
             }
             caption={
               sentinel.idle
@@ -107,11 +109,7 @@ export function ProofStrip({
               ? undefined
               : formatPercent(avgConfidence, locale)
           }
-          tag={
-            avgConfidence === undefined ? undefined : (
-              <AiTag confidence={avgConfidence} />
-            )
-          }
+          tag={avgConfidence === undefined ? undefined : <AiTag />}
           caption={
             avgConfidence === undefined
               ? t("proof.ai.none")

@@ -46,7 +46,10 @@ describe("ProofStrip", () => {
   it("tags L1's confidence as AI and its 30-day record as sample", () => {
     renderIn("en", <ProofStrip {...props()} />);
     const ai = item("AI you can check");
-    expect(within(ai).getByRole("img", { name: /AI/ })).toBeInTheDocument();
+    expect(ai).toHaveTextContent(/^AI you can check\d+%/);
+    expect(
+      within(ai).getByRole("img", { name: "Written by AI" }),
+    ).toBeVisible();
     expect(ai).toHaveTextContent(/Reviewers kept \d+% of L1's verdicts/);
     expect(within(ai).getByText("Sample · 30 days")).toBeInTheDocument();
   });
@@ -75,7 +78,9 @@ describe("ProofStrip", () => {
       "en",
       <ProofStrip {...props()} sentinel={sentinelSummary(openingSnapshot)} />,
     );
-    expect(item("Found before the call")).toHaveTextContent(
+    const before = item("Found before the call");
+    expect(before).toHaveTextContent("All clear");
+    expect(before).toHaveTextContent(
       "12,000 lines watched · nothing found yet",
     );
   });

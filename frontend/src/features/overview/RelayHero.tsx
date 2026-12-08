@@ -46,10 +46,7 @@ export function RelayHero({
   const href = (path: string) => `/${locale}/${path}`;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="space-y-4 rounded-xl border border-line px-4 pt-3.5 pb-4"
-    >
+    <section aria-labelledby={headingId} className="space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <div className="space-y-0.5">
           <h2 id={headingId} className="text-sm font-semibold">

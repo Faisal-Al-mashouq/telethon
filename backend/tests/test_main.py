@@ -111,7 +111,7 @@ async def test_shutting_down_ends_every_stream() -> None:
 
     with store.subscribe() as sub:
         assert await sub.next() is None
-    with sentinel.subscribe() as sentinel_sub:
+    async with sentinel.subscribe() as sentinel_sub:
         assert await sentinel_sub.next() is None
 
 

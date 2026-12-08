@@ -15,8 +15,8 @@ import asyncio
 import logging
 import threading
 from collections import deque
-from collections.abc import Awaitable, Callable, Generator, Iterable
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
+from contextlib import asynccontextmanager
 from typing import Annotated, NamedTuple
 
 import anyio
@@ -67,6 +67,8 @@ class SentinelSubscription:
         self._notices: deque[Frame] = deque(maxlen=NOTICE_QUEUE)
         self._closed = False
         self._wake = asyncio.Event()
+        # Set by the stream on its way out, without the runtime's lock; pruned on the next change.
+        self.left = False
 
     def _put(self, snapshot: Frame | None, notices: tuple[Frame, ...], closed: bool) -> None:
         if snapshot is not None:
@@ -128,7 +130,7 @@ class SentinelRuntime:
     @property
     def subscriber_count(self) -> int:
         with self._lock:
-            return len(self._subscribers)
+            return sum(1 for sub in self._subscribers if not sub.left)
 
     def _ready(self) -> int:
         """Builds the seeded world on first use. Returns now. Call under the lock."""
@@ -165,25 +167,31 @@ class SentinelRuntime:
             )
             for n in notices
         ]
-        gone = [sub for sub in self._subscribers if not sub.push(frame, extra)]
+        gone = [sub for sub in self._subscribers if sub.left or not sub.push(frame, extra)]
         self._subscribers.difference_update(gone)
 
-    @contextmanager
-    def subscribe(self) -> Generator[SentinelSubscription]:
-        """Follow the runtime from the running event loop. The first item is the current
-        snapshot."""
-        sub = SentinelSubscription(asyncio.get_running_loop())
+    def _attach(self, sub: SentinelSubscription) -> None:
+        """Queues the current snapshot and starts pushing to `sub`. Takes the lock, which a reset
+        or an inject can hold for most of a second: call it from a worker thread."""
         with self._lock:
+            self._subscribers.difference_update([s for s in self._subscribers if s.left])
             if self._closed:
                 sub.push(None, closed=True)
             else:
                 sub.push(self._snapshot_frame(self._ready()))
                 self._subscribers.add(sub)
+
+    @asynccontextmanager
+    async def subscribe(self) -> AsyncGenerator[SentinelSubscription]:
+        """Follow the runtime from the running event loop. The first item is the current
+        snapshot. Never takes the lock on the loop: joining runs in a worker thread, and leaving
+        only flags the subscription."""
+        sub = SentinelSubscription(asyncio.get_running_loop())
         try:
+            await anyio.to_thread.run_sync(self._attach, sub)
             yield sub
         finally:
-            with self._lock:
-                self._subscribers.discard(sub)
+            sub.left = True
 
     def close(self) -> None:
         """Ends every stream and refuses new ones. Called on shutdown."""

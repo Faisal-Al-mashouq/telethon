@@ -1,6 +1,8 @@
 import asyncio
 import json
 import logging
+import threading
+from types import TracebackType
 
 import anyio
 import pytest
@@ -82,7 +84,7 @@ def test_precase_pages_are_copies(runtime: SentinelRuntime, clock: FakeClock) ->
 async def test_a_stream_gets_the_snapshot_then_the_change_and_its_notices(
     runtime: SentinelRuntime, clock: FakeClock
 ) -> None:
-    with runtime.subscribe() as sub:
+    async with runtime.subscribe() as sub:
         first = await sub.next()
         assert first is not None
         assert [(f.event, f.revision) for f in first] == [("snapshot", 1)]
@@ -101,13 +103,63 @@ async def test_a_stream_gets_the_snapshot_then_the_change_and_its_notices(
 
 @pytest.mark.anyio
 async def test_closing_ends_every_stream_and_refuses_new_ones(runtime: SentinelRuntime) -> None:
-    with runtime.subscribe() as sub:
+    async with runtime.subscribe() as sub:
         await sub.next()
         runtime.close()
         assert await sub.next() is None
-    with runtime.subscribe() as late:
+    async with runtime.subscribe() as late:
         assert await late.next() is None
     assert runtime.subscriber_count == 0
+
+
+class SpyLock:
+    """A lock that records which threads took it."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.threads: list[int] = []
+
+    def __enter__(self) -> None:
+        self.threads.append(threading.get_ident())
+        self._lock.acquire()
+
+    def __exit__(
+        self, kind: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self._lock.release()
+
+
+@pytest.mark.anyio
+async def test_joining_and_leaving_a_stream_never_takes_the_lock_on_the_event_loop(
+    runtime: SentinelRuntime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime.prepare()
+    spy = SpyLock()
+    monkeypatch.setattr(runtime, "_lock", spy)
+    loop_thread = threading.get_ident()
+    async with runtime.subscribe() as sub:
+        first = await sub.next()
+        assert first is not None and first[0].event == "snapshot"
+    taken = list(spy.threads)
+    assert taken, "the first snapshot is built under the lock"
+    assert loop_thread not in taken
+    assert runtime.subscriber_count == 0
+
+
+@pytest.mark.anyio
+async def test_a_left_stream_is_dropped_on_the_next_change(
+    runtime: SentinelRuntime, clock: FakeClock
+) -> None:
+    async with runtime.subscribe() as stays:
+        async with runtime.subscribe():
+            pass
+        assert runtime.subscriber_count == 1
+        runtime.inject("payment")
+        clock.advance(500)
+        runtime.tick()
+        await asyncio.sleep(0)
+        assert await stays.next() is not None
+        assert runtime._subscribers == {stays}
 
 
 @pytest.mark.anyio

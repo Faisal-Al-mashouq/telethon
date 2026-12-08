@@ -71,7 +71,7 @@ async def stream(runtime: SentinelDep, settings: SettingsDep) -> AsyncIterable[S
     await anyio.to_thread.run_sync(runtime.prepare)  # build the world off the event loop
     retry: int | None = RECONNECT_MS
     deadline = anyio.current_time() + settings.stream_max_seconds
-    with runtime.subscribe() as sub:
+    async with runtime.subscribe() as sub:
         while True:
             frames = None
             # No yield inside the cancel scope: it must not span the consumer's code.

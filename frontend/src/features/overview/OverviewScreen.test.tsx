@@ -133,7 +133,7 @@ describe("OverviewScreen", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.getAllByText(/12,000 lines watched/)).toHaveLength(1);
+    expect(screen.getAllByText(/12,000 pilot lines watched/)).toHaveLength(1);
   });
 
   it("sets every card on an opaque surface, as on Sentinel and Scorecard", () => {

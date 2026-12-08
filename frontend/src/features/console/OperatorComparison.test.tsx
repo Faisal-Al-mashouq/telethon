@@ -13,7 +13,7 @@ describe("OperatorComparison", () => {
       screen.getByRole("heading", { name: "Across operators" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("eSIM profiles released since 09:40"),
+      screen.getByText("eSIM profiles released in the last 3 hours"),
     ).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(3);

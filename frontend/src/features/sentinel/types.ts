@@ -40,8 +40,8 @@ export interface SentinelEventLine {
   ts: number;
   type: string; // EventType
   subscriberId?: string; // hashed, 16 hex
-  /** Language-neutral tokens only (model, firmware, "eSIM B", cell id, route id) joined by " · ",
-   *  e.g. "Pixel 9a · A15-2412 · eSIM B". Never words that need translating, never personal data.
+  /** Language-neutral tokens only (model, firmware, "pool B", cell id, route id) joined by " · ",
+   *  e.g. "Galaxy A56 5G · A566BXXS6CZK2 · pool B". Never words that need translating, never personal data.
    *  Rendered inside <bdi dir="ltr">. */
   label?: string;
   mark?: TickerMark;
@@ -113,7 +113,7 @@ export interface Triangulation {
 }
 
 export interface CohortRow {
-  label: Localized; // e.g. "Pixel 9a · A15-2412 · vendor B"
+  label: Localized; // e.g. "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B"
   n: number;
   affected: number;
   rate: number; // 0..1
@@ -161,6 +161,8 @@ export interface NotificationPreview {
   };
   byLanguage: Record<Locale, number>; // affected customers per stored language
   lastSentAt?: number;
+  /** SMS sender ID: the brand on most of the incident's lines ("NovaMobile"). */
+  sender?: string;
 }
 
 export interface SentinelIncident {

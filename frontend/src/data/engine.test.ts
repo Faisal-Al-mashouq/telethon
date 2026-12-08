@@ -16,6 +16,7 @@ import {
   triggerScenario,
 } from "./engine";
 import { reviewQueue, stageAt } from "./selectors";
+import { scenarios } from "./scenarios";
 
 const T0 = new Date(2026, 11, 7, 11, 0).getTime();
 const SEC = 1000;
@@ -49,6 +50,19 @@ describe("createInitialData", () => {
     const incident = queue.find((e) => e.kind === "incident");
     expect(incident?.customerCount).toBe(3);
     expect(incident?.incidentId).toBe("INC-0409");
+  });
+
+  it("gives each seeded case in one scenario its customer's own words", () => {
+    // INC-0409's three Rawabi SIM cases must not read like one complaint pasted three times.
+    const d = createInitialData(T0);
+    const texts = Object.values(d.cases)
+      .filter((c) => c.incidentId === "INC-0409")
+      .map((c) => c.statement.text);
+    expect(texts).toHaveLength(3);
+    expect(new Set(texts).size).toBe(3);
+    expect(d.cases["CR-24818"].statement.text).toBe(
+      scenarios[4].customerStatement[d.customers["c03"].language],
+    );
   });
 
   it("starts with one open and two closed aggregator cases", () => {

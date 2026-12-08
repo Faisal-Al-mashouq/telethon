@@ -123,7 +123,7 @@ export function createInitialData(now: number): DemoData {
       orderId,
       channel: s.channel,
       statement: {
-        text: scenario.customerStatement[customer.language],
+        text: (s.statement ?? scenario.customerStatement)[customer.language],
         locale: customer.language,
       },
       openedAt,

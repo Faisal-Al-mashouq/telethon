@@ -322,3 +322,9 @@ def test_the_chat_opens_the_fault_the_picked_order_points_to(
 
     assert d.chat.case_id is not None
     assert d.cases[d.chat.case_id].scenario_id == scenario_id
+
+
+def test_each_seeded_case_in_one_incident_has_its_own_words() -> None:
+    d = engine.create_initial_data(T0)
+    texts = [c.statement.text for c in d.cases.values() if c.incident_id == "INC-0409"]
+    assert len(texts) == 3 and len(set(texts)) == 3

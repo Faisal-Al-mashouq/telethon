@@ -36,12 +36,16 @@ export function formatTimer(ms: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+/** Every clock and date on screen is Riyadh time, whatever zone the laptop is set to. */
+export const TIME_ZONE = "Asia/Riyadh";
+
 const clockFormats = new Map<Locale, Intl.DateTimeFormat>();
 
 export function formatClock(at: number, locale: Locale): string {
   let f = clockFormats.get(locale);
   if (!f) {
     f = new Intl.DateTimeFormat(intlLocale[locale], {
+      timeZone: TIME_ZONE,
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
@@ -100,13 +104,26 @@ export function formatPercent(fraction: number, locale: Locale): string {
 
 const dayTimeFormats = new Map<Locale, Intl.DateTimeFormat>();
 
+/** "2026-12-08": the calendar day in Riyadh. */
+const riyadhDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function sameDay(a: number, b: number): boolean {
-  const x = new Date(a);
-  const y = new Date(b);
-  return (
-    x.getFullYear() === y.getFullYear() &&
-    x.getMonth() === y.getMonth() &&
-    x.getDate() === y.getDate()
+  return riyadhDay.format(a) === riyadhDay.format(b);
+}
+
+/** The hour of the day (0-23) in Riyadh. */
+export function riyadhHour(at: number): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: TIME_ZONE,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at),
   );
 }
 
@@ -116,6 +133,7 @@ export function formatWhen(at: number, now: number, locale: Locale): string {
   let f = dayTimeFormats.get(locale);
   if (!f) {
     f = new Intl.DateTimeFormat(intlLocale[locale], {
+      timeZone: TIME_ZONE,
       calendar: "gregory",
       day: "numeric",
       month: "short",

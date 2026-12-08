@@ -10,7 +10,7 @@ describe("LinkedChange", () => {
     expect(screen.getByText("Config change")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs",
+        "Nova Mobile changed SM-DP+ profile template NM-ESIM-T17 → T18 for pool B",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Nova Mobile")).toBeInTheDocument();

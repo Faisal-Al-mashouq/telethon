@@ -131,7 +131,11 @@ export function ChatScreen({ replyDelayMs = 900 }: { replyDelayMs?: number }) {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--presenter-h))] w-full max-w-md flex-col bg-canvas md:border-x md:border-line">
+    // Below md the chat is the page; from md it fills the PhoneFrame the chat page wraps it in.
+    <div
+      data-chat-root
+      className="mx-auto flex h-[calc(100dvh-var(--presenter-h))] w-full max-w-md flex-col bg-canvas md:h-full md:max-w-none"
+    >
       <ChatHeader
         inCall={view === "call"}
         onCall={

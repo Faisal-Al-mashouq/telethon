@@ -159,7 +159,7 @@
     "heading": "Sentinel",
     "tagline": "finds faults before anyone calls",
     "open": "Open Sentinel",
-    "clear": "All clear · {count} lines watched",
+    "clear": "All clear · {count} pilot lines watched",
     "pending": "Connecting…",
     "lost": "Not answering right now · retrying",
     "label": "Sentinel's lane",

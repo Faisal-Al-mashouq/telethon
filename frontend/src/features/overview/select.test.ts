@@ -498,7 +498,8 @@ describe("laneStatus", () => {
 
 describe("dayPart", () => {
   it("splits the day into morning, afternoon and evening", () => {
-    const at = (h: number) => new Date(2026, 11, 7, h, 0).getTime();
+    // Riyadh hours (UTC+3), so the greeting follows Riyadh, not the laptop.
+    const at = (h: number) => Date.UTC(2026, 11, 7, h - 3, 0);
     expect(dayPart(at(6))).toBe("morning");
     expect(dayPart(at(13))).toBe("afternoon");
     expect(dayPart(at(19))).toBe("evening");

@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { McpActivity, Locale } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { intlLocale } from "@/lib/format";
+import { TIME_ZONE, intlLocale } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { StatePanel } from "@/components/ui/StatePanel";
 
@@ -19,6 +19,7 @@ function formatClockSeconds(at: number, locale: Locale) {
   let f = secondFormats.get(locale);
   if (!f) {
     f = new Intl.DateTimeFormat(intlLocale[locale], {
+      timeZone: TIME_ZONE,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",

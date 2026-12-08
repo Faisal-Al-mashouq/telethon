@@ -89,7 +89,7 @@
       "payment": { "id": "pay-R30A91", "state": "CAPTURED", "amount": "30.00 SAR", "detail": "Paid at order time." },
       "aggregator": {
         "state": "degraded",
-        "detail": "Rawabi provisioning: HLR adapter queue backed up since yesterday 17:20.",
+        "detail": "Rawabi provisioning: HLR adapter queue backed up since yesterday.",
         "errorRate": "n/a (jobs pending, not failing)"
       },
       "deploys": [],
@@ -111,11 +111,11 @@
         "steps": ["order.lookup ok", "nova.create_esim_order ok", "esim.deliver_activation_code ok", "nova.get_esim_status: profile not released"],
         "detail": "Soob delivered the activation code; Nova's API still reports the profile as not released, so the phone has nothing to download."
       },
-      "payment": { "id": "pay-E89C14", "state": "CAPTURED", "amount": "89.00 SAR", "detail": "Paid; no refund needed yet." },
+      "payment": { "id": "pay_3e7a90c41b58d2", "state": "CAPTURED", "amount": "287.50 SAR (250.00 + 37.50 VAT)", "detail": "Paid at checkout (applepay, rrn=•••••••40817, auth=7KQ2MD); no refund needed yet." },
       "aggregator": {
         "state": "degraded",
-        "detail": "Nova's status API: eSIM profile release degraded since 09:40.",
-        "errorRate": "0 of 23 eSIM profiles released since 09:40"
+        "detail": "Nova's status API: eSIM profile release degraded in the last 3 hours.",
+        "errorRate": "0 of 23 eSIM profiles released in the last 3 hours"
       },
       "deploys": [
         { "id": "dep-api-1192", "service": "soob-api", "version": "v5.13.0", "minutesAgo": 4380, "note": "partner dashboard filters" }
@@ -164,10 +164,10 @@
       "metric": { "service": "sahab-pgw", "name": "data_sessions" },
       "order": {
         "state": "ACTIVE",
-        "steps": ["bundle.purchase ok", "provisioning.check ok", "bundle active since 08:12", "0 MB used"],
+        "steps": ["bundle.purchase ok", "provisioning.check ok", "bundle active, 0 data sessions since activation", "0 MB used"],
         "detail": "Bundle SAHAB-DATA-25 is active with 25 GB left."
       },
-      "payment": { "id": "pay-S25D77", "state": "CAPTURED", "amount": "25.00 SAR", "detail": "Paid; bundle delivered." },
+      "payment": { "id": "pay_b14d6f02e9a73c", "state": "CAPTURED", "amount": "95.00 SAR", "detail": "Paid; bundle delivered." },
       "aggregator": {
         "state": "operational",
         "detail": "Sahab core and packet gateway healthy; the customer's cell serves ~150 sessions/min.",

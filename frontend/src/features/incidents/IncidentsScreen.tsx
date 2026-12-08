@@ -9,9 +9,15 @@ import { useScreenState } from "@/components/app/useScreenState";
 import { AiTag } from "@/components/domain/AiTag";
 import { OwnerChip } from "@/components/domain/OwnerChip";
 import { SlaTimer } from "@/components/domain/SlaTimer";
+import { Inbox } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { scenarios } from "@/data/scenarios";
+import {
+  sentinelBackend,
+  useSentinelSnapshot,
+} from "@/features/overview/useSentinelSnapshot";
+import { HistoryPanel } from "@/features/sentinel/HistoryPanel";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { useNow } from "@/store/clock";
@@ -73,12 +79,21 @@ export function IncidentsScreen() {
       />
 
       {state === "empty" || rows.length === 0 ? (
-        <div className="rounded-lg border border-line bg-surface shadow-e1">
-          <StatePanel
-            kind="empty"
-            title={t("list.emptyTitle")}
-            body={t("list.emptyBody")}
+        // One line: the Sentinel section below keeps the page from looking empty.
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-e1"
+        >
+          <Inbox
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-fg-subtle"
           />
+          <p className="min-w-0 text-sm">
+            <span className="font-semibold text-fg">
+              {t("list.emptyTitle")}
+            </span>
+            <span className="text-fg-muted"> · {t("list.emptyBody")}</span>
+          </p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-e1">
@@ -107,7 +122,31 @@ export function IncidentsScreen() {
           </table>
         </div>
       )}
+      <SentinelSection now={now} />
     </PageContainer>
+  );
+}
+
+/** Asks Sentinel's state rarely: only the cost per contact is needed, to match its page. */
+const SENTINEL_POLL_MS = 30_000;
+/** SENTINEL_COST_PER_CONTACT_SAR's default, when Sentinel isn't there to ask. */
+const DEFAULT_COST_PER_CONTACT_SAR = 6.59;
+
+/**
+ * What Sentinel found before anyone called, from its own sample week. Kept apart from the relay
+ * incidents above: the two customer counts are never added together.
+ */
+function SentinelSection({ now }: { now: number }) {
+  const feed = useSentinelSnapshot(sentinelBackend, SENTINEL_POLL_MS);
+  const live = feed.status === "live" ? feed.snapshot : undefined;
+  return (
+    <HistoryPanel
+      variant="compact"
+      now={live?.now ?? now}
+      costPerContactSar={
+        live?.assumptions.costPerContactSar ?? DEFAULT_COST_PER_CONTACT_SAR
+      }
+    />
   );
 }
 

@@ -153,7 +153,7 @@ PLAYBOOKS: dict[PlaybookId, PlaybookSpec] = {
     ),
     "PB-08": _pb(
         "PB-08",
-        ("Issue a SAR 20 credit", "إضافة رصيد 20 ريال"),
+        ("Issue a SAR 20 credit", "إضافة رصيد 20 ر.س"),
         ("The credit is in the ledger", "الرصيد مسجّل في الدفتر"),
         "medium",
         "soob",

@@ -55,6 +55,24 @@ describe("SentinelScreen", () => {
     expect(screen.queryByRole("log")).not.toBeInTheDocument();
   });
 
+  it("still shows the last seven days in local mode, so the page is never empty", () => {
+    configureSentinelBackend(undefined);
+    renderIn("en", <SentinelScreen />);
+    expect(
+      screen.getByRole("heading", {
+        name: "Caught and fixed earlier · last 7 days",
+      }),
+    ).toBeInTheDocument();
+    const rows = within(
+      screen.getByRole("table", {
+        name: "Incidents Sentinel caught in the last 7 days, newest first",
+      }),
+    ).getAllByRole("row");
+    expect(rows).toHaveLength(9);
+    // The local default cost: SAR 11 per avoided contact.
+    expect(screen.getByText("SAR 2,167")).toBeInTheDocument();
+  });
+
   it("says the same in Arabic", () => {
     configureSentinelBackend(undefined);
     renderIn("ar", <SentinelScreen />);
@@ -87,9 +105,13 @@ describe("SentinelScreen", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Sentinel",
     );
-    expect(screen.getByText("All clear")).toBeInTheDocument();
+    expect(screen.getByText("All clear today")).toBeInTheDocument();
+    expect(screen.getByText("0 pre-cases open")).toBeInTheDocument();
+    expect(screen.getByText("Today · live")).toBeInTheDocument();
     expect(
-      screen.getByText("12,000 subscribers watched, 0 pre-cases."),
+      screen.getByRole("heading", {
+        name: "Caught and fixed earlier · last 7 days",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole("log")).toBeInTheDocument();
     expect(screen.getByTestId("sentinel-side")).toHaveClass("sticky");
@@ -109,10 +131,16 @@ describe("SentinelScreen", () => {
     live();
     renderIn("en", <SentinelScreen />);
     push(esimAwaitingSnapshot);
-    expect(screen.queryByText("All clear")).not.toBeInTheDocument();
+    expect(screen.queryByText("All clear today")).not.toBeInTheDocument();
+    // The history moves below the incident instead of disappearing.
+    expect(
+      screen.getByRole("heading", {
+        name: "Caught and fixed earlier · last 7 days",
+      }),
+    ).toBeInTheDocument();
     const detail = screen.getByRole("article");
     expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "eSIM downloads failing on Pixel 9a",
+      "eSIM downloads failing on Galaxy A56 5G",
     );
     const approve = screen.getByRole("button", {
       name: "Approve and fix 312 customers",
@@ -126,10 +154,10 @@ describe("SentinelScreen", () => {
     live();
     renderIn("en", <SentinelScreen />);
     push(esimAwaitingSnapshot);
-    await userEvent.click(screen.getByRole("button", { name: /route B/ }));
+    await userEvent.click(screen.getByRole("button", { name: /PSP-2/ }));
     expect(
       within(screen.getByRole("article")).getByRole("heading", { level: 2 }),
-    ).toHaveTextContent("Payments captured on gateway route B");
+    ).toHaveTextContent("Card payments via PSP-2 captured, no order created");
   });
 
   it("brings a newly published incident into view and announces it", () => {
@@ -153,8 +181,32 @@ describe("SentinelScreen", () => {
         incidents: [esimAwaitingSnapshot.incidents[1]],
       }),
     );
-    expect(screen.queryByText("All clear")).not.toBeInTheDocument();
+    expect(screen.queryByText("All clear today")).not.toBeInTheDocument();
     expect(screen.getByRole("article")).toHaveTextContent("Fixed");
+  });
+
+  it("never adds the sample history to today's live tiles", () => {
+    live();
+    renderIn("en", <SentinelScreen />);
+    push(fullDemoSnapshot);
+    const tiles = screen.getByRole("region", {
+      name: "Sentinel headline numbers",
+    });
+    expect(within(tiles).getByText("761")).toBeInTheDocument();
+    expect(within(tiles).getByText("SAR 8,261")).toBeInTheDocument();
+  });
+
+  it("lays out the history in Arabic too", () => {
+    live();
+    renderIn("ar", <SentinelScreen />);
+    push(openingSnapshot);
+    expect(screen.getByText("كل شي سليم اليوم")).toBeInTheDocument();
+    expect(screen.getByText("اليوم · مباشر")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "لقطها وصلّحها قبل اليوم · آخر 7 أيام",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("lists the customers who need a person", () => {

@@ -83,8 +83,8 @@ def test_make_order_uses_the_scenarios_aggregator_and_product() -> None:
         "product": {"en": "Nova 5G Unlimited eSIM", "ar": "نوفا 5G بلا حدود (شريحة إلكترونية)"},
         "plainLabel": {"en": "5G unlimited eSIM", "ar": "شريحة إلكترونية 5G بلا حدود"},
         "plainDetail": {
-            "en": "Bought yesterday evening · SAR 199",
-            "ar": "اشتريتها مساء أمس · 199 ريال",
+            "en": "Bought today · SAR 287.50",
+            "ar": "اشتريتها اليوم · 287.50 ر.س",
         },
         "purchasedMinutesAgo": 600,
     }

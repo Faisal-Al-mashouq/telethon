@@ -67,7 +67,7 @@ def test_state_is_the_opening_frame(client: TestClient) -> None:
         "fastLoopMs": 500,
         "slowLoopMs": 5000,
     }
-    assert body["assumptions"] == {"costPerContactSar": 11.0, "deflectionWindowHours": 24}
+    assert body["assumptions"] == {"costPerContactSar": 6.59, "deflectionWindowHours": 24}
     assert body["injected"] == {"payment": False, "esim": False, "silent": False, "control": False}
     assert len(body["playbooks"]) == 9
 
@@ -84,7 +84,7 @@ def test_metrics_endpoint(client: TestClient, clock: FakeClock, sentinel: Sentin
     tick(clock, sentinel, 6_000)
     body = client.get(f"{BASE}/metrics").json()
     assert body["metrics"]["contactsDeflected"] == 37
-    assert body["metrics"]["preventedValueSar"] == 37 * 11
+    assert body["metrics"]["preventedValueSar"] == pytest.approx(37 * 6.59)
     assert body["metrics"]["autoFixRate"] == 1.0
     assert body["counters"]["notificationsSent"] == 37
     assert body == {k: client.get(f"{BASE}/state").json()[k] for k in body}
@@ -432,16 +432,15 @@ def test_the_demo_script_ends_with_the_designed_numbers(
         "risk_tier",
         "partner_system",
     ]
-    assert "20 ريال" in silent["notifications"]["fixed"]["ar"]
+    assert "20 ر.س" in silent["notifications"]["fixed"]["ar"]
     client.post(f"{BASE}/incidents/{silent['id']}/playbook", json={"approvedBy": "layla"})
     tick(clock, sentinel, 15_000)
     state = client.get(f"{BASE}/state").json()
     m = state["metrics"]
-    assert (m["contactsDeflected"], m["preventedValueSar"], m["affectedCustomers"]) == (
-        751,
-        8_261,
-        761,
-    )
+    assert (m["contactsDeflected"], m["affectedCustomers"]) == (751, 761)
+    # At the deck's SAR 6.59 per contact the tile reads SAR 4,949.
+    assert m["preventedValueSar"] == pytest.approx(751 * 6.59)
+    assert round(m["preventedValueSar"]) == 4_949
     assert m["autoFixRate"] == 1.0 and m["falsePositiveRate"] == 0
     c = state["counters"]
     assert (c["verified"], c["escalated"], c["inboundContacts"], c["ticketsOpened"]) == (

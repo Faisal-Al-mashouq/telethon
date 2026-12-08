@@ -20,21 +20,24 @@ export function AppProviders({
 }) {
   const dir = dirOf(locale);
   // Toasts echo staff decisions; a customer must never see "Approved and sent".
-  const customerView = /^\/[a-z]{2}\/chat(\/|$)/.test(usePathname() ?? "");
+  const pathname = usePathname() ?? "";
+  const customerView = /^\/[a-z]{2}\/chat(\/|$)/.test(pathname);
+  // The demo stage confirms every decision on the artboard; a toast would only cover it.
+  const stage = /^\/[a-z]{2}\/demo(\/|$)/.test(pathname);
   // The chat follows only the customer's own view of the demo; every other screen, the whole of it.
   useEffect(() => {
     void hydrateDemo(customerView ? "customer" : "staff");
   }, [customerView]);
   useEffect(() => {
-    if (customerView) toast.dismiss();
-  }, [customerView]);
+    if (customerView || stage) toast.dismiss();
+  }, [customerView, stage]);
 
   return (
     <I18nProvider locale={locale}>
       {children}
       <AgentRunner />
       <PresenterBar />
-      {!customerView && (
+      {!customerView && !stage && (
         <Toaster
           dir={dir}
           // Bottom centre, above the presenter bar. The bottom corners covered the decision rail

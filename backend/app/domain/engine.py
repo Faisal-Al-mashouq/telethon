@@ -230,7 +230,8 @@ def create_initial_data(now: int) -> DemoData:
             order_id=order_id,
             channel=s.channel,
             statement=Statement(
-                text=scenario.customer_statement.get(customer.language), locale=customer.language
+                text=(s.statement or scenario.customer_statement).get(customer.language),
+                locale=customer.language,
             ),
             opened_at=opened_at,
             sla_due_at=opened_at + c.constants.review_sla_minutes * MIN,

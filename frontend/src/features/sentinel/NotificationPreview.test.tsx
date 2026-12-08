@@ -46,10 +46,46 @@ describe("NotificationPreview", () => {
       "PB-",
       "0c7d19e2",
       "SB-",
-      "Nova",
-      "نوفا",
+      "SM-DP",
+      "Galaxy",
     ])
       expect(text).not.toContain(leak);
+    // Formal Arabic, signed by the line's own brand.
+    expect(text.startsWith("عميلنا العزيز، ")).toBe(true);
+    expect(text.endsWith("نوفا موبايل")).toBe(true);
+  });
+
+  it("heads each message with its sender and SMS parts", () => {
+    renderIn("en", view(esimIncident));
+    const fixed = screen.getByRole("group", { name: "When fixed" });
+    expect(
+      within(fixed).getByText(/^From: .NovaMobile. · 2 SMS parts · .AR.$/),
+    ).toBeInTheDocument();
+    expect(
+      within(fixed).getByText(/^From: .NovaMobile. · \d SMS parts · .EN.$/),
+    ).toBeInTheDocument();
+  });
+
+  it("says the sender and parts in Arabic", () => {
+    renderIn("ar", view(esimIncident));
+    const fixed = screen.getByRole("group", { name: "إذا انحلّت" });
+    expect(
+      within(fixed).getByText(
+        /^المرسل: .NovaMobile. · رسالة SMS من جزأين · .AR.$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the header out when the server names no sender", () => {
+    const rest = { ...esimIncident.notifications, sender: undefined };
+    renderIn(
+      "en",
+      <NotificationPreview
+        notifications={rest}
+        remediation={esimIncident.remediation}
+      />,
+    );
+    expect(screen.queryByText(/^From:/)).not.toBeInTheDocument();
   });
 
   it("puts the page's language first", () => {

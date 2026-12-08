@@ -33,9 +33,7 @@ describe("OrderPicker", () => {
     renderIn("en", <OrderPicker ranking={sure} onPick={vi.fn()} />);
     const best = within(screen.getAllByRole("listitem")[0]);
     expect(best.getByText("Nova 5G Unlimited eSIM")).toBeInTheDocument();
-    expect(
-      best.getByText("Bought yesterday evening · SAR 199"),
-    ).toBeInTheDocument();
+    expect(best.getByText("Bought today · SAR 287.50")).toBeInTheDocument();
     expect(best.queryByText(/hr ago/)).not.toBeInTheDocument();
   });
 

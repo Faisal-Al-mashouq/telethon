@@ -659,8 +659,8 @@ const s5: Scenario = {
     {
       at: 9,
       label: {
-        en: "Matched the same state on 23 Nova eSIM orders since 09:40",
-        ar: "مطابقة الحالة نفسها في 23 طلب شريحة إلكترونية من نوفا منذ 09:40",
+        en: "Matched the same state on 23 Nova eSIM orders in the last 3 hours",
+        ar: "مطابقة الحالة نفسها في 23 طلب شريحة إلكترونية من نوفا خلال آخر 3 ساعات",
       },
     },
     {
@@ -677,12 +677,12 @@ const s5: Scenario = {
     aggregatorId: "nova",
     confidence: 0.92,
     title: {
-      en: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+",
-      ar: "ملفات الشرائح الإلكترونية المطلوبة من نوفا منذ 09:40 غير مُصدَرة على خادم \u2066SM-DP+\u2069 لديها",
+      en: "eSIM profiles ordered from Nova in the last 3 hours are not released on its SM-DP+",
+      ar: "ملفات الشرائح الإلكترونية المطلوبة من نوفا خلال آخر 3 ساعات غير مُصدَرة على خادم \u2066SM-DP+\u2069 لديها",
     },
     description: {
-      en: "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, while the other operators released 61 of 63 over the same window. Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
-      ar: "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، بينما أصدر المشغّلون الآخرون 61 من 63 في الفترة نفسها. خدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم \u2066SM-DP+\u2069 لديها.",
+      en: "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova in the last 3 hours are all in the same state, while the other operators released 61 of 63 over the same window. Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
+      ar: "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا خلال آخر 3 ساعات، بينما أصدر المشغّلون الآخرون 61 من 63 في الفترة نفسها. خدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم \u2066SM-DP+\u2069 لديها.",
     },
   },
   evidence: {
@@ -766,7 +766,7 @@ const s5: Scenario = {
         level: "warn",
         service: "soob-esim",
         message:
-          "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed; other operators 61 of 63 released",
+          "23 Nova eSIM orders in the last 3 hours not released, 0 installs confirmed; other operators 61 of 63 released",
       },
     ],
     metric: {
@@ -780,8 +780,8 @@ const s5: Scenario = {
     },
     peers: {
       label: {
-        en: "eSIM profiles released since 09:40",
-        ar: "ملفات الشرائح الإلكترونية المُصدَرة منذ 09:40",
+        en: "eSIM profiles released in the last 3 hours",
+        ar: "ملفات الشرائح الإلكترونية المُصدَرة خلال آخر 3 ساعات",
       },
       rows: [
         { aggregatorId: "nova", ok: 0, total: 23 },
@@ -799,8 +799,8 @@ const s5: Scenario = {
     ar: "تم الإصلاح: أصدرت نوفا موبايل شريحتك الإلكترونية. افتح الإعدادات ثم الخدمة الخلوية وسيكتمل التنزيل. رقمك وباقتك كما هما.",
   },
   fixNote: {
-    en: "Released 23 profiles stuck in Confirmed state after the 09:40 certificate rotation. Downloads succeed again.",
-    ar: "أُصدرت 23 ملفًا كانت عالقة في حالة Confirmed بعد تدوير الشهادات عند 09:40، والتنزيل يعمل الآن.",
+    en: "Released 23 profiles stuck in Confirmed state after today's certificate rotation. Downloads succeed again.",
+    ar: "أُصدرت 23 ملفًا كانت عالقة في حالة Confirmed بعد تدوير الشهادات اليوم، والتنزيل يعمل الآن.",
   },
 };
 
@@ -986,8 +986,8 @@ const s7: Scenario = {
       ar: "بيانات الجوال مضبوطة على الشريحة الأخرى",
     },
     description: {
-      en: "The bundle is active on Sahab's network and the phone is registered: calls and SMS go through. But the phone hasn't asked for a single data session on this line since 08:12. The Soob app reports a dual-SIM phone with mobile data set to the other SIM. Nothing is broken at Soob or Sahab; the customer needs to switch mobile data to this line.",
-      ar: "الباقة مفعّلة على شبكة سحاب والجوال مسجّل، والمكالمات والرسائل تعمل. لكن الجوال لم يطلب أي اتصال بيانات على هذا الخط منذ 08:12. ويُظهر تطبيق صوب أن الجوال ثنائي الشريحة وبيانات الجوال مضبوطة على الشريحة الأخرى. لا يوجد خلل لدى صوب أو سحاب، وعلى العميل تحويل بيانات الجوال إلى هذا الخط.",
+      en: "The bundle is active on Sahab's network and the phone is registered: calls and SMS go through. But the phone hasn't asked for a single data session on this line since the bundle was activated. The Soob app reports a dual-SIM phone with mobile data set to the other SIM. Nothing is broken at Soob or Sahab; the customer needs to switch mobile data to this line.",
+      ar: "الباقة مفعّلة على شبكة سحاب والجوال مسجّل، والمكالمات والرسائل تعمل. لكن الجوال لم يطلب أي اتصال بيانات على هذا الخط منذ تفعيل الباقة. ويُظهر تطبيق صوب أن الجوال ثنائي الشريحة وبيانات الجوال مضبوطة على الشريحة الأخرى. لا يوجد خلل لدى صوب أو سحاب، وعلى العميل تحويل بيانات الجوال إلى هذا الخط.",
     },
   },
   evidence: {
@@ -1043,7 +1043,7 @@ const s7: Scenario = {
         durationMs: 430,
         status: "ok",
         depth: 1,
-        note: "0 data sessions since 08:12",
+        note: "0 data sessions since activation",
       },
     ],
     logs: [
@@ -1051,7 +1051,7 @@ const s7: Scenario = {
         offsetMs: 105,
         level: "info",
         service: "soob-orders",
-        message: "bundle SAHAB-DATA-25 active since 08:12, usage 0 MB",
+        message: "bundle SAHAB-DATA-25 active, usage 0 MB",
       },
       {
         offsetMs: 545,

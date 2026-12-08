@@ -7,10 +7,15 @@ import {
   formatRelative,
   formatWhen,
   percentPoints,
+  riyadhHour,
 } from "./format";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
+
+/** An instant given as Riyadh wall time (UTC+3 all year), whatever zone the test runs in. */
+const riyadh = (y: number, m: number, d: number, h: number, min: number) =>
+  Date.UTC(y, m, d, h - 3, min);
 
 describe("formatDuration", () => {
   it("shows hours and minutes for long spans", () => {
@@ -40,9 +45,21 @@ describe("formatDuration", () => {
 
 describe("formatClock", () => {
   it("renders 24-hour time with Western digits in both locales", () => {
-    const at = new Date(2026, 11, 7, 14, 5).getTime();
+    const at = riyadh(2026, 11, 7, 14, 5);
     expect(formatClock(at, "en")).toBe("14:05");
     expect(formatClock(at, "ar")).toBe("14:05");
+  });
+
+  it("always shows Riyadh time, even on a laptop set to another zone", () => {
+    // 23:30 UTC is 02:30 the next day in Riyadh.
+    expect(formatClock(Date.UTC(2026, 11, 7, 23, 30), "en")).toBe("02:30");
+  });
+});
+
+describe("riyadhHour", () => {
+  it("reads the hour on Riyadh's clock", () => {
+    expect(riyadhHour(Date.UTC(2026, 11, 7, 22, 15))).toBe(1);
+    expect(riyadhHour(Date.UTC(2026, 11, 7, 6, 0))).toBe(9);
   });
 });
 
@@ -91,32 +108,37 @@ describe("percentPoints and formatPercent", () => {
 });
 
 describe("formatWhen", () => {
-  const now = new Date(2026, 11, 12, 9, 30).getTime();
+  const now = riyadh(2026, 11, 12, 9, 30);
 
   it("shows only the clock time for today", () => {
-    const at = new Date(2026, 11, 12, 1, 4).getTime();
+    const at = riyadh(2026, 11, 12, 1, 4);
     expect(formatWhen(at, now, "en")).toBe("01:04");
     expect(formatWhen(at, now, "ar")).toBe("01:04");
   });
 
   it("adds a short date for another day", () => {
-    const at = new Date(2026, 11, 3, 1, 4).getTime();
+    const at = riyadh(2026, 11, 3, 1, 4);
     expect(formatWhen(at, now, "en")).toBe("3 Dec, 01:04");
   });
 
   it("adds a short Gregorian date in Arabic, with Western digits", () => {
-    const at = new Date(2026, 11, 3, 1, 4).getTime();
+    const at = riyadh(2026, 11, 3, 1, 4);
     expect(formatWhen(at, now, "ar")).toBe("3 ديسمبر، 01:04");
   });
 
   it("treats just before midnight as another day", () => {
-    const at = new Date(2026, 11, 11, 23, 50).getTime();
-    const justAfter = new Date(2026, 11, 12, 0, 10).getTime();
+    const at = riyadh(2026, 11, 11, 23, 50);
+    const justAfter = riyadh(2026, 11, 12, 0, 10);
     expect(formatWhen(at, justAfter, "en")).toBe("11 Dec, 23:50");
   });
 
+  it("decides today by the Riyadh calendar, not the laptop's", () => {
+    // 22:30 UTC on the 11th is already 01:30 on the 12th in Riyadh: today.
+    expect(formatWhen(Date.UTC(2026, 11, 11, 22, 30), now, "en")).toBe("01:30");
+  });
+
   it("dates a deadline that falls tomorrow", () => {
-    const at = new Date(2026, 11, 13, 8, 0).getTime();
+    const at = riyadh(2026, 11, 13, 8, 0);
     expect(formatWhen(at, now, "en")).toBe("13 Dec, 08:00");
   });
 });

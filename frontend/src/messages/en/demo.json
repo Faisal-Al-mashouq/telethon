@@ -1,0 +1,217 @@
+{
+  "label": "CaseRelay demo flow",
+  "context": {
+    "sentinel": "Nova Mobile incident · found by Sentinel",
+    "relay": "One case, from the customer to the owner",
+    "scale": "What it means for an operator",
+    "watching": "Live service monitoring"
+  },
+  "progress": "Step {current} of {total}",
+  "presenter": {
+    "lane": {
+      "sentinel": "Sentinel",
+      "relay": "Relay"
+    },
+    "mode": {
+      "live": "live",
+      "staged": "staged"
+    },
+    "ready": "Ready",
+    "preparing": "Preparing",
+    "armReset": "Press R again to reset",
+    "resetting": "Resetting the run",
+    "autoPlay": "Auto-play · any key stops it"
+  },
+  "nav": {
+    "label": "Demo steps",
+    "back": "Back",
+    "next": "Next"
+  },
+  "honesty": "Synthetic data · real code",
+  "blanked": "Screen blanked. Press any key to show it again.",
+  "steps": {
+    "watching": {
+      "caption": "Sentinel watches every event before anyone calls.",
+      "number": "{lines} pilot lines watched",
+      "allClear": "All clear",
+      "allClearBody": "No fault open. Every order, payment, eSIM and data session is checked as it happens.",
+      "ticker": "Live events",
+      "lines": "pilot lines watched",
+      "eps": "events per second"
+    },
+    "detect": {
+      "caption": "One phone group fails after Nova's change.",
+      "number": {
+        "one": "{count} customer affected",
+        "other": "{count} customers affected"
+      },
+      "affected": "customers affected",
+      "rate": "Failure rate in this group",
+      "elsewhere": "the same step elsewhere",
+      "sample": "n = {n}",
+      "detectedIn": "Flagged in {latency}, before any call",
+      "linked": "{lead} before the first failure",
+      "where": "Where the fault is",
+      "cell": "Cell",
+      "cohort": "Phone group",
+      "line": "Line",
+      "high": "High",
+      "normal": "Normal",
+      "owner": "Owner"
+    },
+    "guardrail": {
+      "caption": "Over our {cap} cap, so a person approves.",
+      "number": "{count} > {cap}",
+      "customers": {
+        "one": "{count} customer",
+        "other": "{count} customers"
+      },
+      "cap": "Cap {cap}",
+      "overCap": "Over the {cap} cap",
+      "runsOn": "Runs on {owner}'s systems",
+      "partner": "Changes a partner's system",
+      "approve": "Approve and fix {count}",
+      "approved": "Approved",
+      "title": "Guardrails",
+      "rules": {
+        "person": "A person approves anything big, risky or outside our own systems.",
+        "verified": "Nothing is called fixed before it's verified.",
+        "killSwitch": "Every playbook has a kill switch.",
+        "privacy": "Metadata only, pseudonymous IDs, masked numbers."
+      }
+    },
+    "fix": {
+      "caption": "Counted fixed only once the download completes.",
+      "number": "{verified} fixed before anyone called",
+      "verified": "Verified fixed",
+      "fixing": "Fixing",
+      "toPerson": "To a person",
+      "tiles": {
+        "latency": "Detected in",
+        "affected": "Customers affected",
+        "contacts": "Customer contacts",
+        "tickets": "Tickets",
+        "avoided": "Fixed before calling",
+        "value": "Value protected",
+        "valueHint": "If each had called · SAR {cost} a contact"
+      },
+      "sender": "NovaMobile",
+      "now": "now",
+      "sent": "Sent to {count} · AR {ar} · EN {en}"
+    },
+    "chat": {
+      "caption": "Another fault, no alarm: Hana writes first.",
+      "number": "0 order numbers asked",
+      "title": "What L0 did",
+      "ticks": {
+        "language": "Understood Arabic",
+        "verified": "Verified her by SMS code",
+        "order": "Found the order from her description, no order number",
+        "case": "Opened a case with everything L1 needs"
+      }
+    },
+    "investigate": {
+      "caption": "L1 runs seven checks, each with evidence.",
+      "number": "{confidence} sure it's {owner}",
+      "checks": "L1's checks",
+      "verdict": "L1 verdict",
+      "confidence": "{value} confident",
+      "owner": "Owner",
+      "peers": "The same step at every partner",
+      "peerRow": "{ok} of {total}",
+      "customers": "customers with the same fault",
+      "incident": "grouped into 1 incident",
+      "check": {
+        "order": {
+          "label": "Order",
+          "result": "Paid; profile not released"
+        },
+        "traces": {
+          "label": "Traces",
+          "result": "Fails at Nova's API"
+        },
+        "logs": {
+          "label": "Logs",
+          "result": "Profile stuck before release"
+        },
+        "deploys": {
+          "label": "Our deploys",
+          "result": "No change in 24 h"
+        },
+        "metrics": {
+          "label": "Metrics",
+          "result": "Install failures rising"
+        },
+        "partner": {
+          "label": "Partner status",
+          "result": "Nova reports degraded"
+        },
+        "runbook": {
+          "label": "Runbook",
+          "result": "Only Nova can release it"
+        }
+      }
+    },
+    "approve": {
+      "caption": "One approval tells every customer in the group.",
+      "number": {
+        "one": "1 approval → {count} customer",
+        "other": "1 approval → {count} customers"
+      },
+      "title": "L2 review",
+      "customers": {
+        "one": "{count} customer",
+        "other": "{count} customers"
+      },
+      "approve": "Approve and send",
+      "armed": "Press A again",
+      "queued": "Approving as soon as L1 finishes",
+      "stamp": "Approved and sent · With {owner}",
+      "by": "{name} · {time}",
+      "panel": "1 approval",
+      "panelTold": {
+        "one": "{count} customer told",
+        "other": "{count} customers told"
+      }
+    },
+    "partner": {
+      "caption": "Nova's agent fixes it; Hana is told.",
+      "number": "Hand-off to fix: {seconds} s",
+      "numberPending": "Sent to {owner}",
+      "queue": "{owner}'s queue",
+      "agent": "{agent} · connected over MCP",
+      "sla": "{time} left in the SLA",
+      "waiting": "Waiting for {agent} to pick it up",
+      "fixedIn": "Hand-off to fix: {seconds} s",
+      "customers": {
+        "one": "{count} customer wrote in",
+        "other": "{count} customers wrote in"
+      }
+    },
+    "scale": {
+      "caption": "At your scale, from our money model.",
+      "number": "{costs} cut a year · {roi}",
+      "bridge": "In our demo: {verified} of {affected} fixed before anyone called.",
+      "sizes": "Operator size",
+      "size": {
+        "platform": "Digital brand",
+        "mvno": "Mid-size MVNO",
+        "national": "National operator"
+      },
+      "lines": "{lines} lines",
+      "costs": "Costs cut a year",
+      "roi": "Steady-state return on our fee",
+      "contacts": "Human contacts avoided a year",
+      "hours": "Engineer hours freed a year",
+      "fte": "{fte} FTE",
+      "price": "Our price per line a year",
+      "priceHint": "Less than one agent minute ({minute})",
+      "faultContacts": "…of which faults Sentinel stops before a call",
+      "perYear": "{count} a year",
+      "payback": "Payback incl. setup & ramp: month {month}",
+      "paybackLater": "Payback incl. setup & ramp: after year 5; the fit starts at 2M lines",
+      "source": "Money model v2.2, price card v4, base case · SAR 6.59 per avoided contact · details in the appendix",
+      "stack": "Reads your existing events and ticket system · runs in your cloud · partners connect over MCP"
+    }
+  }
+}

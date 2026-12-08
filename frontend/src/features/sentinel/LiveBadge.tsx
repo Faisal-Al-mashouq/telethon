@@ -5,7 +5,10 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import type { Connection } from "./useSentinel";
 
-/** "Live · 21.0 events/s": whether Sentinel's stream is flowing, and how fast. */
+/**
+ * "Live · 21.0 events/s": whether Sentinel's stream is flowing, and how fast, beside a
+ * "Synthetic replay" chip, because the events are generated, not a real operator's.
+ */
 export function LiveBadge({
   connection,
   eventsPerSecond,
@@ -21,6 +24,12 @@ export function LiveBadge({
   const live = connection === "live";
   return (
     <div className="flex items-center gap-3 text-sm">
+      <span
+        title={t("live.syntheticTitle")}
+        className="inline-flex h-7 items-center rounded-full border border-line bg-sunk px-3 font-medium text-fg-muted"
+      >
+        {t("live.synthetic")}
+      </span>
       {live && subscribers != null && (
         <span className="tabular text-fg-muted">
           {t("live.watching", { count: subscribers })}

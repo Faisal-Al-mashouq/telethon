@@ -20,7 +20,7 @@ describe("IncidentList", () => {
     const list = screen.getByRole("list", { name: "Incidents Sentinel found" });
     const cards = within(list).getAllByRole("button");
     expect(cards).toHaveLength(3);
-    const esim = screen.getByRole("button", { name: /Pixel 9a/ });
+    const esim = screen.getByRole("button", { name: /Galaxy A56 5G/ });
     expect(esim).toHaveAttribute("aria-pressed", "true");
     expect(within(esim).getByText("Nova Mobile")).toBeInTheDocument();
     expect(within(esim).getByText("312 customers")).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe("IncidentList", () => {
       within(esim).getByText("Fixed · 3 with a person"),
     ).toBeInTheDocument();
     expect(within(esim).getByText("Detected in 0.4 s")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /route B/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /PSP-2/ })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
@@ -37,7 +37,7 @@ describe("IncidentList", () => {
   it("selects an incident on click", async () => {
     const onSelect = vi.fn();
     renderIn("en", <IncidentList incidents={incidents} onSelect={onSelect} />);
-    await userEvent.click(screen.getByRole("button", { name: /route B/ }));
+    await userEvent.click(screen.getByRole("button", { name: /PSP-2/ }));
     expect(onSelect).toHaveBeenCalledWith("inc_001");
   });
 

@@ -27,6 +27,38 @@ describe("fixtures", () => {
     }
   });
 
+  it("prices Hana's eSIM as bought today, VAT included, in both languages", () => {
+    // Her order card, her chat and L1's payments.read all say SAR 287.50 (250 + 15 % VAT).
+    const esim = chatOrders.find((o) => o.id === "ORD-77812")!;
+    expect(esim.plainDetail).toEqual({
+      en: "Bought today · SAR 287.50",
+      ar: "اشتريتها اليوم · 287.50 ر.س",
+    });
+    // "today" for any reset between 09:00 and 22:00 Riyadh.
+    expect(esim.purchasedMinutesAgo).toBeLessThan(540);
+  });
+
+  it("words the seeded complaints of one scenario differently, in both languages", () => {
+    const byScenario = new Map<number, typeof seedCases>();
+    for (const s of seedCases)
+      byScenario.set(s.scenarioId, [
+        ...(byScenario.get(s.scenarioId) ?? []),
+        s,
+      ]);
+    for (const [, group] of byScenario) {
+      const overrides = group.filter((s) => s.statement);
+      for (const s of overrides) {
+        expect(s.statement!.en.trim() && s.statement!.ar.trim()).toBeTruthy();
+      }
+      // At most one case per scenario falls back to the scenario's own statement.
+      expect(group.length - overrides.length).toBeLessThanOrEqual(1);
+      for (const lang of ["en", "ar"] as const) {
+        const texts = overrides.map((s) => s.statement![lang]);
+        expect(new Set(texts).size).toBe(texts.length);
+      }
+    }
+  });
+
   it("links every seeded aggregator case to a seeded case of the same scenario", () => {
     for (const ac of seedAggregatorCases) {
       const source = seedCases.find((c) => c.id === ac.sourceCaseId);

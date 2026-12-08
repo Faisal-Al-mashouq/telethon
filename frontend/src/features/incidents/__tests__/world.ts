@@ -12,7 +12,8 @@ import { scenarios } from "@/data/scenarios";
 import type { DemoData } from "@/data/state";
 import type { Incident, ScenarioId } from "@/data/types";
 
-export const T0 = new Date(2026, 11, 7, 11, 0).getTime();
+/** 11:00 on 7 Dec in Riyadh, wherever the tests run: screens show Riyadh time. */
+export const T0 = Date.UTC(2026, 11, 7, 8, 0);
 export const MIN = 60_000;
 
 export function seeded(now = T0): DemoData {

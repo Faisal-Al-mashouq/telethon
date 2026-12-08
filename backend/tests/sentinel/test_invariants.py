@@ -34,20 +34,20 @@ def test_registry_windows_severities_and_owners() -> None:
 
 def test_cohort_keys(journey: Journey) -> None:
     journey.cohort = journey.cohort.__class__(
-        "Pixel 9a", "A15-2412", "B", "Data-XL", "Riyadh", "apn-v14"
+        "Galaxy A56 5G", "A566BXXS6CZK2", "B", "Data-XL", "Riyadh", "apn-v14"
     )
-    journey.payment_route = "gw-route-B"
-    assert cohort_key(RULES["INV-01"], cohort_of(RULES["INV-01"], journey)) == "gw-route-B"
+    journey.payment_route = "Card · PSP-2"
+    assert cohort_key(RULES["INV-01"], cohort_of(RULES["INV-01"], journey)) == "Card · PSP-2"
     inv04 = cohort_of(RULES["INV-04"], journey)
-    assert inv04 == {"deviceModel": "Pixel 9a", "firmware": "A15-2412", "esimVendor": "B"}
-    assert cohort_key(RULES["INV-04"], inv04) == "Pixel 9a|A15-2412|vendorB"
+    assert inv04 == {"deviceModel": "Galaxy A56 5G", "firmware": "A566BXXS6CZK2", "esimVendor": "B"}
+    assert cohort_key(RULES["INV-04"], inv04) == "Galaxy A56 5G|A566BXXS6CZK2|poolB"
     assert cohort_key(RULES["SIL-01"], cohort_of(RULES["SIL-01"], journey)) == "Data-XL|apn-v14"
 
 
 def test_the_event_value_wins_over_the_journey(journey: Journey) -> None:
     event = ev("payment.captured", T0, journey)
-    event.payment_route = "gw-route-C"
-    assert cohort_of(RULES["INV-01"], journey, event) == {"paymentRoute": "gw-route-C"}
+    event.payment_route = "Apple Pay · PSP-1"
+    assert cohort_of(RULES["INV-01"], journey, event) == {"paymentRoute": "Apple Pay · PSP-1"}
 
 
 def test_inv01_capture_without_order_is_due_after_60_s(journey: Journey) -> None:

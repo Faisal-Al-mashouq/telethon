@@ -1,5 +1,10 @@
 import type { Locale } from "@/data/types";
-import { formatDuration, formatNumber, intlLocale } from "@/lib/format";
+import {
+  TIME_ZONE,
+  formatDuration,
+  formatNumber,
+  intlLocale,
+} from "@/lib/format";
 
 const secondUnit: Record<Locale, string> = { en: "s", ar: "ث" };
 const msUnit: Record<Locale, string> = { en: "ms", ar: "ملي ث" };
@@ -52,6 +57,7 @@ export function formatClockSeconds(at: number, locale: Locale): string {
   let f = secondsClock.get(locale);
   if (!f) {
     f = new Intl.DateTimeFormat(intlLocale[locale], {
+      timeZone: TIME_ZONE,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",

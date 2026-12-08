@@ -50,6 +50,8 @@ class SeedCase(CamelModel):
     approved_minutes_ago: int | None = None
     approved_by: str | None = None
     aggregator_case_id: str | None = None
+    # This customer's own words, when the scenario's usual statement would repeat another case's.
+    statement: Localized | None = None
 
 
 class SeedAggregatorCase(CamelModel):

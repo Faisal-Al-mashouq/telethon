@@ -1,13 +1,16 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import { ServerOff } from "lucide-react";
+import { useState } from "react";
 import { PageContainer, PageHeader } from "@/components/app/PageContainer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { useL, useT } from "@/i18n/I18nProvider";
+import { AllClearCompact } from "./AllClearCompact";
 import { CounterTiles } from "./CounterTiles";
 import { EventTicker } from "./EventTicker";
 import { Guardrails } from "./Guardrails";
+import { HistoryPanel } from "./HistoryPanel";
 import { HumanQueue } from "./HumanQueue";
 import { IncidentDetail } from "./IncidentDetail";
 import { IncidentList } from "./IncidentList";
@@ -34,17 +37,7 @@ export function SentinelScreen() {
   const busy = useSentinel((s) => s.busy);
   const announcement = useSentinel((s) => s.announcement);
 
-  if (connection === "disabled") {
-    return (
-      <div className={`grid place-items-center ${fill}`}>
-        <StatePanel
-          kind="empty"
-          title={t("local.title")}
-          body={t("local.body")}
-        />
-      </div>
-    );
-  }
+  if (connection === "disabled") return <LocalMode />;
   if (!snapshot) {
     if (connection === "reconnecting") {
       return (
@@ -124,9 +117,23 @@ export function SentinelScreen() {
             now={snapshot.now}
           />
         ) : (
-          <AllClear snapshot={snapshot} />
+          <div className="min-w-0 space-y-4">
+            <AllClearCompact precases={snapshot.counters.precasesTotal} />
+            <HistoryPanel
+              now={snapshot.now}
+              costPerContactSar={snapshot.assumptions.costPerContactSar}
+            />
+          </div>
         )}
       </div>
+      {selected && (
+        // A live incident takes the right column; the history moves below it, so the
+        // incident's own controls never move.
+        <HistoryPanel
+          now={snapshot.now}
+          costPerContactSar={snapshot.assumptions.costPerContactSar}
+        />
+      )}
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4">
         <PlaybookTable
           playbooks={snapshot.playbooks}
@@ -140,27 +147,32 @@ export function SentinelScreen() {
   );
 }
 
-function AllClear({ snapshot }: { snapshot: SentinelSnapshot }) {
+/** Default cost per avoided contact when there is no server to ask (SENTINEL_COST_PER_CONTACT_SAR). */
+const LOCAL_COST_PER_CONTACT_SAR = 11;
+
+/** No backend: say so in one row, and still show what Sentinel caught this week. */
+function LocalMode() {
   const t = useT("sentinel");
-  const precases = snapshot.counters.precasesTotal;
+  // Read once on mount; the history only needs a stable "now" to order its rows.
+  const [now] = useState(() => Date.now());
   return (
-    <div
-      role="status"
-      className="flex min-h-96 flex-col items-center justify-center gap-3 rounded-lg border border-line bg-surface px-6 py-12 text-center shadow-e1"
-    >
-      <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success-fg">
-        <ShieldCheck aria-hidden="true" className="size-6" />
-      </span>
-      <p className="text-lg font-semibold text-fg">{t("allClear.title")}</p>
-      <p className="tabular max-w-sm text-base text-fg-muted">
-        {precases > 0
-          ? t("allClear.bodyStandalone", {
-              count: snapshot.live.subscribers,
-              precases,
-            })
-          : t("allClear.body", { count: snapshot.live.subscribers })}
-      </p>
-    </div>
+    <PageContainer>
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-lg border border-line bg-sunk px-4 py-3"
+      >
+        <ServerOff
+          aria-hidden="true"
+          className="mt-0.5 size-4 shrink-0 text-fg-muted"
+        />
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold text-fg">{t("local.title")}</p>
+          <p className="text-fg-muted">{t("local.body")}</p>
+        </div>
+      </div>
+      <HistoryPanel now={now} costPerContactSar={LOCAL_COST_PER_CONTACT_SAR} />
+    </PageContainer>
   );
 }
 

@@ -96,7 +96,7 @@ class CodeRecord:
 
     @property
     def key(self) -> str:
-        return f"{self.device_model}|{self.firmware}|vendor{self.esim_vendor}"
+        return f"{self.device_model}|{self.firmware}|pool{self.esim_vendor}"
 
 
 @dataclass(slots=True)
@@ -233,34 +233,40 @@ def _merge(key: str, stats: Iterable[CohortStat], baseline: float) -> CohortStat
     return CohortStat(key, sum(s.n for s in items), sum(s.affected for s in items), baseline)
 
 
+def pool_label(vendor: str) -> str:
+    """The SM-DP+ profile pool an eSIM was issued from: "SM-DP+ pool B"."""
+    return f"SM-DP+ pool {vendor}"
+
+
 def _esim_label(model_fw: str, vendor: str) -> Localized:
     return Localized(
-        en=f"{model_fw} · vendor {vendor}", ar=f"{iso(model_fw)} · المورّد {iso(vendor)}"
+        en=f"{model_fw} · {pool_label(vendor)}", ar=f"{iso(model_fw)} · {iso(pool_label(vendor))}"
     )
 
 
 def esim_comparison(key: str, stats: dict[str, CohortStat]) -> list[CohortRow]:
-    """The incident cohort, its one-dimension siblings, other phones on the same vendor, and
+    """The incident cohort, its one-dimension siblings, other phones on the same pool, and
     every other activation."""
     model, firmware, vendor_token = key.split("|")
-    vendor = vendor_token.removeprefix("vendor")
+    vendor = vendor_token.removeprefix("pool")
     p0 = BASELINE_ESIM_FAILURE
     rows = [_row(_esim_label(f"{model} · {firmware}", vendor), stats.get(key), True, p0)]
     used = {key}
-    for same_firmware in (True, False):  # the vendor sibling first, then the firmware sibling
+    for same_firmware in (True, False):  # the pool sibling first, then the firmware sibling
         for other_key, stat in sorted(stats.items()):
             m, f, v = other_key.split("|")
             if other_key in used or m != model:
                 continue
             if (f == firmware) if same_firmware else (v == vendor_token):
-                label = _esim_label(f"{m} · {f}", v.removeprefix("vendor"))
+                label = _esim_label(f"{m} · {f}", v.removeprefix("pool"))
                 rows.append(_row(label, stat, False, p0))
                 used.add(other_key)
     same_vendor = [s for k, s in stats.items() if k not in used and k.endswith(f"|{vendor_token}")]
     other_phones = _merge("other-phones", same_vendor, p0)
     if other_phones:
         label = Localized(
-            en=f"Other phones · vendor {vendor}", ar=f"جوالات أخرى · المورّد {iso(vendor)}"
+            en=f"Other phones · {pool_label(vendor)}",
+            ar=f"جوالات أخرى · {iso(pool_label(vendor))}",
         )
         rows.append(_row(label, other_phones, False, p0))
         used |= {s.key for s in same_vendor}
@@ -273,8 +279,7 @@ def esim_comparison(key: str, stats: dict[str, CohortStat]) -> list[CohortRow]:
 
 def payment_comparison(key: str, stats: dict[str, CohortStat]) -> list[CohortRow]:
     def label(route: str) -> Localized:
-        letter = route.removeprefix("gw-route-")
-        return Localized(en=f"Gateway route {letter}", ar=f"مسار الدفع {iso(letter)}")
+        return Localized(en=route, ar=iso(route))
 
     rows = [_row(label(key), stats.get(key), True, BASELINE_NO_ORDER)]
     rows += [

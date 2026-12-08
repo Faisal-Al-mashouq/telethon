@@ -11,7 +11,7 @@ import type { DemoData } from "@/data/state";
 import { renderIn } from "@/test/render";
 import { FixedCases, OpenCases } from "./CaseTable";
 
-const T0 = new Date(2026, 11, 7, 11, 0).getTime();
+const T0 = Date.UTC(2026, 11, 7, 8, 0);
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 

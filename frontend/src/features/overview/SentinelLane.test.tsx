@@ -26,7 +26,7 @@ describe("SentinelLane", () => {
   it("collapses to one calm line while everything is clear", () => {
     renderIn("en", <SentinelLane sentinel={live(openingSnapshot)} />);
     expect(
-      screen.getByText("All clear · 12,000 lines watched"),
+      screen.getByText("All clear · 12,000 pilot lines watched"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open Sentinel/ })).toHaveAttribute(
@@ -203,7 +203,7 @@ describe("SentinelLane", () => {
   it("speaks Arabic, in the console's register", () => {
     renderIn("ar", <SentinelLane sentinel={live(openingSnapshot)} />);
     expect(
-      screen.getByText("لا خلل حتى الآن · 12,000 خط تحت المراقبة"),
+      screen.getByText("لا خلل حتى الآن · 12,000 خط ضمن التجربة تحت المراقبة"),
     ).toBeInTheDocument();
   });
 });

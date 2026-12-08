@@ -99,8 +99,8 @@ def test_orders_and_payments_read_the_seeded_records(tools: CaseTools) -> None:
     assert order.ref == ORDER
     assert "ACTIVATION_PENDING" in order.finding
     payment = tools.run("payments.read", {"order": ORDER})
-    assert payment.ref == "pay-E89C14"
-    assert "89.00 SAR" in payment.finding
+    assert payment.ref == "pay_3e7a90c41b58d2"
+    assert "287.50 SAR" in payment.finding
 
 
 def test_operator_status_is_seeded_for_the_scenarios_operator(tools: CaseTools) -> None:

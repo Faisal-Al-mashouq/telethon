@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,6 +13,7 @@ from app.sentinel.generator import (
     Population,
     background_batch,
     build_population,
+    deploy_version,
     inject_events,
     outcome_events,
     pseudonym,
@@ -90,17 +92,17 @@ def test_esim_cohort_attributes(pop: Population) -> None:
             (s.aggregator_id, s.device_model, s.firmware, s.esim_vendor) for s in attrs(pop, name)
         }
 
-    assert cohort("esim_defect") == {("nova", "Pixel 9a", "A15-2412", "B")}
-    assert cohort("esim_sibling_1") == {("nova", "Pixel 9a", "A15-2412", "A")}
-    assert cohort("esim_sibling_2") == {("nova", "Pixel 9a", "A15-2398", "B")}
+    assert cohort("esim_defect") == {("nova", "Galaxy A56 5G", "A566BXXS6CZK2", "B")}
+    assert cohort("esim_sibling_1") == {("nova", "Galaxy A56 5G", "A566BXXS6CZK2", "A")}
+    assert cohort("esim_sibling_2") == {("nova", "Galaxy A56 5G", "A566BXXS6CZJ1", "B")}
     sib3 = attrs(pop, "esim_sibling_3")
     assert {s.aggregator_id for s in sib3} == {"nova"}
     assert {s.esim_vendor for s in sib3} == {"B"}
-    assert "Pixel 9a" not in {s.device_model for s in sib3}
+    assert "Galaxy A56 5G" not in {s.device_model for s in sib3}
     sib4 = attrs(pop, "esim_sibling_4")
     assert Counter(s.aggregator_id for s in sib4) == {"rawabi": 300, "sahab": 300}
     assert {s.esim_vendor for s in sib4} == {"A"}
-    assert "Pixel 9a" not in {s.device_model for s in sib4}
+    assert "Galaxy A56 5G" not in {s.device_model for s in sib4}
     assert "Data-XL" not in {s.plan_family for s in sib4}
 
 
@@ -123,11 +125,11 @@ def test_apn_v14_and_rawabi_data_xl_exist_only_in_the_silent_cohort(pop: Populat
 
 def test_payment_and_control_sets(pop: Population) -> None:
     assert {(s.aggregator_id, s.payment_route) for s in attrs(pop, "payment_b")} == {
-        ("sahab", "gw-route-B")
+        ("sahab", "Card · PSP-2")
     }
-    assert {s.payment_route for s in attrs(pop, "payment_a")} == {"gw-route-A"}
-    assert {s.payment_route for s in attrs(pop, "payment_c")} == {"gw-route-C"}
-    route_b = {s.subscriber_id for s in pop.subscribers if s.payment_route == "gw-route-B"}
+    assert {s.payment_route for s in attrs(pop, "payment_a")} == {"mada · PSP-1"}
+    assert {s.payment_route for s in attrs(pop, "payment_c")} == {"Apple Pay · PSP-1"}
+    route_b = {s.subscriber_id for s in pop.subscribers if s.payment_route == "Card · PSP-2"}
     assert route_b == set(pop.sets["payment_b"])
     control = attrs(pop, "control_esim")
     assert {(s.aggregator_id, s.device_model, s.esim_vendor) for s in control} == {
@@ -135,22 +137,25 @@ def test_payment_and_control_sets(pop: Population) -> None:
     }
     control_pay = attrs(pop, "control_payment")
     assert {s.aggregator_id for s in control_pay} == {"sahab"}
-    assert Counter(s.payment_route for s in control_pay) == {"gw-route-A": 100, "gw-route-C": 100}
+    assert Counter(s.payment_route for s in control_pay) == {
+        "mada · PSP-1": 100,
+        "Apple Pay · PSP-1": 100,
+    }
 
 
-def test_pixel_9a_only_in_the_three_pixel_cohorts(pop: Population) -> None:
-    pixel_sets = set(pop.sets["esim_defect"]) | set(pop.sets["esim_sibling_1"])
-    pixel_sets |= set(pop.sets["esim_sibling_2"])
-    pixels = {s.subscriber_id for s in pop.subscribers if s.device_model == "Pixel 9a"}
-    assert pixels == pixel_sets
+def test_defect_model_only_in_the_three_defect_cohorts(pop: Population) -> None:
+    defect_sets = set(pop.sets["esim_defect"]) | set(pop.sets["esim_sibling_1"])
+    defect_sets |= set(pop.sets["esim_sibling_2"])
+    defect_phones = {s.subscriber_id for s in pop.subscribers if s.device_model == "Galaxy A56 5G"}
+    assert defect_phones == defect_sets
 
 
 def test_background_pool(pop: Population) -> None:
     bg = attrs(pop, "background")
     assert Counter(s.aggregator_id for s in bg) == {"nova": 917, "rawabi": 2_100, "sahab": 2_343}
-    assert all(s.device_model != "Pixel 9a" for s in bg)
+    assert all(s.device_model != "Galaxy A56 5G" for s in bg)
     assert all(s.apn_profile != "apn-v14" for s in bg)
-    assert all(s.payment_route != "gw-route-B" for s in bg)
+    assert all(s.payment_route != "Card · PSP-2" for s in bg)
     assert not any(s.aggregator_id == "rawabi" and s.plan_family == "Data-XL" for s in bg)
 
 
@@ -188,17 +193,20 @@ def test_payment_inject(pop: Population) -> None:
     assert deploy[0].ts == T - 12 * MIN
     assert deploy[0].payload["changeId"] == "dep_soob_orders_412"
     assert deploy[0].payload["scopeDim"] == "paymentRoute"
-    assert deploy[0].payload["scopeValue"] == "gw-route-B"
+    assert deploy[0].payload["scopeValue"] == "Card · PSP-2"
     captures = by_type(events, "payment.captured")
-    route_b = [e for e in captures if e.payment_route == "gw-route-B"]
+    route_b = [e for e in captures if e.payment_route == "Card · PSP-2"]
     assert len(route_b) == 37
     assert min(e.ts for e in route_b) == T - 10 * MIN
     assert max(e.ts for e in route_b) == T - 70_000
     assert min(e.ts for e in route_b) - deploy[0].ts == 120_000
     orders = {e.order_id: e.ts for e in by_type(events, "order.created")}
     assert not any(e.order_id in orders for e in route_b)
-    controls = [e for e in captures if e.payment_route != "gw-route-B"]
-    assert Counter(e.payment_route for e in controls) == {"gw-route-A": 68, "gw-route-C": 52}
+    controls = [e for e in captures if e.payment_route != "Card · PSP-2"]
+    assert Counter(e.payment_route for e in controls) == {
+        "mada · PSP-1": 68,
+        "Apple Pay · PSP-1": 52,
+    }
     for e in controls:
         assert 1_000 <= orders[e.order_id] - e.ts <= 5_000
     assert all(e.ts <= T for e in events)
@@ -209,7 +217,7 @@ def test_esim_inject(pop: Population) -> None:
     change = by_type(events, "config.changed")
     assert len(change) == 1
     assert change[0].ts == T - 2 * HOUR
-    assert change[0].payload["changeId"] == "chg_nova_smdp_77"
+    assert change[0].payload["changeId"] == "NM-CHG-0877"
     assert change[0].payload["owner"] == "nova"
     codes = by_type(events, "esim.code_issued")
     assert len(codes) == 4_183
@@ -307,3 +315,17 @@ def test_background_batch_is_healthy_and_only_from_the_pool(pop: Population) -> 
     assert started and all(T - 500 < e.ts <= T for e in started)
     for e in events:
         SentinelEvent.model_validate(dump(e))
+
+
+def test_deploy_version_is_dated_in_riyadh_from_the_inject_time() -> None:
+    # 2026-12-08 22:30 UTC is already the 9th in Riyadh.
+    late = int(datetime(2026, 12, 8, 22, 30, tzinfo=UTC).timestamp() * 1000)
+    assert deploy_version(late) == "2026.12.09-r3"
+    morning = int(datetime(2026, 12, 8, 6, 0, tzinfo=UTC).timestamp() * 1000)
+    assert deploy_version(morning) == "2026.12.08-r3"
+
+
+def test_payment_deploy_names_the_release_and_build(pop: Population) -> None:
+    [deploy] = by_type(inject_events(pop, "payment", T), "deploy.completed")
+    assert deploy.payload["summaryEn"] == f"soob-orders {deploy_version(T)} (build 4127) deployed"
+    assert "2026.12.09-1" not in str(deploy.payload)

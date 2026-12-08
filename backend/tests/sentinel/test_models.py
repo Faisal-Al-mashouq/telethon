@@ -35,7 +35,7 @@ def event(**overrides: object) -> dict[str, object]:
         "msisdnMasked": "+966 5• ••• ••31",
         "orderId": "SB-88213",
         "aggregatorId": "sahab",
-        "paymentRoute": "gw-route-B",
+        "paymentRoute": "Card · PSP-2",
         "payload": {"amountSar": 115},
     }
     base.update(overrides)
@@ -45,7 +45,7 @@ def event(**overrides: object) -> dict[str, object]:
 def test_event_reads_camel_case_and_writes_it_back() -> None:
     parsed = SentinelEvent.model_validate(event())
     assert parsed.subscriber_id == SUB
-    assert parsed.payment_route == "gw-route-B"
+    assert parsed.payment_route == "Card · PSP-2"
     assert dump(parsed) == event()
 
 
@@ -272,7 +272,7 @@ def test_precase_summary_drops_the_detail_fields() -> None:
         msisdn_masked="+966 5• ••• ••31",
         language="ar",
         aggregator_id="sahab",
-        cohort_key="gw-route-B",
+        cohort_key="Card · PSP-2",
         severity=3,
         first_event_at=1,
         breach_at=2,

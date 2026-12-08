@@ -7,6 +7,8 @@ import type { Locale } from "@/data/types";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { dirOf } from "@/i18n/config";
 import { formatClock } from "@/lib/format";
+import { isolate } from "./format";
+import { smsSize } from "./sms";
 import type { NotificationPreview as Preview, Remediation } from "./types";
 
 type Kind = "fixed" | "fixing";
@@ -131,6 +133,17 @@ function Message({
             <figcaption className="text-xs font-medium text-fg-muted">
               {caption(lang)}
             </figcaption>
+            {notifications.sender && (
+              <div className="tabular mt-0.5 text-[11px] text-fg-subtle">
+                {t("notifications.header", {
+                  sender: isolate(notifications.sender),
+                  parts: t("notifications.parts", {
+                    count: smsSize(notifications[kind][lang]).parts,
+                  }),
+                  lang: isolate(lang.toUpperCase()),
+                })}
+              </div>
+            )}
             <p
               lang={lang}
               dir={dirOf(lang)}

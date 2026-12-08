@@ -45,30 +45,33 @@ def test_cohort_bad_needs_rate_z_and_n(n: int, affected: int, bad: bool) -> None
 
 def test_payment_stats_count_captures_without_order_in_the_anchored_window() -> None:
     a = T0
-    captures = [CaptureRecord(a - 5 * MIN, "gw-route-B") for _ in range(37)]
-    captures += [CaptureRecord(a - 5 * MIN, "gw-route-A", has_order=True) for _ in range(68)]
-    captures.append(CaptureRecord(a - 20 * MIN, "gw-route-B"))  # before the window
-    captures.append(CaptureRecord(a - 10_000, "gw-route-A"))  # its 60 s haven't passed
+    captures = [CaptureRecord(a - 5 * MIN, "Card · PSP-2") for _ in range(37)]
+    captures += [CaptureRecord(a - 5 * MIN, "mada · PSP-1", has_order=True) for _ in range(68)]
+    captures.append(CaptureRecord(a - 20 * MIN, "Card · PSP-2"))  # before the window
+    captures.append(CaptureRecord(a - 10_000, "mada · PSP-1"))  # its 60 s haven't passed
     stats = payment_stats(captures, a, now=a)
-    assert (stats["gw-route-B"].n, stats["gw-route-B"].affected) == (37, 37)
-    assert stats["gw-route-B"].bad
-    assert (stats["gw-route-A"].n, stats["gw-route-A"].affected) == (69, 0)
+    assert (stats["Card · PSP-2"].n, stats["Card · PSP-2"].affected) == (37, 37)
+    assert stats["Card · PSP-2"].bad
+    assert (stats["mada · PSP-1"].n, stats["mada · PSP-1"].affected) == (69, 0)
 
 
 def test_esim_stats_are_first_attempt_failures_per_device_cohort() -> None:
     codes = [
-        CodeRecord(T0 - HOUR, "Pixel 9a", "A15-2412", "B", first_failed=i < 312)
+        CodeRecord(T0 - HOUR, "Galaxy A56 5G", "A566BXXS6CZK2", "B", first_failed=i < 312)
         for i in range(1733)
     ]
     codes += [
-        CodeRecord(T0 - HOUR, "Pixel 9a", "A15-2412", "A", first_failed=i < 8) for i in range(400)
+        CodeRecord(T0 - HOUR, "Galaxy A56 5G", "A566BXXS6CZK2", "A", first_failed=i < 8)
+        for i in range(400)
     ]
-    codes.append(CodeRecord(T0 - 3 * HOUR, "Pixel 9a", "A15-2412", "B", first_failed=True))
+    codes.append(
+        CodeRecord(T0 - 3 * HOUR, "Galaxy A56 5G", "A566BXXS6CZK2", "B", first_failed=True)
+    )
     stats = esim_stats(codes, T0)
-    defect = stats["Pixel 9a|A15-2412|vendorB"]
+    defect = stats["Galaxy A56 5G|A566BXXS6CZK2|poolB"]
     assert (defect.n, defect.affected, round(defect.rate, 2)) == (1733, 312, 0.18)
     assert defect.bad
-    assert not stats["Pixel 9a|A15-2412|vendorA"].bad
+    assert not stats["Galaxy A56 5G|A566BXXS6CZK2|poolA"].bad
 
 
 def test_silent_stats_per_plan_and_apn() -> None:
@@ -135,7 +138,7 @@ def change(at: int, dim: str = "esimVendor", value: str = "B", cid: str = "c") -
 
 
 def test_rel01_picks_the_newest_matching_change_in_the_4_h_before() -> None:
-    cohort = {"deviceModel": "Pixel 9a", "firmware": "A15-2412", "esimVendor": "B"}
+    cohort = {"deviceModel": "Galaxy A56 5G", "firmware": "A566BXXS6CZK2", "esimVendor": "B"}
     first_seen = T0
     changes = [
         change(T0 - 2 * HOUR, cid="old"),
@@ -151,34 +154,40 @@ def test_rel01_picks_the_newest_matching_change_in_the_4_h_before() -> None:
 
 def test_esim_comparison_rows() -> None:
     stats = {
-        "Pixel 9a|A15-2412|vendorB": CohortStat("Pixel 9a|A15-2412|vendorB", 1733, 312, 0.02),
-        "Pixel 9a|A15-2412|vendorA": CohortStat("Pixel 9a|A15-2412|vendorA", 400, 8, 0.02),
-        "Pixel 9a|A15-2398|vendorB": CohortStat("Pixel 9a|A15-2398|vendorB", 350, 7, 0.02),
-        "iPhone 16|iOS 18.1|vendorB": CohortStat("iPhone 16|iOS 18.1|vendorB", 600, 12, 0.02),
-        "iPhone 15|iOS 18.1|vendorB": CohortStat("iPhone 15|iOS 18.1|vendorB", 500, 10, 0.02),
-        "iPhone 15|iOS 18.1|vendorA": CohortStat("iPhone 15|iOS 18.1|vendorA", 600, 12, 0.02),
+        "Galaxy A56 5G|A566BXXS6CZK2|poolB": CohortStat(
+            "Galaxy A56 5G|A566BXXS6CZK2|poolB", 1733, 312, 0.02
+        ),
+        "Galaxy A56 5G|A566BXXS6CZK2|poolA": CohortStat(
+            "Galaxy A56 5G|A566BXXS6CZK2|poolA", 400, 8, 0.02
+        ),
+        "Galaxy A56 5G|A566BXXS6CZJ1|poolB": CohortStat(
+            "Galaxy A56 5G|A566BXXS6CZJ1|poolB", 350, 7, 0.02
+        ),
+        "iPhone 17|iOS 27.1|poolB": CohortStat("iPhone 17|iOS 27.1|poolB", 600, 12, 0.02),
+        "iPhone 16|iOS 27.1|poolB": CohortStat("iPhone 16|iOS 27.1|poolB", 500, 10, 0.02),
+        "iPhone 16|iOS 27.1|poolA": CohortStat("iPhone 16|iOS 27.1|poolA", 600, 12, 0.02),
     }
-    rows = comparison_rows("INV-04", "Pixel 9a|A15-2412|vendorB", stats)
+    rows = comparison_rows("INV-04", "Galaxy A56 5G|A566BXXS6CZK2|poolB", stats)
     assert [(r.label.en, r.n, r.affected, r.is_incident_cohort) for r in rows] == [
-        ("Pixel 9a · A15-2412 · vendor B", 1733, 312, True),
-        ("Pixel 9a · A15-2412 · vendor A", 400, 8, False),
-        ("Pixel 9a · A15-2398 · vendor B", 350, 7, False),
-        ("Other phones · vendor B", 1100, 22, False),
+        ("Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B", 1733, 312, True),
+        ("Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool A", 400, 8, False),
+        ("Galaxy A56 5G · A566BXXS6CZJ1 · SM-DP+ pool B", 350, 7, False),
+        ("Other phones · SM-DP+ pool B", 1100, 22, False),
         ("Other eSIM activations", 600, 12, False),
     ]
     assert rows[0].rate == 0.18
-    assert rows[0].label.ar == "⁦Pixel 9a · A15-2412⁩ · المورّد ⁦B⁩"
+    assert rows[0].label.ar == "⁦Galaxy A56 5G · A566BXXS6CZK2⁩ · ⁦SM-DP+ pool B⁩"
 
 
 def test_payment_and_silent_comparison_rows() -> None:
     stats = {
-        "gw-route-B": CohortStat("gw-route-B", 37, 37, 0.001),
-        "gw-route-A": CohortStat("gw-route-A", 68, 0, 0.001),
+        "Card · PSP-2": CohortStat("Card · PSP-2", 37, 37, 0.001),
+        "mada · PSP-1": CohortStat("mada · PSP-1", 68, 0, 0.001),
     }
-    rows = comparison_rows("INV-01", "gw-route-B", stats)
+    rows = comparison_rows("INV-01", "Card · PSP-2", stats)
     assert [(r.label.en, r.rate) for r in rows] == [
-        ("Gateway route B", 1.0),
-        ("Gateway route A", 0.0),
+        ("Card · PSP-2", 1.0),
+        ("mada · PSP-1", 0.0),
     ]
     silent = {"Data-XL|apn-v14": CohortStat("Data-XL|apn-v14", 430, 412, 0.005)}
     assert comparison_rows("SIL-01", "Data-XL|apn-v14", silent)[0].label.en == "Data-XL · apn-v14"

@@ -79,5 +79,14 @@ describe("CounterTiles", () => {
     const list = screen.getByRole("region", { name: "أرقام الحارس الرئيسية" });
     expect(within(list).getByText("سرعة الرصد")).toBeInTheDocument();
     expect(within(list).getByText("0.4 ث")).toBeInTheDocument();
+    expect(within(list).getByText("اليوم · مباشر")).toBeInTheDocument();
+  });
+
+  it("says the tiles are today's live figures, apart from any history", () => {
+    renderIn("en", tiles(openingSnapshot));
+    const list = screen.getByRole("region", {
+      name: "Sentinel headline numbers",
+    });
+    expect(within(list).getByText("Today · live")).toBeInTheDocument();
   });
 });

@@ -128,8 +128,8 @@ Presenter controls: **Shift+D** shows and hides the bar. It is hidden again on e
    the reset): Shift+D → **Reset demo** → click again. This also clears the
    customer chat, which lives on the server (a chat left from a rehearsal won't start a new case),
    and turns Nova's agent back to Auto.
-3. **Reset Sentinel**: on tab 1, Shift+D → **Reset Sentinel** → click again ("All clear" comes back
-   at once).
+3. **Reset Sentinel**: on tab 1, Shift+D → **Reset Sentinel** → click again ("All clear today" comes
+   back at once, with "Caught and fixed earlier · last 7 days" beside it).
 4. **Reload tab 1** right before you start, then Shift+D so the inject buttons are ready.
 5. Tab 2 shows the greeting. Have on a sticky note: the message `الشريحة الإلكترونية ما تنزل`,
    the phone `552147731`, the OTP `482916`.
@@ -151,21 +151,25 @@ curl -s -X POST -H "Content-Type: application/json" -d '{"type":"reset"}' http:/
 
 | t | Click | On screen (measured) | Say |
 |---|---|---|---|
-| 0:00 | none | Ticker running, ~12–15 events/s right after a reset (higher once fixes flow); six tiles at 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "Twelve thousand synthetic subscribers, Soob's own service events, zero pre-cases. Healthy groups stay quiet." |
-| 0:08 | **2 eSIM** | In 0.3–1 s: **Nova Mobile · 312 customers · Open**, 90 %. "Detected 0.x s after it became detectable". Linked change: "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs, **5m before the first failure**". Where the fault is: Cell **Normal** · Cohort **High 18.0 % vs 2.0 %** (n = 1,733) · Line **Normal** → **Row 2 → Nova Mobile** | "Only one group fails: Pixel 9a, firmware A15-2412, vendor B profiles. 18 % against 2 %. Right after Nova's template change. Sentinel says Nova." |
+| 0:00 | none | Header: **Synthetic replay** chip, "12,000 pilot lines watched", Live · ~12–15 events/s right after a reset (higher once fixes flow). Six tiles at 0 under the eyebrow **Today · live**. Right column: one-line "All clear today · 0 pre-cases open", then **Caught and fixed earlier · last 7 days** (Sample): 8 incidents · 210 customers · 204 fixed and verified · 6 to a person · median 0.5 s · SAR 2,167, a per-day bar trend and 8 rows (Yesterday … 7 days ago, owner, customers, fix time, who approved, value) | "Twelve thousand synthetic subscribers, Soob's own service events, zero pre-cases right now. This week it already caught eight faults like this one." |
+| 0:08 | **2 eSIM** | In 0.3–1 s: **Nova Mobile · 312 customers · Open**, 90 %. "Detected 0.x s after it became detectable". Title "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles". Linked change **NM-CHG-0877**: "Nova Mobile changed SM-DP+ profile template NM-ESIM-T17 → T18 for pool B, **5m before the first failure**". Cohort row "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B". Where the fault is: Cell **Normal** · Cohort **High 18.0 % vs 2.0 %** (n = 1,733) · Line **Normal** → **Row 2 → Nova Mobile** | "One group fails: Galaxy A56 phones on Nova's pool B profiles, eighteen percent against two, right after Nova changed its template. Sentinel names Nova." (Don't read the build number aloud.) The history moves below the incident while it is open. |
 | 0:23 | point at the approval box | "312 customers: over the 200 cap" · "Runs on Nova Mobile's systems" · **Approve and fix 312** | "Over our cap, and it runs on Nova's systems, so a person approves." |
 | 0:28 | **Approve and fix 312** | Status "Fixing", bar fills over ~8 s. Then **Fixed · 3 with a person**; "Needs a person: 3" with masked lines | "Nova re-sends each profile; a fix counts only when the download completes. 309 verified. Three didn't, so they go to a person with an honest ETA." |
-| 0:40 | point at the tiles | **0.x s · 312 · 0 · 0 · 309 · SAR 3,399** ("Assumes SAR 11 per avoided contact") | "312 affected, zero contacts, zero tickets." |
+| 0:40 | point at the tiles | **0.x s · 312 · 0 · 0 · 309 · SAR 2,036** ("Assumes SAR 6.59 per avoided contact"), still under "Today · live"; the 7-day history totals don't change | "312 affected, zero contacts, zero tickets." |
 
 The AR and EN customer messages ("Sent to 309 customers", Arabic 217 · English 92) are lower on the
-page under **Customer messages**: scroll only if there is time.
+page under **Customer messages**: scroll only if there is time. Each now carries a header
+"From: NovaMobile · 2 SMS parts · AR" (the English one is 3 parts, because "••" isn't in the GSM
+alphabet), and the Arabic reads formal: «عميلنا العزيز، تعذّر تنزيل الشريحة الإلكترونية للرقم
+المنتهي بـ ••31، وقد أعدنا إرسالها وتم تثبيتها. لا يلزمك أي إجراء. نوفا موبايل». ETAs in the
+"if we can't confirm" message are rounded up to :00 or :30.
 
 ### 4.2 The relay (Faisal, ~55 s)
 
 | t | Tab | Click | On screen |
 |---|---|---|---|
 | 0:45 | 2 chat | Paste the message, Enter; phone `552147731`, Enter; OTP `482916`; tap the first **هذا هو** (5G unlimited eSIM) | Arabic replies, OTP, the order picked from a description (no order number), then "case opened" and the 4-step tracker |
-| 1:03 | 3 console | Click the new **eSIM profile download fails** case at the top of "To review" | L1's live checks run (7–12 s with four tabs open; talk over them), then **L1 verdict 92 %**: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+"; Across aggregators **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35**. **How L1 got here** (7 checks, each tool call and what it returned) is just below the evidence |
+| 1:03 | 3 console | Click the new **eSIM profile download fails** case at the top of "To review" | L1's live checks run (7–12 s with four tabs open; talk over them), then **L1 verdict 92 %**: "eSIM profiles ordered from Nova since 09:40 are not released on its SM-DP+"; Across operators **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35**. **How L1 got here** (7 checks, each tool call and what it returned) is just below the evidence |
 | 1:18 | 3 console | Press **A**, then **A** again (or click **Approve and send**) | "Approved and sent · With Nova Mobile" |
 | 1:22 | 4 Nova | none | The case arrives with its timer; Nova's agent (Auto) picks it up over MCP and posts the fix in ~20 s. `/ar/nova/mcp` shows the tool calls |
 | 1:40 | 2 chat | none | Two Arabic updates (the cause, then the fix); the tracker reads تم الإصلاح |
@@ -182,14 +186,16 @@ Same start as 4.1, then:
 
 | t | Click | On screen |
 |---|---|---|
-| 0:08 | **1 Payment** | < 1 s: "Payments captured on gateway route B, but no order created", **Soob · 37**, linked deploy "soob-orders deployed version 2026.12.09-1, 2m before the first failure". "Fixing automatically", then **Fixed** ~4 s after the click (under the cap, Soob's own system: no approval) |
+| 0:08 | **1 Payment** | < 1 s: "Card payments via PSP-2 captured, no order created", **Soob · 37**, linked deploy "soob-orders 2026.12.&lt;dd&gt;-r3 (build 4127) deployed, 2m before the first failure" (dd = today in Riyadh). Ticker routes read `mada · PSP-1`, `Card · PSP-2`, `Apple Pay · PSP-1`. "Fixing automatically", then **Fixed** ~4 s after the click (under the cap, Soob's own system: no approval) |
 | 0:22 | **2 eSIM** → **Approve and fix 312** | As 4.1: 309 verified · 3 to a person, ~8 s |
 | 0:50 | tiles | Customers affected **349** · contacts **0** · tickets **0** |
-| 0:54 | **3 Silent** | "Paying for data but no data sessions on Data-XL lines with apn-v14", **Rawabi Connect · 412**, 75 %, no linked change. Three reasons: over the cap · includes a medium-risk action (the SAR 20 credit) · runs on Rawabi's systems |
+| 0:54 | **3 Silent** | "Paying for data but no data sessions on Data-XL lines with apn-v14" (unchanged: S-8 was not built), **Rawabi Connect · 412**, 75 %, no linked change. Three reasons: over the cap · includes a medium-risk action (the SAR 20 credit) · runs on Rawabi's systems |
 | 1:00 | **Approve and fix 412** | ~8 s: **405 verified · 7 to a person**; messages mention the SAR 20 credit only to those whose credit ran |
-| 1:08 | tiles, then scroll to **Guardrails** | **761 · 0 · 0 · 751 · SAR 8,261**; "Auto-fix success 100 % · False positives 0 %" |
+| 1:08 | tiles, then scroll to **Guardrails** | **761 · 0 · 0 · 751 · SAR 4,949**; "Auto-fix success 100 % · False positives 0 %" |
 
-Each inject button greys out once used; the numbers are exact on every run after a reset.
+Each inject button greys out once used; the numbers are exact on every run after a reset. The
+7-day history (sample, 8 incidents · 210 customers) stays the same through every inject and every
+reset: it is never added to the live tiles.
 
 On the Sentinel page the presenter bar swaps the relay's scenario buttons, **Spawn 20 customers**
 and **Partner fix** for Sentinel's inject buttons and **Reset Sentinel**. They come back on every
@@ -213,8 +219,8 @@ there is none.
 | To a person | 0 | 3 | 7 | 10 |
 | Fix time after click | ~4 s | ~8 s | ~8 s | |
 
-Tiles: stage path (eSIM only) **312 · 0 · 0 · 309 · SAR 3,399**; full script **761 · 0 · 0 · 751 ·
-SAR 8,261** (SAR 11 per avoided contact, the business case's base and the
+Tiles: stage path (eSIM only) **312 · 0 · 0 · 309 · SAR 2,036**; full script **761 · 0 · 0 · 751 ·
+SAR 4,949** (SAR 6.59 per avoided contact, the deck value and the
 code's default for `SENTINEL_COST_PER_CONTACT_SAR`). Detection latency reads 0.1–0.5 s, or a few dozen ms (shown as "36 ms", never "0.0 s").
 
 ---
@@ -271,7 +277,7 @@ the verdict is the model's, what 92% means) are in [../JUDGE-QA.md](../JUDGE-QA.
 - **Kill switches.** Every playbook can be stopped at once from the Playbooks table; queued
   auto-actions stop immediately and an approval with a stopped playbook is refused.
 - **Honest numbers.** "Contacts avoided" is provisional (24 h window still open) and the SAR value
-  is labelled as an assumption (SAR 11 per contact).
+  is labelled as an assumption (SAR 6.59 per contact).
 - **Regulation.** Built to SAMA and CST expectations and the PDPL; pilot path through the CST
   sandbox. Say "built to", not "compliant".
 - **What is not secured (say so if asked).** The customer chat is scoped on the server: its own
@@ -287,7 +293,7 @@ the verdict is the model's, what 92% means) are in [../JUDGE-QA.md](../JUDGE-QA.
 ## 8. Screenshots for the deck
 
 `C:\Users\ajlan\Projects\telethon-pitch\screenshots\`, 1440×900 (chat 390×844), taken from this
-build at SAR 11 per avoided contact:
+build at SAR 11 per avoided contact (the old default; the backend now defaults to SAR 6.59):
 
 - Sentinel, full script: `sentinel-{en,ar}-01-idle`, `-02-payment-incident`, `-02b-payment-fixed`,
   `-03-esim-blast-radius`, `-03b-esim-fixing`, `-04-remediated`, `-04b-fix-and-messages`,

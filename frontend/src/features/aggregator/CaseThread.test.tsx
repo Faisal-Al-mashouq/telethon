@@ -4,7 +4,7 @@ import type { ThreadMessage } from "@/data/types";
 import { renderIn } from "@/test/render";
 import { CaseThread } from "./CaseThread";
 
-const T0 = new Date(2026, 11, 7, 11, 0).getTime();
+const T0 = Date.UTC(2026, 11, 7, 8, 0);
 const MIN = 60_000;
 const same = (s: string) => ({ en: s, ar: s });
 

@@ -12,7 +12,7 @@ import { l0ResolvedLast24h } from "@/data/overviewHistory";
 import type { SentinelApi } from "@/features/sentinel/sentinelApi";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-import { intlLocale } from "@/lib/format";
+import { TIME_ZONE, intlLocale } from "@/lib/format";
 import { useNow } from "@/store/clock";
 import { useDemo } from "@/store/demo";
 import { NeedsReview } from "./NeedsReview";
@@ -96,6 +96,7 @@ export function OverviewScreen({
 
   const firstName = l(people[CURRENT_REVIEWER].name).split(" ")[0];
   const today = new Intl.DateTimeFormat(intlLocale[locale], {
+    timeZone: TIME_ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",

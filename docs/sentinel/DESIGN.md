@@ -214,7 +214,7 @@ class SentinelEvent(CamelModel):
     cell_id: str | None = None         # e.g. "RUH-07"; never coordinates
     region: str | None = None          # "Riyadh" | "Jeddah" | "Dammam" | "Madinah"
     plan_family: str | None = None     # "Data-S" | "Data-XL" | "Unlimited"
-    payment_route: str | None = None   # "gw-route-A" | "gw-route-B" | "gw-route-C"
+    payment_route: str | None = None   # "mada · PSP-1" | "Card · PSP-2" | "Apple Pay · PSP-1"
     apn_profile: str | None = None     # "apn-v13" | "apn-v14"
     payload: dict[str, str | int | float | bool] = {}   # ≤ 16 keys, no content (see §11)
 ```
@@ -308,7 +308,7 @@ class Incident(CamelModel):        # snapshot, lists, incident.opened, POST resp
     title: Localized
     summary: Localized
     cohort_key: str
-    cohort: dict[str, str]         # the dimensions, e.g. {"deviceModel": "Pixel 9a", ...}
+    cohort: dict[str, str]         # the dimensions, e.g. {"deviceModel": "Galaxy A56 5G", ...}
     status: IncidentStatus         # open|mitigating|resolved
     owner: SentinelOwner
     basis: AttributionBasis
@@ -375,7 +375,7 @@ Automatic actions record `by: "sentinel"`, which is never a valid `approvedBy`.
 ```json
 { "events": [ { "eventId": "ev-9f2c", "ts": 1765267200000, "type": "payment.captured",
   "subscriberId": "3fa2c1d09b7e4a55", "msisdnMasked": "+966 5• ••• ••31", "orderId": "SB-88213",
-  "aggregatorId": "sahab", "paymentRoute": "gw-route-B", "payload": { "amountSar": 115 } } ] }
+  "aggregatorId": "sahab", "paymentRoute": "Card · PSP-2", "payload": { "amountSar": 115 } } ] }
 ```
 
 → `202 {"accepted": 1, "duplicates": 0}`. 1..200 events per call (422 otherwise). A duplicate
@@ -464,8 +464,8 @@ export interface SentinelEventLine {
   ts: number;
   type: string; // EventType
   subscriberId?: string; // hashed, 16 hex
-  /** Language-neutral tokens only (model, firmware, "eSIM B", cell id, route id) joined by " · ",
-   *  e.g. "Pixel 9a · A15-2412 · eSIM B". Never words that need translating, never personal data.
+  /** Language-neutral tokens only (model, firmware, "pool B", cell id, route id) joined by " · ",
+   *  e.g. "Galaxy A56 5G · A566BXXS6CZK2 · pool B". Never words that need translating, never personal data.
    *  Rendered inside <bdi dir="ltr">. */
   label?: string;
   mark?: TickerMark;
@@ -537,7 +537,7 @@ export interface Triangulation {
 }
 
 export interface CohortRow {
-  label: Localized; // e.g. "Pixel 9a · A15-2412 · vendor B"
+  label: Localized; // e.g. "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B"
   n: number;
   affected: number;
   rate: number; // 0..1
@@ -652,7 +652,7 @@ export interface SentinelCounters {
 }
 
 export interface SentinelAssumptions {
-  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 11
+  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 6.59
   deflectionWindowHours: number; // 24
 }
 
@@ -732,19 +732,19 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
     { "eventId": "bg-000913", "ts": 1765274401610, "type": "session.started",
       "subscriberId": "a91c03f2d4b85e11", "label": "Galaxy S25 · RUH-03" },
     { "eventId": "es-0312-f2", "ts": 1765273820000, "type": "esim.download_failed",
-      "subscriberId": "0c7d19e2b3a4f580", "label": "Pixel 9a · A15-2412 · eSIM B", "mark": "violation" }
+      "subscriberId": "0c7d19e2b3a4f580", "label": "Galaxy A56 5G · A566BXXS6CZK2 · pool B", "mark": "violation" }
   ],
   "incidents": [
     {
       "id": "inc_002",
-      "signature": "INV-04|Pixel 9a|A15-2412|vendorB|aggregator:nova",
+      "signature": "INV-04|Galaxy A56 5G|A566BXXS6CZK2|poolB|aggregator:nova",
       "ruleId": "INV-04",
-      "title": { "en": "eSIM downloads failing on Pixel 9a (A15-2412) with vendor B profiles",
-                 "ar": "فشل تنزيل الشريحة الإلكترونية على ⁦Pixel 9a (A15-2412)⁩ مع ملفات المورّد ⁦B⁩" },
-      "summary": { "en": "312 customers got an activation code but their eSIM never downloaded. Only this phone, firmware and profile vendor are affected, starting 5 minutes after Nova Mobile changed its vendor B profile template. Cells and individual lines look normal.",
+      "title": { "en": "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles",
+                 "ar": "فشل تنزيل الشريحة الإلكترونية على ⁦Galaxy A56 5G (A566BXXS6CZK2)⁩ مع ملفات ⁦SM-DP+ pool B⁩" },
+      "summary": { "en": "312 customers got an activation code but their eSIM never downloaded. Only this phone, firmware and SM-DP+ pool are affected, starting 5 minutes after Nova Mobile changed its pool B profile template. Cells and individual lines look normal.",
                    "ar": "312 عميل استلموا رمز التفعيل لكن شريحتهم الإلكترونية ما نزلت. المشكلة محصورة في هذا الجوال وإصدار النظام ومورّد الملفات، وبدأت بعد 5 دقائق من تغيير نوفا موبايل لقالب ملفات المورّد ⁦B⁩. الأبراج والخطوط الفردية سليمة." },
-      "cohortKey": "Pixel 9a|A15-2412|vendorB",
-      "cohort": { "deviceModel": "Pixel 9a", "firmware": "A15-2412", "esimVendor": "B" },
+      "cohortKey": "Galaxy A56 5G|A566BXXS6CZK2|poolB",
+      "cohort": { "deviceModel": "Galaxy A56 5G", "firmware": "A566BXXS6CZK2", "esimVendor": "B" },
       "status": "open",
       "owner": "aggregator", "ownerAggregatorId": "nova", "basis": "cohort",
       "confidence": 0.9,
@@ -758,27 +758,27 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
         "row": 2
       },
       "cohortComparison": [
-        { "label": { "en": "Pixel 9a · A15-2412 · vendor B", "ar": "⁦Pixel 9a · A15-2412⁩ · المورّد ⁦B⁩" },
+        { "label": { "en": "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B", "ar": "⁦Galaxy A56 5G · A566BXXS6CZK2⁩ · ⁦SM-DP+ pool B⁩" },
           "n": 1733, "affected": 312, "rate": 0.18, "baseline": 0.02, "isIncidentCohort": true },
-        { "label": { "en": "Pixel 9a · A15-2412 · vendor A", "ar": "⁦Pixel 9a · A15-2412⁩ · المورّد ⁦A⁩" },
+        { "label": { "en": "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool A", "ar": "⁦Galaxy A56 5G · A566BXXS6CZK2⁩ · ⁦SM-DP+ pool A⁩" },
           "n": 400, "affected": 8, "rate": 0.02, "baseline": 0.02, "isIncidentCohort": false },
-        { "label": { "en": "Pixel 9a · A15-2398 · vendor B", "ar": "⁦Pixel 9a · A15-2398⁩ · المورّد ⁦B⁩" },
+        { "label": { "en": "Galaxy A56 5G · A566BXXS6CZJ1 · SM-DP+ pool B", "ar": "⁦Galaxy A56 5G · A566BXXS6CZJ1⁩ · ⁦SM-DP+ pool B⁩" },
           "n": 350, "affected": 7, "rate": 0.02, "baseline": 0.02, "isIncidentCohort": false },
-        { "label": { "en": "Other phones · vendor B", "ar": "جوالات أخرى · المورّد ⁦B⁩" },
+        { "label": { "en": "Other phones · SM-DP+ pool B", "ar": "جوالات أخرى · ⁦SM-DP+ pool B⁩" },
           "n": 1100, "affected": 22, "rate": 0.02, "baseline": 0.02, "isIncidentCohort": false },
         { "label": { "en": "Other eSIM activations", "ar": "تفعيلات شرائح إلكترونية أخرى" },
           "n": 600, "affected": 12, "rate": 0.02, "baseline": 0.02, "isIncidentCohort": false }
       ],
       "linkedChange": {
-        "changeId": "chg_nova_smdp_77", "kind": "config", "at": 1765267200000,
+        "changeId": "NM-CHG-0877", "kind": "config", "at": 1765267200000,
         "owner": "aggregator", "ownerAggregatorId": "nova",
-        "summary": { "en": "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs",
+        "summary": { "en": "Nova Mobile changed SM-DP+ profile template NM-ESIM-T17 → T18 for pool B",
                      "ar": "غيّرت نوفا موبايل قالب ملفات ⁦SM-DP+⁩ لشرائح المورّد ⁦B⁩" },
         "leadMs": 300000
       },
       "evidence": [
         { "ts": 1765267200000, "eventId": "chg-nova-77",
-          "claim": { "en": "Nova changed the vendor B profile template 5 minutes before the first failure", "ar": "غيّرت نوفا قالب ملفات المورّد ⁦B⁩ قبل أول فشل بـ 5 دقائق" } },
+          "claim": { "en": "Nova changed the pool B profile template 5 minutes before the first failure", "ar": "غيّرت نوفا قالب ملفات ⁦pool B⁩ قبل أول فشل بـ 5 دقائق" } },
         { "ts": 1765274400380,
           "claim": { "en": "18.0% of 1,733 activations in this cohort failed their first download; baseline 2.0% (z = 47.6)", "ar": "فشل التنزيل الأول في 18.0% من 1,733 تفعيل في هذه الفئة، والمعدل المعتاد 2.0% (⁦z = 47.6⁩)" } }
       ],
@@ -799,12 +799,12 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
     },
     {
       "id": "inc_001",
-      "signature": "INV-01|gw-route-B|soob",
+      "signature": "INV-01|Card · PSP-2|soob",
       "ruleId": "INV-01",
       "title": { "en": "Payments captured on gateway route B, but no order created",
                  "ar": "مبالغ مخصومة عبر مسار الدفع ⁦B⁩ بدون ما ينشأ الطلب" },
       "summary": { "en": "…", "ar": "…" },
-      "cohortKey": "gw-route-B", "cohort": { "paymentRoute": "gw-route-B" },
+      "cohortKey": "Card · PSP-2", "cohort": { "paymentRoute": "Card · PSP-2" },
       "status": "resolved", "owner": "soob", "basis": "cohort", "confidence": 0.9,
       "firstSeen": 1765273200000, "openedAt": 1765273800410, "detectionLatencyMs": 410,
       "count": 37, "blastRadius": 37,
@@ -989,8 +989,8 @@ shown as `linkedChange` (a human should see it) but gives no `+0.15`.
 
 | Rule | Cohort dimensions | `cohortKey` example |
 |---|---|---|
-| INV-01 | payment route | `gw-route-B` |
-| INV-04 / COH-01 | device model, firmware, eSIM vendor | `Pixel 9a\|A15-2412\|vendorB` |
+| INV-01 | payment route | `Card · PSP-2` |
+| INV-04 / COH-01 | device model, firmware, eSIM vendor | `Galaxy A56 5G\|A566BXXS6CZK2\|poolB` |
 | SIL-01 | plan family, APN profile | `Data-XL\|apn-v14` |
 
 - **Signature** = `f"{rule_id}|{cohort_key}|{owner_token}"` with `owner_token` = `soob`,
@@ -1120,8 +1120,8 @@ Let `executed` = the incident has at least one `ActionRecord` with `result == "o
 | `preventedValueSar` | `contactsDeflected × costPerContactSar` |
 | `affectedCustomers` | distinct subscribers with any pre-case (the spec's missing sixth field) |
 
-`costPerContactSar` = setting `SENTINEL_COST_PER_CONTACT_SAR` (default 11, the business case's
-base in `roi_model.py`). The UI always shows "Assumes SAR 11 per avoided contact" next to the SAR
+`costPerContactSar` = setting `SENTINEL_COST_PER_CONTACT_SAR` (default 6.59, the pitch deck's value; 11 was the business case's
+base in `roi_model.py`). The UI always shows "Assumes SAR <cost> per avoided contact" next to the SAR
 value.
 
 ### 7.2 After the full demo (exact, from the seed)
@@ -1133,11 +1133,11 @@ value.
 | Escalated | 0 | 3 | 7 | **10** |
 | Contacts, tickets | 0, 0 | 0, 0 | 0, 0 | **0, 0** |
 
-`contactsDeflected = 751`, `preventedValueSar = 751 × 11 = 8,261`, `autoFixRate = 37/37 = 1.0` (only the
+`contactsDeflected = 751`, `preventedValueSar = 751 × 6.59 = 4,949`, `autoFixRate = 37/37 = 1.0` (only the
 payment fixes ran automatically; the 724 approved fixes are excluded, as in the spec),
 `falsePositiveRate = 0`, `affectedCustomers = 761`, `detectionP50Ms` measured (≈ 250–500).
 The eSIM-only stage path (DEMO-RUNBOOK §4.1) ends at `contactsDeflected = 309`,
-`preventedValueSar = 309 × 11 = 3,399`, `affectedCustomers = 312`.
+`preventedValueSar = 309 × 6.59 = 2,036`, `affectedCustomers = 312`.
 
 On the opening frame (no pre-cases) `metrics` is exactly `{"contactsDeflected": 0,
 "preventedValueSar": 0, "affectedCustomers": 0}`; `detectionP50Ms` and `falsePositiveRate` appear
@@ -1148,7 +1148,7 @@ with the first pre-case, `autoFixRate` with the first terminal auto-fixed pre-ca
 Six tiles, in this order: **Detection latency** (p50, "from detectable to pre-case"),
 **Customers affected**, **Customer contacts** (`inboundContacts`), **Tickets** (`ticketsOpened`),
 **Contacts avoided** (`contactsDeflected`, "provisional, 24 h window"), **Value protected**
-(`preventedValueSar`, "assumes SAR 11 per contact"). A tile whose metric is absent shows "–", never
+(`preventedValueSar`, "assumes SAR 6.59 per contact"). A tile whose metric is absent shows "–", never
 `NaN`.
 
 Under the tiles, one muted line: "Auto-fix success 100% · False positives 0%" /
@@ -1245,7 +1245,7 @@ product view. (The demo runs with the backend.)
 
 ```
 ┌ PageHeader: "Sentinel"  ·  subtitle  ·  aside: LiveBadge ("Live · 21 events/s") ────────────┐
-├ CounterTiles: [Detection 0.4 s][Affected 761][Contacts 0][Tickets 0][Avoided 751][SAR 8,261]┤
+├ CounterTiles: [Detection 0.4 s][Affected 761][Contacts 0][Tickets 0][Avoided 751][SAR 4,949]┤
 ├──────────────── grid-cols-[22rem_1fr] gap-4 ──────────────────────────────────────────────────┤
 │ EventTicker (h-72, newest on top)   │ IncidentDetail (selected; default newest open)          │
 │                                     │  header: title · SentinelOwnerChip · ConfidenceMeter +  │
@@ -1270,8 +1270,9 @@ clicked incident if it still exists; else the newest `open`/`mitigating` one; el
 status (so after the payment incident resolves ~5 s after inject it **stays on screen** as Fixed
 while the presenter narrates); a newly published incident is selected automatically (§3.11).
 
-Empty state, **only when `incidents.length === 0`**: the detail column shows a calm panel: "All
-clear. 12,000 subscribers watched, 0 pre-cases." with the ticker still running. This is the demo's
+Empty state, **only when `incidents.length === 0`**: the detail column shows a one-line "All clear
+today · 0 pre-cases open" above "Caught and fixed earlier · last 7 days" (sample history from
+`features/sentinel/history.ts`, never added to the live tiles), with the ticker still running. This is the demo's
 opening frame. (Never show "All clear" while a resolved incident exists.)
 
 **RTL details.** The triangulation's "→ Row 2" arrow is `ArrowRight` with `rtl:rotate-180`; the
@@ -1385,13 +1386,13 @@ identical results.
 
 12,000 subscribers with a healthy 7-day summary (`bundle_active`, `charged_at` in the last 30 d,
 `attach_days_7d` 5–7, `sessions_7d` 20–300, `last_session_at` < 24 h ago). The population is "the
-subscribers with a journey in the replay window" (a launch-week promotion explains the many Pixel
+subscribers with a journey in the replay window" (a launch-week promotion explains the many Galaxy A56
 9a eSIM activations).
 
 | Dimension | Values |
 |---|---|
 | Aggregator | nova 5,000 · rawabi 4,000 · sahab 3,000 |
-| Device model (6) | Pixel 9a, iPhone 16, iPhone 15, Galaxy S25, Galaxy A56, Redmi Note 14 |
+| Device model (6) | Galaxy A56 5G, iPhone 17, iPhone 16, Galaxy S25, Galaxy A36 5G, Redmi Note 15 Pro |
 | Plan family (3) | Data-S, Data-XL, Unlimited |
 | Region (4) / cells (20) | Riyadh RUH-01..05, Jeddah JED-01..05, Dammam DMM-01..05, Madinah MED-01..05 |
 | Language | 70% ar, 30% en |
@@ -1404,15 +1405,15 @@ attributes, in this order, and stores them (inject only reads them; nothing is c
 
 | Set | n | Aggregator | Attributes |
 |---|---|---|---|
-| eSIM defect | 1,733 | nova | Pixel 9a · A15-2412 · eSIM B (312 fail, 1,421 healthy) |
-| eSIM sibling 1 | 400 | nova | Pixel 9a · A15-2412 · eSIM A |
-| eSIM sibling 2 | 350 | nova | Pixel 9a · A15-2398 · eSIM B |
-| eSIM sibling 3 | 1,100 | nova | any model except Pixel 9a · eSIM B |
-| eSIM sibling 4 | 600 | 300 rawabi + 300 sahab | any model except Pixel 9a · eSIM A, plan not Data-XL |
+| eSIM defect | 1,733 | nova | Galaxy A56 5G · A566BXXS6CZK2 · pool B (312 fail, 1,421 healthy) |
+| eSIM sibling 1 | 400 | nova | Galaxy A56 5G · A566BXXS6CZK2 · pool A |
+| eSIM sibling 2 | 350 | nova | Galaxy A56 5G · A566BXXS6CZJ1 · pool B |
+| eSIM sibling 3 | 1,100 | nova | any model except Galaxy A56 5G · pool B |
+| eSIM sibling 4 | 600 | 300 rawabi + 300 sahab | any model except Galaxy A56 5G · pool A, plan not Data-XL |
 | Silent cohort | 1,600 | rawabi | Data-XL; 430 on `apn-v14` (412 silent + 18 active), 1,170 on `apn-v13` |
 | Payment | 37 + 68 + 52 | sahab | routes B / A / C |
 | Control | 500 + 200 | nova (eSIM) / sahab (payments) | Galaxy S25 · eSIM A / routes A and C (100 each) |
-| Background pool | the rest: 5,360 (nova 917, rawabi 2,100, sahab 2,343) | | random, but **never** Pixel 9a, `apn-v14`, rawabi Data-XL, or `gw-route-B` |
+| Background pool | the rest: 5,360 (nova 917, rawabi 2,100, sahab 2,343) | | random, but **never** Galaxy A56 5G, `apn-v14`, rawabi Data-XL, or `Card · PSP-2` |
 
 nova: 1,733 + 400 + 350 + 1,100 + 500 = 4,083 of 5,000. `apn-v14` exists **only** on the 430, and
 rawabi Data-XL **only** on the 1,600, so the SIL-01 cohort `n` is defined. Background payments may
@@ -1422,22 +1423,22 @@ above is seeded directly (a demo-floor cut may use it as-is instead of computing
 ### 12.2 Defects and control
 
 **`payment`** (inject at `T`): `deploy.completed` `dep_soob_orders_412` at `T − 12 min`
-(owner soob, scope `paymentRoute = gw-route-B`). 37 `payment.captured` on `gw-route-B` at
+(owner soob, scope `paymentRoute = Card · PSP-2`). 37 `payment.captured` on `Card · PSP-2` at
 `[T − 10 min, T − 70 s]`, pinned first at exactly `T − 10 min` (so `leadMs = 120000`) and last at
 exactly `T − 70 s`, amounts SAR 85/115/150, no `order.created`. Control in the same inject:
-68 captures on `gw-route-A` and 52 on `gw-route-C`, each with `order.created` 1–5 s later.
-Expected: 37 INV-01 pre-cases (severity 3), 1 incident `INV-01|gw-route-B|soob`, confidence 0.9,
+68 captures on `mada · PSP-1` and 52 on `Apple Pay · PSP-1`, each with `order.created` 1–5 s later.
+Expected: 37 INV-01 pre-cases (severity 3), 1 incident `INV-01|Card · PSP-2|soob`, confidence 0.9,
 auto PB-01 after 1.5 s, 37 verified.
 
-**`esim`** (inject at `T`): `config.changed` `chg_nova_smdp_77` at `T − 2 h` (owner nova, scope
-`esimVendor = B`, component "Nova SM-DP+ profile template, vendor B").
+**`esim`** (inject at `T`): `config.changed` `NM-CHG-0877` at `T − 2 h` (owner nova, scope
+`esimVendor = B`, component "Nova SM-DP+ profile template, pool B").
 
 | Cohort (all nova unless stated) | n | First-attempt failures | Outcome |
 |---|---|---|---|
-| Pixel 9a · A15-2412 · vendor B (defect) | 1,733 | 312 (18.0%) | the 312 fail 1–3 times, never complete; the other 1,421 complete |
-| Pixel 9a · A15-2412 · vendor A | 400 | 8 (2.0%) | recover on retry (timing below) |
-| Pixel 9a · A15-2398 · vendor B | 350 | 7 (2.0%) | recover on retry |
-| Other models · vendor B | 1,100 | 22 (2.0%) | recover on retry |
+| Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B (defect) | 1,733 | 312 (18.0%) | the 312 fail 1–3 times, never complete; the other 1,421 complete |
+| Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool A | 400 | 8 (2.0%) | recover on retry (timing below) |
+| Galaxy A56 5G · A566BXXS6CZJ1 · SM-DP+ pool B | 350 | 7 (2.0%) | recover on retry |
+| Other models · SM-DP+ pool B | 1,100 | 22 (2.0%) | recover on retry |
 | Other eSIM activations (rawabi/sahab) | 600 | 12 (2.0%) | recover on retry |
 
 Codes issued in `[T − 1 h 55 min, T − 11 min]`. **Pinned:** the first code is a failing defect
@@ -1449,7 +1450,7 @@ the completion is after the failure and still ≤ issued + 480 s. Every completi
 `line.enabled` 30–90 s later (so INV-05, if built, stays quiet).
 
 Expected: COH-01 high for the defect cohort only (z ≈ 47.6), 312 INV-04 pre-cases, 0
-from controls, 1 incident `INV-04|Pixel 9a|A15-2412|vendorB|aggregator:nova`, blast radius 312,
+from controls, 1 incident `INV-04|Galaxy A56 5G|A566BXXS6CZK2|poolB|aggregator:nova`, blast radius 312,
 linked change lead 5 min, confidence 0.9, needs approval (312 > 200 and PB-03 runs on Nova's
 systems). Outcome plan for PB-03: the first 304 (sorted by subscriber id after a seeded shuffle)
 verify on attempt 1, 5 on attempt 2, 3 never (escalated). Each scheduled verify
@@ -1470,7 +1471,7 @@ that recover, same timing rule as the eSIM siblings: complete < 600 s after the 
 
 **Background feed** (always, from reset): ~20 healthy events/s drawn **only from the background
 pool**: payment → order 1–5 s later, code → download 40–180 s later → line enabled, sessions.
-Event ids `bg-…`. Never touches a planted subscriber, Pixel 9a, `gw-route-B`, `apn-v14` or rawabi
+Event ids `bg-…`. Never touches a planted subscriber, Galaxy A56 5G, `Card · PSP-2`, `apn-v14` or rawabi
 Data-XL, and never counts in cohort stats. Expected: 0 pre-cases forever. (Demo-floor cut: a fixed
 repeating healthy stream is enough.)
 
@@ -1480,7 +1481,7 @@ in the route A/C rows, which is correct behaviour, so the exact-number tests don
 
 `test_generator.py` asserts every number: the set sizes 1,733 / 400 / 350 / 1,100 / 600 with their
 attributes; 430 = 412 + 18 and 1,170; set disjointness and that no planted subscriber is in the
-background pool; `apn-v14` only on the 430; the 37 on `gw-route-B`; `leadMs` 300000 and 120000
+background pool; `apn-v14` only on the 430; the 37 on `Card · PSP-2`; `leadMs` 300000 and 120000
 from the pinned timestamps; and for every planted non-defect code `completed.ts − issued.ts < 600_000`.
 
 ---
@@ -1491,12 +1492,12 @@ from the pinned timestamps; and for every planted non-defect code `completed.ts 
 |---|---|---|
 | T1 | `tests/sentinel/test_engine.py::test_t1_payment_without_order_opens_inv01_precase_within_2s` (+ `test_invariants.py` unit) | inject `payment` at T, `tick(T + 500)`: 37 pre-cases, rule INV-01, severity 3, every `latencyMs ≤ 2000` |
 | T2 | `test_engine.py::test_t2_replayed_events_open_no_duplicate_precase`; `tests/routes/test_sentinel.py::test_ingest_counts_duplicates` | same batch ingested twice → `duplicates == n`, pre-case count unchanged; a second capture for the same subscriber inside the window → no new pre-case |
-| T3 | `test_engine.py::test_t3_esim_cohort_defect_opens_one_aggregator_incident` | exactly 1 incident, blast radius 312 (≥ 300), owner aggregator `nova`, basis cohort, linked change `chg_nova_smdp_77` |
+| T3 | `test_engine.py::test_t3_esim_cohort_defect_opens_one_aggregator_incident` | exactly 1 incident, blast radius 312 (≥ 300), owner aggregator `nova`, basis cohort, linked change `NM-CHG-0877` |
 | T4 | `test_engine.py::test_t4_bulk_remediation_needs_approval_then_all_verified_or_escalated`; `tests/routes/test_sentinel.py::test_remediating_a_capped_precase_needs_approval` | before approval no actions and `needsApproval`; after approval + ticks: 309 resolved, 3 escalated, 0 in between |
 | T5 | `test_playbooks.py::test_t5_failed_verify_retries_once_then_escalates_never_resolved` | attempt 1 + attempt 2 then `escalated`, `verify_failed`; status was never `resolved`; notified `fixing` |
 | T6 | `test_engine.py::test_t6_healthy_control_and_background_open_no_precases` | inject `control` + 10 simulated minutes of background ticks → 0 pre-cases, 0 incidents |
 | T7 | `test_engine.py::test_t7_silent_scan_finds_412_and_no_control_lines` | 412 SIL-01 pre-cases, none on the 18 + 1,170 others |
-| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `test_metrics.py::test_empty_engine_sends_three_metrics`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | after the full script: exactly the six keys, values recomputed from the pre-cases match, 751 / 8,261 / 761, `autoFixRate` 1.0; on a fresh engine: exactly `contactsDeflected`, `preventedValueSar`, `affectedCustomers` (all 0) |
+| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `test_metrics.py::test_empty_engine_sends_three_metrics`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | after the full script: exactly the six keys, values recomputed from the pre-cases match, 751 / 4,949 / 761, `autoFixRate` 1.0; on a fresh engine: exactly `contactsDeflected`, `preventedValueSar`, `affectedCustomers` (all 0) |
 | T9 | `test_notifications.py::test_t9_arabic_notification_is_rtl_masked_without_internal_ids`; frontend `NotificationPreview.test.tsx` | Arabic text's first strong character is Arabic; contains `••31`; no `pc_`, `inc_`, `PB-`, subscriber hash, order id, vendor or aggregator name; figure has `dir="rtl"` `lang="ar"` |
 | T10 | `test_playbooks.py::test_t10_kill_switch_stops_queued_auto_actions_immediately`; `tests/routes/test_sentinel.py::test_kill_switch_blocks_approval` | PB-01 off before the payment auto-fix → 0 PB-01 actions after the switch, 37 escalated `kill_switch`; approve with PB-03 off → 409 `kill_switch` |
 
@@ -1535,14 +1536,14 @@ Before:
 
 | t | Action | On screen | Say |
 |---|---|---|---|
-| 0:00 | none | Ticker running, a steady live feed (~12–15 events/s right after a reset); tiles all 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "This is every payment, order, eSIM and data session on Soob, live. Nothing is wrong, so Sentinel shows nothing." |
+| 0:00 | none | Ticker running, a steady live feed (~12–15 events/s right after a reset); tiles all 0; "All clear. 12,000 pilot lines watched, 0 pre-cases." | "This is every payment, order, eSIM and data session on Soob, live. Nothing is wrong, so Sentinel shows nothing." |
 | 0:08 | **1 Payment** | < 1 s: incident "Payments captured on gateway route B, no order", Soob, 37 customers, "detected … after it became detectable" (well under a second: tenths of a second, or milliseconds below 0.1 s, never "0.0 s"), linked deploy soob-orders 2 min before the first failure. ~2 s later "Fixing automatically", then 37 verified, 37 messages sent. | "37 people paid and got no order. Sentinel grouped them into one incident, traced it to our own deploy, replayed the orders and checked each one before telling the customer. No one called." |
-| 0:22 | **2 eSIM** | Incident Nova Mobile, 312 customers. Triangulation: Cell normal · Cohort 18% vs 2% · Line normal → Row 2 → Nova. Linked config change 5 min before the first failure. "312 is over the 200 cap and runs on Nova's systems, needs your approval." | "Same symptom could be the network, the phone, or the line. The table says cohort: only Pixel 9a on this firmware with vendor B profiles, right after Nova's config change." |
+| 0:22 | **2 eSIM** | Incident Nova Mobile, 312 customers. Triangulation: Cell normal · Cohort 18% vs 2% · Line normal → Row 2 → Nova. Linked config change 5 min before the first failure. "312 is over the 200 cap and runs on Nova's systems, needs your approval." | "Same symptom could be the network, the phone, or the line. The table says cohort: only Galaxy A56 phones on this firmware with pool B profiles, right after Nova's config change." |
 | 0:38 | **Approve and fix 312** | Progress bar fills: 309 verified, 3 to a person; AR/EN messages preview, sent counts. | "Big actions, and anything on a partner's systems, wait for a human. One click, 312 profiles re-sent, each verified. Three didn't verify, so they go to a person with an honest ETA. We never say fixed until it is." |
 | 0:50 | point at tiles | Affected 349 · Contacts 0 · Tickets 0 | "349 customers affected. Zero contacts. Zero tickets." |
 | 0:54 | **3 Silent** | Incident Rawabi Connect, 412: paying for data, attached, zero sessions for 7 days. Needs approval (over cap, credit is medium risk, settings go through Rawabi). | "And the ones who never call: 412 people paying for data they can't use." |
 | 1:00 | **Approve and fix 412** | Settings pushed + SAR 20 credit; 405 verified, 7 to a person; 412 messages. | "One approved action: settings pushed, credit issued, everyone told in their language." |
-| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 8,261 "assumes SAR 11 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, keyed-hash IDs, reversible auto-actions on our own systems, a human approves anything above 200 or on a partner's systems." |
+| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 4,949 "assumes SAR 6.59 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, keyed-hash IDs, reversible auto-actions on our own systems, a human approves anything above 200 or on a partner's systems." |
 
 Fallback: if a number looks off, Reset Sentinel and re-inject (each inject is exact and
 idempotent per reset).
@@ -1576,7 +1577,7 @@ idempotent per reset).
 | 21 | Indonesian/Urdu demo extras | Not built | Time |
 | 22 | SQLite "if time" | Memory only, reset on restart | Time; demo resets anyway |
 | 23 | Healthy control "cohort" | Background feed + controls inside each inject + a `control` inject | Proves no noise continuously, not just once |
-| 24 | Spec's 12,000 subscribers vs 312 at 18% | Population = subscribers with a journey in the window; launch promo explains 1,733 Pixel 9a activations | Keeps both numbers |
+| 24 | Spec's 12,000 subscribers vs 312 at 18% | Population = subscribers with a journey in the window; launch promo explains 1,733 Galaxy A56 5G activations | Keeps both numbers |
 | 25 | Cohort stats over all events | The background feed (`bg-…`) is excluded from cohort rates and `cohortComparison`; the window is anchored at the inject time; published incident numbers are frozen | The planted numbers stay exact on screen; the feed's job is to prove the invariants stay quiet (T6) |
 | 26 | Auto-run for low-risk playbooks | Also requires `runsAt == "soob"`; aggregator-side playbooks (PB-03/04/05/07) always need approval (`partner_system`) | PRODUCT.md: nothing leaves Soob without a human's approval |
 | 27 | `auto_fix_rate` | Kept as the spec defines it (auto only, terminal pre-cases); human-approved fixes are not counted | Matches the spec's name; 1.0 in the demo |
@@ -1608,7 +1609,7 @@ Backend build notes (playbooks, API and stream, 2026-12-08). None of these chang
 | 42 | Owner response time for the ETA: Nova 4 h, Rawabi 6 h, Sahab 8 h, Soob 4 h | `operator` and `unknown` use 8 h | Must be total |
 | 43 | `create_app(..., sentinel=...)` | As written; the routes module is imported as `sentinel_routes` | Keeps the documented keyword |
 | 44 | `events_per_second` over the last 5 s | Over the time since the reset when that is shorter (min 1 s) | The opening frame right after a reset showed ~8/s instead of the real rate |
-| 45 | `preventedValueSar` | A float on the wire (`407.0`, `8261.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
+| 45 | `preventedValueSar` | A float on the wire (`407.0`, `4949.09`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
 | 46 | §8 preview "rendered for its first pre-case" with the ETA from now | Once a "fixing" message has gone out, the preview's ETA is the one computed when the first one was sent | Otherwise the shown text drifts a minute forward every minute and no longer matches what customers read |
 | 47 | `triangulation.cell.value` | Rounded to one decimal (was two) | The evidence (Python formatting) and the screen (Intl) rounded 1.15 differently: "1.1×" in one place, "1.2×" in the other |
 | 48 | §9 Overview `SentinelTile` (P2) | Built, then replaced by the Overview's Sentinel lane (`SentinelLane`, `useSentinelSnapshot`, see `docs/OVERVIEW.md`), which keeps the same polling; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode; it holds its place while connecting and says so quietly after three missed polls | Keeps the tab under the browser's per-host connection limit (§14) |
@@ -1698,7 +1699,7 @@ Where the review offered options, the choice and why:
 | `precase_ids` in snapshot | A required list is never excluded | `Incident` / `IncidentDetail(Incident)`; `= None` defaults added (§2.3, §2.4) |
 | Owner/REL-01 loop | §5.1 row 2 read the linked change, which needs `firstSeen` | Owner from the step owner and the pre-case's own aggregator; REL-01 after grouping, never changes owner or signature (§5.1, §5.2) |
 | Numbers drift | Slow pass ran before grouping; lookback slid with `now` | Freeze at publish, window anchored at inject, `bg-` events excluded from cohort stats, stability test (§4.2, §5.1, §15 #25) |
-| Generator population | 6-model split can't yield 2,483 Pixel 9a | Planted sets first, disjoint, chosen at reset; pinned first/last timestamps; per-number generator test (§12) |
+| Generator population | 6-model split can't yield 2,483 Galaxy A56 5G | Planted sets first, disjoint, chosen at reset; pinned first/last timestamps; per-number generator test (§12) |
 | Control recoveries breach 10 min | "within 3–8 min" had no anchor | Completion at issued + 40–480 s, same batch, tested (§12.2) |
 | `approvedBy` accepts machines | `content().people` has `l0`/`l1` (ai), `nova-agent`, `caserelay`, and `*-ops` with `kind: human` | `kind == human` is not enough (aggregator teams are human), so an explicit `SOOB_APPROVERS` set (§3) |
 | Auto on partner systems | §6 policy 1 vs §0 and PRODUCT.md principle 1 | `runsAt` + `partner_system`; `auto` is derived; PB-03/04/05 no longer auto (§6, §3.9) |

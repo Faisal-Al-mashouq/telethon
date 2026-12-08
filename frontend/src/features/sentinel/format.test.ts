@@ -59,7 +59,7 @@ describe("formatRate", () => {
 
 describe("formatClockSeconds", () => {
   it("shows hours, minutes and seconds on a 24 h clock", () => {
-    const at = new Date(2026, 11, 9, 8, 5, 7).getTime();
+    const at = Date.UTC(2026, 11, 9, 5, 5, 7); // 08:05:07 in Riyadh, wherever the test runs
     expect(formatClockSeconds(at, "en")).toBe("08:05:07");
   });
 });

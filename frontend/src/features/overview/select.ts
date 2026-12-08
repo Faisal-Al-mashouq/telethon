@@ -14,6 +14,7 @@ import {
   stageAt,
   type QueueEntry,
 } from "@/data/selectors";
+import { riyadhHour } from "@/lib/format";
 import type { DemoData } from "@/data/state";
 import type { Case } from "@/data/types";
 import { scenarios } from "@/data/scenarios";
@@ -133,9 +134,9 @@ export function agentStats(d: DemoData, now: number) {
   };
 }
 
-/** For the greeting, in the reviewer's own time zone. */
+/** For the greeting, on Riyadh's clock. */
 export function dayPart(at: number): "morning" | "afternoon" | "evening" {
-  const hour = new Date(at).getHours();
+  const hour = riyadhHour(at);
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 17) return "afternoon";
   return "evening";

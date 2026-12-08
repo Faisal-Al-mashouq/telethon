@@ -35,6 +35,11 @@ export const metadata: Metadata = {
   title: { default: "CaseRelay", template: "%s · CaseRelay" },
   description: "AI-assisted support with a human in the loop, for Soob.",
   robots: { index: false, follow: false },
+  // The commit this build was made from (scripts/demo.ps1 sets it); preflight compares it with
+  // the backend's /api/health commit.
+  other: {
+    "caserelay-build": process.env.NEXT_PUBLIC_BUILD_SHA?.trim() || "dev",
+  },
 };
 
 export const viewport: Viewport = {

@@ -35,3 +35,6 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# scripts/demo.ps1: pids, ports, logs
+/var/

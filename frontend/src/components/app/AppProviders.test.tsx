@@ -72,6 +72,23 @@ describe("AppProviders", () => {
     expect(screen.queryAllByText("Approved and sent")).toHaveLength(0);
   });
 
+  it("keeps toasts off the demo stage, which follows the whole demo", async () => {
+    const hydrate = vi.spyOn(demoStore, "hydrateDemo");
+    nav.pathname = "/ar/demo";
+    render(
+      <AppProviders locale="ar">
+        <p>screen</p>
+      </AppProviders>,
+    );
+    act(() => {
+      toast("Approved and sent");
+    });
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryAllByText("Approved and sent")).toHaveLength(0);
+    await waitFor(() => expect(hydrate).toHaveBeenCalledWith("staff"));
+    hydrate.mockRestore();
+  });
+
   it("has the customer chat follow only the customer's own view", async () => {
     const hydrate = vi.spyOn(demoStore, "hydrateDemo");
     nav.pathname = "/ar/chat";

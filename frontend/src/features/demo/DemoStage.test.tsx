@@ -172,14 +172,16 @@ describe("DemoStage", () => {
     expect(chosen()[0]).toContain("National operator");
     expect(screen.getByText("SAR 15.6M cut a year · 2.4×")).toBeInTheDocument();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(700);
+      // Past the 600 ms reveal by more than one slow clock tick (250 ms).
+      await vi.advanceTimersByTimeAsync(1000);
     });
     press("PageDown");
     expect(chosen()[0]).toContain("National operator");
     press("1", { code: "Digit1" });
     expect(chosen()[0]).toContain("Digital brand");
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(700);
+      // Past the 600 ms reveal by more than one slow clock tick (250 ms).
+      await vi.advanceTimersByTimeAsync(1000);
     });
     press("PageDown");
     press("PageDown");

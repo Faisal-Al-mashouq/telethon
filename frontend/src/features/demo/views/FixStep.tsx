@@ -17,18 +17,22 @@ function Tile({
   value,
   hint,
   tone,
+  long,
 }: {
   label: string;
   value: string;
   hint?: string;
   tone?: "success";
+  /** A long value (money with its unit) a size down, so it stays inside the tile on one line. */
+  long?: boolean;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-[20px] bg-surface p-5 shadow-e1">
       <span className="text-[22px] leading-tight text-fg-muted">{label}</span>
       <span
         className={cn(
-          "tabular text-[52px] leading-none font-semibold whitespace-nowrap",
+          "tabular leading-none font-semibold whitespace-nowrap",
+          long ? "text-[44px]" : "text-[52px]",
           tone === "success" && "text-success-fg",
         )}
       >
@@ -153,6 +157,7 @@ export function FixStep({
               cost: num(tiles.costPerContactSar),
             })}
             tone="success"
+            long
           />
         </div>
       </LiveRegion>

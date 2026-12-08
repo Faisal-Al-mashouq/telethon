@@ -35,7 +35,8 @@ export function formatEps(value: number, locale: Locale): string {
  * tick-to-tick jitter (0.4 s, 0.6 s, 1.0 s) never contradicts the presenter; slower reads exact.
  */
 export function stageLatency(ms: number, locale: Locale): string {
-  if (ms <= 1000) return locale === "ar" ? "≤ 1 ث" : "≤ 1 s";
+  // In Arabic "≤ 1" sits in a left-to-right isolate: bare, the RTL line mirrors ≤ into ≥.
+  if (ms <= 1000) return locale === "ar" ? "⁦≤ 1⁩ ث" : "≤ 1 s";
   return formatLatency(ms, locale);
 }
 

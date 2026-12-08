@@ -31,7 +31,8 @@ describe("demo format", () => {
   it("says detection up to a second as ≤ 1 s, so run-to-run jitter never shows", () => {
     for (const ms of [400, 600, 1000])
       expect(stageLatency(ms, "en")).toBe("≤ 1 s");
-    expect(stageLatency(400, "ar")).toBe("≤ 1 ث");
+    // Isolated left to right, so the RTL line can't mirror ≤ into ≥.
+    expect(stageLatency(400, "ar")).toBe("⁦≤ 1⁩ ث");
     expect(stageLatency(2500, "en")).toBe("2.5 s");
   });
 

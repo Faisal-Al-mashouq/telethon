@@ -135,7 +135,7 @@ export function PartnerFixStep({
         <PhoneFrame
           frameFrom="always"
           caption={tc("phone.caption")}
-          className="[--phone-h:740px] [&>p]:text-[22px]"
+          className="[--phone-h:740px] [&>p]:text-[22px] [&>p]:leading-[1.3]"
         >
           <StagePhoneChat
             reveal={Infinity}

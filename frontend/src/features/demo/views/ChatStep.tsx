@@ -58,7 +58,7 @@ export function ChatStep({ reveal }: { reveal: number }) {
         <PhoneFrame
           frameFrom="always"
           caption={tc("phone.caption")}
-          className="[--phone-h:740px] [&>p]:text-[22px]"
+          className="[--phone-h:740px] [&>p]:text-[22px] [&>p]:leading-[1.3]"
         >
           <StagePhoneChat reveal={reveal} zoom={STAGE_PHONE_ZOOM} />
         </PhoneFrame>

@@ -6,7 +6,8 @@ ms), so a fake clock drives it deterministically. Construction is free: nothing 
 
 One fast tick, in order: release due scheduled events and the background feed -> slow pass if due
 (cohort stats, SIL-01 scan) -> Loop A (due expectations) -> attribute and open pre-cases -> group
-and publish incidents at 5 -> remediation step -> verify step.
+and publish incidents at 5 -> remediation step -> verify step -> incident status, remediation and
+notifications. Commands (approve, kill switch, remediate, verify, reject) apply between ticks.
 """
 
 import heapq
@@ -40,12 +41,14 @@ from app.sentinel.generator import (
     background_batch,
     build_population,
     inject_events,
+    outcome_events,
 )
 from app.sentinel.incidents import (
     PUBLISH_AT,
     IncidentRecord,
     PrecaseSignals,
     build_facts,
+    derive_status,
     expectation_evidence,
     signature,
     silent_evidence,
@@ -58,27 +61,39 @@ from app.sentinel.journeys import (
     journey_from_event,
     journey_from_template,
 )
+from app.sentinel.metrics import assumptions, compute_counters, compute_metrics
 from app.sentinel.models import (
     DEFECTS,
     TERMINAL_STATUSES,
     DefectId,
     EvidenceItem,
     Incident,
+    IncidentDetail,
     IncidentOpenedNotice,
     InjectResponse,
+    LiveInfo,
     Notice,
+    Playbook,
+    PlaybookId,
     PreCase,
     PrecaseOpenedNotice,
     RuleId,
     SentinelEvent,
     SentinelEventLine,
+    SentinelMetrics,
+    SentinelSnapshot,
     TickerMark,
 )
+from app.sentinel.notifications import message, preview, template_for
+from app.sentinel.playbooks import NotifyKind, Plan, Remediator
 
 FAST_LOOP_MS = 500
 SLOW_LOOP_MS = 5_000
 EVENT_BUFFER = 5_000
 TICKER_SIZE = 30
+SNAPSHOT_INCIDENTS = 4
+SNAPSHOT_PRECASES = 20
+HUMAN_QUEUE_SIZE = 50
 RATE_WINDOW_MS = 5_000
 APN_REJECT_LOOKBACK = 10 * MIN
 MAX_BACKGROUND_FLOWS_PER_TICK = 30
@@ -96,6 +111,10 @@ STATS_RULE: dict[RuleId, RuleId] = {"COH-01": "INV-04"}
 
 class AlreadyInjected(Exception):
     """Each defect is injected at most once per reset, so the numbers stay exact."""
+
+
+class UnknownId(LookupError):
+    """No incident, pre-case or playbook with that id."""
 
 
 @dataclass(slots=True)
@@ -192,6 +211,15 @@ class SentinelEngine:
         self._bg_tick = 0
         self._bg_last = now
         self._bg_credit = 0.0
+        self.notifications_sent = 0
+        self._last_sent: dict[str, int] = {}
+        self.remediator = Remediator(
+            self.precases,
+            self._outcomes,
+            self.schedule,
+            self._close,
+            lambda pid: self.precase_order.get(pid),
+        )
         self.ready = True
 
     def _pop(self) -> Population:
@@ -237,6 +265,8 @@ class SentinelEngine:
         if not event.event_id.startswith("bg-"):
             self._record(event, journey)
         self.book.on_event(event, journey, now)
+        if self.remediator.observe(event):
+            self._marks[event.event_id] = "fix"
 
     def _record_change(self, event: SentinelEvent) -> None:
         self._marks[event.event_id] = "change"
@@ -312,7 +342,8 @@ class SentinelEngine:
         self._group(opened, now, result)
         self._remediation_step(now, result)
         self._verify_step(now, result)
-        result.changed = result.changed or released > 0 or bool(opened)
+        self._refresh_incidents(now)
+        result.changed = result.changed or released > 0 or bool(opened) or bool(result.notices)
         return result
 
     def _release(self, now: int) -> int:
@@ -395,14 +426,19 @@ class SentinelEngine:
 
     # Pre-cases (Loop C) -----------------------------------------------------------------------
 
-    def _blocked(self, rule: Rule, subscriber_id: str, now: int) -> bool:
+    def _blocked(self, rule: Rule, subscriber_id: str, now: int, first_event_at: int) -> bool:
         """Idempotency (§5.3): one live pre-case per rule and subscriber, none within the window
-        after the last one was detected."""
+        after the last one was detected, and none for a trigger that happened inside that window
+        (the last one may already be fixed by then)."""
         last_id = self._last_precase.get((rule.id, subscriber_id))
         if last_id is None:
             return False
         last = self.precases[last_id]
-        return last.status not in TERMINAL_STATUSES or now - last.detected_at < rule.window_ms
+        return (
+            last.status not in TERMINAL_STATUSES
+            or now - last.detected_at < rule.window_ms
+            or first_event_at - last.detected_at < rule.window_ms
+        )
 
     def _signals(self, rule: Rule, journey: Journey, key: str, now: int) -> PrecaseSignals:
         stat = self.stats_for(rule.id).get(key)
@@ -420,7 +456,9 @@ class SentinelEngine:
         opened: list[PreCase] = []
         for v in violations:
             rule = RULES[v.rule_id]
-            if not rule.opens_precases or self._blocked(rule, v.subscriber_id, now):
+            if not rule.opens_precases:
+                continue
+            if self._blocked(rule, v.subscriber_id, now, v.first_event_at):
                 continue
             journey = self.journeys[v.subscriber_id]
             sig = self._signals(rule, journey, v.cohort_key, now)
@@ -529,13 +567,145 @@ class SentinelEngine:
             pc.incident_id = record.id
             pc.confidence = record.facts.confidence
 
-    # Part 2 fills these in: the playbook executor and verification (§6). ----------------------
+    # Remediation, verification and notifications (§6, §8) ------------------------------------
 
     def _remediation_step(self, now: int, result: TickResult) -> None:
-        """Plan, auto-run or run approved playbook actions, ACTIONS_PER_TICK per tick."""
+        """Plan newly published incidents, then run auto, approved and manual actions."""
+        rem = self.remediator
+        for record in self.incidents.values():
+            if record.id is not None and record.id not in rem.plans:
+                rem.plan_incident(
+                    record.id,
+                    RULES[record.rule_id].playbooks,
+                    record.precase_ids,
+                    record.count,
+                    now,
+                    result.notices,
+                )
+                result.changed = True
+        for pid in result.opened:
+            pc = self.precases[pid]
+            rem.track(pc, RULES[pc.rule_id].playbooks)
+        if rem.step(now, result.notices):
+            result.changed = True
 
     def _verify_step(self, now: int, result: TickResult) -> None:
-        """Resolve on a verify event after the action; retry once, then escalate."""
+        """Resolve on a verify event seen after the action; retry once, then escalate."""
+        if self.remediator.verify_step(now, result.notices):
+            result.changed = True
+
+    def _outcomes(
+        self, playbook_id: PlaybookId, pc: PreCase, at: int, attempt: int
+    ) -> list[SentinelEvent]:
+        pop = self._pop()
+        if pc.subscriber_id not in pop.by_id:
+            return []  # a live subscriber: no simulated outcome, so it escalates honestly
+        order_id = self.precase_order.get(pc.id)
+        return outcome_events(pop, playbook_id, pc.subscriber_id, order_id, at, attempt)
+
+    def _owner(self, pc: PreCase) -> tuple[str, str | None]:
+        record = self.incidents.get(pc.incident_id) if pc.incident_id else None
+        if record is not None:
+            return record.owner, record.owner_aggregator_id
+        return pc.owner, pc.owner_aggregator_id
+
+    def _close(self, pc: PreCase, kind: NotifyKind, now: int) -> None:
+        """Send the customer's message (simulated: a `notify.sent` event, no text in it)."""
+        plan = self.remediator.plan_for(pc)
+        playbook_ids = plan.playbook_ids if plan is not None else RULES[pc.rule_id].playbooks
+        owner, owner_aggregator_id = self._owner(pc)
+        message(pc, kind, playbook_ids, now, owner, owner_aggregator_id)  # rendered, then sent
+        pc.notified = kind
+        self.notifications_sent += 1
+        self._last_sent[pc.incident_id or pc.id] = now
+        event = SentinelEvent.model_construct(
+            event_id=f"nt-{pc.id}-{kind}-{self.notifications_sent}",
+            ts=now,
+            type="notify.sent",
+            subscriber_id=pc.subscriber_id,
+            msisdn_masked=pc.msisdn_masked,
+            aggregator_id=pc.aggregator_id,
+            payload={"template": template_for(pc.rule_id, playbook_ids), "kind": kind},
+        )
+        self.ingest([event], now, live=False)
+
+    def _plan_of(self, record: IncidentRecord) -> Plan | None:
+        return self.remediator.plans.get(record.id) if record.id is not None else None
+
+    def _refresh_incidents(self, now: int) -> None:
+        """§6.1: status, remediation and notifications move after publish; facts stay frozen."""
+        for record in self.incidents.values():
+            assert record.id is not None
+            mine = [self.precases[p] for p in record.precase_ids]
+            playbook_ids = RULES[record.rule_id].playbooks
+            plan = self._plan_of(record)
+            record.remediation = self.remediator.remediation(plan, playbook_ids, mine, now)
+            executed = any(a.result == "ok" for pc in mine for a in pc.actions)
+            record.status = derive_status((pc.status for pc in mine), executed)
+            record.notifications = preview(
+                mine,
+                playbook_ids,
+                record.owner,
+                record.owner_aggregator_id,
+                now,
+                self._last_sent.get(record.id),
+            )
+
+    # Commands ---------------------------------------------------------------------------------
+
+    def incident_record(self, incident_id: str) -> IncidentRecord:
+        record = self.incidents.get(incident_id)
+        if record is None:
+            raise UnknownId(f"no incident {incident_id}")
+        return record
+
+    def precase(self, precase_id: str) -> PreCase:
+        pc = self.precases.get(precase_id)
+        if pc is None:
+            raise UnknownId(f"no pre-case {precase_id}")
+        return pc
+
+    def approve(self, incident_id: str, by: str, now: int) -> Incident:
+        """The human approval of an incident's plan; its actions run from the next tick."""
+        record = self.incident_record(incident_id)
+        self.remediator.approve(incident_id, by, now)
+        self._refresh_incidents(now)
+        return record.to_model(self.precases)
+
+    def set_playbook(
+        self, playbook_id: str, enabled: bool, now: int
+    ) -> tuple[Playbook, bool, list[Notice]]:
+        """Kill switch. Returns the playbook, whether anything changed, and any escalations."""
+        if playbook_id not in self.remediator.enabled:
+            raise UnknownId(f"no playbook {playbook_id}")
+        pid: PlaybookId = playbook_id
+        notices: list[Notice] = []
+        changed = self.remediator.set_enabled(pid, enabled, now, notices)
+        if changed:
+            self._refresh_incidents(now)
+        return self.playbook(pid), changed, notices
+
+    def playbook(self, playbook_id: PlaybookId) -> Playbook:
+        return next(p for p in self.remediator.playbook_models() if p.id == playbook_id)
+
+    def remediate(self, precase_id: str, by: str, now: int) -> PreCase:
+        pc = self.precase(precase_id)
+        self.remediator.remediate(pc, RULES[pc.rule_id].playbooks, by, now)
+        self._refresh_incidents(now)
+        return pc
+
+    def verify(self, precase_id: str, now: int) -> tuple[PreCase, list[Notice]]:
+        pc = self.precase(precase_id)
+        notices: list[Notice] = []
+        self.remediator.verify_now(pc, now, notices)
+        self._refresh_incidents(now)
+        return pc, notices
+
+    def reject(self, precase_id: str, now: int) -> PreCase:
+        pc = self.precase(precase_id)
+        self.remediator.reject(pc)
+        self._refresh_incidents(now)
+        return pc
 
     # Read API ---------------------------------------------------------------------------------
 
@@ -545,6 +715,45 @@ class SentinelEngine:
 
     def incident_models(self) -> list[Incident]:
         return [r.to_model(self.precases) for r in self.published_incidents()]
+
+    def incident_detail(self, incident_id: str) -> IncidentDetail:
+        return self.incident_record(incident_id).to_detail(self.precases)
+
+    def metrics(self, cost_per_contact_sar: float) -> SentinelMetrics:
+        return compute_metrics(self.precases.values(), self.journeys, cost_per_contact_sar)
+
+    def snapshot(self, now: int, revision: int, cost_per_contact_sar: float) -> SentinelSnapshot:
+        """Everything the Sentinel page needs (§3.8), small: newest incidents and pre-cases only."""
+        precases = list(self.precases.values())
+        newest = precases[::-1]
+        incidents_open = sum(1 for r in self.incidents.values() if r.status != "resolved")
+        return SentinelSnapshot(
+            revision=revision,
+            now=now,
+            live=LiveInfo(
+                subscribers=self.subscribers,
+                events_per_second=self.events_per_second(now),
+                fast_loop_ms=FAST_LOOP_MS,
+                slow_loop_ms=SLOW_LOOP_MS,
+            ),
+            metrics=compute_metrics(precases, self.journeys, cost_per_contact_sar),
+            counters=compute_counters(
+                precases,
+                self.journeys,
+                events_processed=self.events_processed,
+                incidents_open=incidents_open,
+                notifications_sent=self.notifications_sent,
+            ),
+            assumptions=assumptions(cost_per_contact_sar),
+            ticker=self.ticker(),
+            incidents=self.incident_models()[:SNAPSHOT_INCIDENTS],
+            recent_precases=[pc.summary() for pc in newest[:SNAPSHOT_PRECASES]],
+            human_queue=[pc.summary() for pc in newest if pc.status == "escalated"][
+                :HUMAN_QUEUE_SIZE
+            ],
+            playbooks=self.remediator.playbook_models(),
+            injected=dict(self.injected),
+        )
 
     def mark(self, event_id: str, mark: TickerMark) -> None:
         """Colour a ticker line (e.g. "fix" for a playbook's verify event)."""

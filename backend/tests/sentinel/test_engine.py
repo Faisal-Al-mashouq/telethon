@@ -159,13 +159,13 @@ def test_t2_replayed_events_open_no_duplicate_precase(
     assert len(engine.precases) == 37
     again = engine.ingest(batch, clock())
     assert (again.accepted, again.duplicates) == (0, len(batch))
-    tick_until(engine, clock, 2 * MIN)
-    assert len(engine.precases) == 37
-    # A second capture for the same subscriber inside the window: no second pre-case.
+    # A second capture for the same subscriber inside the window: no second pre-case, even
+    # though the first one is auto-fixed and closed before the second becomes overdue.
     journey = engine.journeys[pop.sets["payment_b"][0]]
     engine.ingest([ev("payment.captured", clock(), journey, "replay-2", "SB-99001")], clock())
     tick_until(engine, clock, 2 * MIN)
     assert len(engine.precases) == 37
+    assert all(pc.status == "resolved" for pc in engine.precases.values())
 
 
 def test_t3_esim_cohort_defect_opens_one_aggregator_incident(
@@ -291,6 +291,8 @@ def test_published_incident_is_stable(clock: FakeClock) -> None:
 def test_a_late_precase_refreshes_the_published_facts(
     engine: SentinelEngine, clock: FakeClock, pop: Population
 ) -> None:
+    # PB-01 stopped: the auto-fix would replay the orders and make route B healthy again.
+    engine.set_playbook("PB-01", False, clock())
     inject_and_tick(engine, clock, "payment")
     journey = engine.journeys[pop.sets["payment_a"][0]]
     journey.payment_route = "gw-route-B"
@@ -393,3 +395,96 @@ def test_a_degraded_cell_points_at_the_operator_network(
     [pc] = engine.precases.values()
     assert (pc.owner, pc.basis, pc.owner_aggregator_id) == ("operator", "cell", None)
     assert pc.confidence == 0.4
+
+
+# Remediation on the demo path (part 2) -------------------------------------------------------
+
+
+def test_t4_bulk_remediation_needs_approval_then_all_verified_or_escalated(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    inject_and_tick(engine, clock, "esim")
+    tick_until(engine, clock, 10_000)
+    [incident] = engine.incident_models()
+    assert incident.remediation.needs_approval
+    assert incident.remediation.state == "awaiting_approval"
+    assert incident.remediation.approval_reasons == ["blast_radius", "partner_system"]
+    assert all(not pc.actions for pc in engine.precases.values())
+    approved = engine.approve(incident.id, "layla", clock())
+    assert approved.remediation.state == "running"
+    assert approved.remediation.approval is not None
+    assert approved.remediation.approval.by == "layla"
+    tick_until(engine, clock, 15_000)
+    statuses = Counter(pc.status for pc in by_rule(engine, "INV-04"))
+    assert statuses == {"resolved": 309, "escalated": 3}
+    [incident] = engine.incident_models()
+    r = incident.remediation
+    assert (r.state, r.verified, r.escalated, r.pending, r.verifying) == ("done", 309, 3, 0, 0)
+    assert r.retried == 8
+    assert r.finished_at is not None and r.started_at is not None
+    assert incident.status == "mitigating"  # escalations keep it open to people
+    assert incident.notifications.sent.fixed == 309
+    assert incident.notifications.sent.fixing == 3
+
+
+def test_no_new_precases_after_remediation(engine: SentinelEngine, clock: FakeClock) -> None:
+    for defect, rule in (("esim", "INV-04"), ("silent", "SIL-01")):
+        inject_and_tick(engine, clock, defect)
+        record = next(r for r in engine.incidents.values() if r.rule_id == rule)
+        assert record.id is not None
+        engine.approve(record.id, "layla", clock())
+        tick_until(engine, clock, 15_000)
+    total = len(engine.precases)
+    assert total == 724
+    tick_until(engine, clock, 5 * MIN)
+    assert len(engine.precases) == total
+
+
+def test_verify_events_show_as_fixes_in_the_ticker(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    inject_and_tick(engine, clock, "payment")
+    tick_until(engine, clock, 5_000)
+    marks = Counter(line.mark for line in engine.ticker(500))
+    assert marks["fix"] == 37
+
+
+def test_snapshot_is_small_and_complete(engine: SentinelEngine, clock: FakeClock) -> None:
+    empty = dump(engine.snapshot(clock(), 1, 25.0))
+    assert empty["incidents"] == [] and empty["recentPrecases"] == []
+    assert empty["metrics"] == {
+        "contactsDeflected": 0,
+        "preventedValueSar": 0,
+        "affectedCustomers": 0,
+    }
+    assert empty["live"]["subscribers"] == 12_000
+    assert len(empty["playbooks"]) == 9
+    inject_and_tick(engine, clock, "esim")
+    engine.set_playbook("PB-03", False, clock())
+    record = next(iter(engine.incidents.values()))
+    assert record.id is not None
+    snap = dump(engine.snapshot(clock(), 7, 25.0))
+    assert snap["revision"] == 7 and snap["now"] == clock()
+    assert len(snap["ticker"]) == 30
+    assert len(snap["recentPrecases"]) == 20
+    assert snap["recentPrecases"][0]["id"] == "pc_00312"
+    assert snap["humanQueue"] == []  # awaiting approval: nothing was queued to drop
+    assert snap["injected"]["esim"] is True
+    assert {p["id"]: p["enabled"] for p in snap["playbooks"]}["PB-03"] is False
+    assert "precaseIds" not in snap["incidents"][0]
+
+
+def test_escalated_precases_fill_the_human_queue(engine: SentinelEngine, clock: FakeClock) -> None:
+    inject_and_tick(engine, clock, "payment")
+    engine.set_playbook("PB-01", False, clock())
+    snap = dump(engine.snapshot(clock(), 2, 25.0))
+    assert len(snap["humanQueue"]) == 37
+    assert {p["escalationReason"] for p in snap["humanQueue"]} == {"kill_switch"}
+
+
+def test_incident_detail_lists_its_precases(engine: SentinelEngine, clock: FakeClock) -> None:
+    inject_and_tick(engine, clock, "payment")
+    [record] = engine.incidents.values()
+    assert record.id is not None
+    detail = engine.incident_detail(record.id)
+    assert len(detail.precase_ids) == 37

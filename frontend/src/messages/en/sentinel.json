@@ -111,7 +111,8 @@
   "triangulation": {
     "title": "Where the fault is",
     "intro": "The same symptom could be the cell, the cohort or the line. Sentinel checks all three.",
-    "cell": "Cell",
+    "cell": "Cell health",
+    "cellSource": "Operator feed (phase 2)",
     "cohort": "Cohort",
     "line": "Line",
     "state": {
@@ -125,6 +126,7 @@
     "cohortZ": "z = {z}",
     "lineValue": "{isolated} of {n} failing on one line only",
     "apnReject": "APN rejects seen on these lines",
+    "row2NoCell": "Cohort high (no cell step) → owner of the failing step",
     "fired": "Row {row}",
     "verdictLabel": "Decision",
     "table": "Decision table",

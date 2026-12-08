@@ -88,6 +88,7 @@ export function Triangulation({
       <div className="mt-4 grid grid-cols-3 gap-3">
         <SignalCard
           label={t("triangulation.cell")}
+          source={t("triangulation.cellSource")}
           signal={cell}
           text={cellText}
           decided={basis === "cell"}
@@ -123,7 +124,9 @@ export function Triangulation({
           {t("triangulation.fired", { row: triangulation.row })}
         </Chip>
         <span className="text-fg-muted">
-          {t(`triangulation.row.${triangulation.row}`)}
+          {triangulation.row === 2 && cell.state === "na"
+            ? t("triangulation.row2NoCell")
+            : t(`triangulation.row.${triangulation.row}`)}
         </span>
         <ArrowRight
           aria-hidden="true"
@@ -163,12 +166,15 @@ export function Triangulation({
 
 function SignalCard({
   label,
+  source,
   signal,
   text,
   extra,
   decided,
 }: {
   label: string;
+  /** Where the signal comes from, when it isn't Soob's own events. */
+  source?: string;
   signal: Signal;
   text?: string;
   extra?: string;
@@ -178,7 +184,7 @@ function SignalCard({
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label={source ? `${label} · ${source.toLowerCase()}` : label}
       data-decided={decided || undefined}
       className={cn(
         "flex flex-col gap-2 rounded-md border p-3",
@@ -191,6 +197,7 @@ function SignalCard({
           {t(`triangulation.state.${signal.state}`)}
         </Chip>
       </div>
+      {source && <p className="-mt-1 text-xs text-fg-subtle">{source}</p>}
       {text && <p className="tabular text-sm text-fg-muted">{text}</p>}
       {extra && <p className="tabular text-xs text-fg-subtle">{extra}</p>}
     </div>

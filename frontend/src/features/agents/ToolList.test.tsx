@@ -71,12 +71,12 @@ describe("ToolList", () => {
         ...useAgentConfig.getState().settings,
         tools: {
           ...useAgentConfig.getState().settings.tools,
-          l1: { "aggregator.status": false },
+          l1: { "operator.status": false },
         },
       },
     });
     renderIn("en", <ToolList agent={agents.l1} />);
-    expect(item("aggregator.status")).not.toHaveClass("opacity-60");
+    expect(item("operator.status")).not.toHaveClass("opacity-60");
   });
 
   it("lists the planned tools in their own group under the built ones", () => {

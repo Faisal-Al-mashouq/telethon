@@ -52,7 +52,7 @@ describe("agent definitions", () => {
       "logfire.query_metrics": "model",
       "orders.read": "model",
       "payments.read": "model",
-      "aggregator.status": "model",
+      "operator.status": "model",
       "deploys.recent": "model",
       "runbooks.search": "model",
       "absher.match_id": "planned",

@@ -175,7 +175,7 @@ Each inject button greys out once used; the numbers are exact on every run after
 
 Tiles: stage path (eSIM only) **312 · 0 · 0 · 309 · SAR 3,399**; full script **761 · 0 · 0 · 751 ·
 SAR 8,261** (SAR 11 per avoided contact, the business case's base and the
-code's default for `SENTINEL_COST_PER_CONTACT_SAR`). Detection latency reads 0.1–0.5 s.
+code's default for `SENTINEL_COST_PER_CONTACT_SAR`). Detection latency reads 0.1–0.5 s, or a few dozen ms (shown as "36 ms", never "0.0 s").
 
 ---
 

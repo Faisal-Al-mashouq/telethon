@@ -54,7 +54,14 @@ for (const [width, height] of SIZES) {
     page.on("pageerror", (e) => problems.push(`${tag} pageerror ${e.message}`));
     page.on(
       "console",
-      (m) => m.type() === "error" && problems.push(`${tag} ${m.text()}`),
+      (m) =>
+        m.type() === "error" &&
+        // With the backend stopped the browser and the store log every refused call, and the
+        // lanes fall back to staged: expected, not a problem.
+        !/ERR_CONNECTION_REFUSED|Backend unreachable|stream: connection lost/.test(
+          m.text(),
+        ) &&
+        problems.push(`${tag} ${m.text()}`),
     );
     await page.goto(`${BASE}/${locale}/demo`, { waitUntil: "networkidle" });
     await page.evaluate(() => sessionStorage.clear());

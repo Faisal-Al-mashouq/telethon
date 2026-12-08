@@ -1555,6 +1555,17 @@ idempotent per reset).
 | 27 | `auto_fix_rate` | Kept as the spec defines it (auto only, terminal pre-cases); human-approved fixes are not counted | Matches the spec's name; 1.0 in the demo |
 | 28 | Hashed IDs (unspecified) | HMAC-SHA256 keyed pseudonyms; ingest refuses digit runs of 7+ in payload strings | An unkeyed hash of a phone number reverses by brute force |
 
+Backend build notes (engine, 2026-12-08). Where this document was silent or contradicted itself,
+the engine does the following; none of it changes the §3 contract:
+
+| # | This document said | The engine does | Why |
+|---|---|---|---|
+| 29 | §1.1: `attribute(signals, rule, linked_change)` | `attribute(signals, rule, aggregator_id)` | §5.1: the owner never depends on the linked change; the step owner resolves to the pre-case's own aggregator |
+| 30 | INV-02 / INV-05 are P2 | Registered and live (the expectation heap is generic) | Free to build; they stay quiet on the demo path: every planted, control, background and outcome-plan completion is followed by `line.enabled` within 90 s (tested by T6 and the generator tests). No generator emits `order.completed`, so INV-02 is dormant. They have no cohort statistic, so their cohort signal is `na` |
+| 31 | Incident triangulation from per-pre-case signals (unspecified) | Cell / line state `high` only when more than half of the pre-cases saw it; cell `value` = the worst cell ratio among them; `row` = the most common row (ties: the lower row) | One owner per incident; a single bad cell must not flip a cohort incident |
+| 32 | INV-01 cohort: "share of captures with no order" | A capture counts as missing its order only once its 60 s window has passed | Otherwise a live capture whose order is 2 s away counts as a failure |
+| 33 | `lineBad`: "≥ 2 failures of the same step" | The rule's own step: INV-04 `esim.download`, SIL-01 `session`, INV-05 `line`, INV-02 `provisioning`, INV-01 `order` | "Same step" needs a step per rule |
+
 ---
 
 ## 16. Not built (cut scope)

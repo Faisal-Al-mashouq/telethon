@@ -46,12 +46,12 @@ describe("QueueFilters", () => {
       "true",
     );
     await userEvent.click(
-      screen.getByRole("menuitemradio", { name: "Aggregator" }),
+      screen.getByRole("menuitemradio", { name: "Operator" }),
     );
     expect(latest.owner).toBe("aggregator");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Owner: Aggregator" }),
+      screen.getByRole("button", { name: "Owner: Operator" }),
     ).toHaveFocus();
   });
 

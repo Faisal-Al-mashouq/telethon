@@ -213,7 +213,7 @@ describe("RelayHero", () => {
       <RelayHero {...p} stats={{ ...p.stats, ownerOverdue: 1 }} />,
     );
     const fix = stages()[3];
-    expect(fix).toHaveTextContent("1 past aggregator SLA");
+    expect(fix).toHaveTextContent("1 past operator SLA");
     expect(fix.querySelector(".bg-danger")).not.toBeNull();
   });
 

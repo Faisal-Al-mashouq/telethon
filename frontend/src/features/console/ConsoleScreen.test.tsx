@@ -67,7 +67,7 @@ describe("ConsoleScreen", () => {
     renderIn("en", <ConsoleScreen />);
     const rows = within(
       screen
-        .getByRole("heading", { name: "Across aggregators" })
+        .getByRole("heading", { name: "Across operators" })
         .closest("section")!,
     ).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Nova Mobile");
@@ -78,7 +78,7 @@ describe("ConsoleScreen", () => {
     nav.search = "case=CR-24814";
     renderIn("en", <ConsoleScreen />);
     expect(
-      screen.queryByRole("heading", { name: "Across aggregators" }),
+      screen.queryByRole("heading", { name: "Across operators" }),
     ).not.toBeInTheDocument();
   });
 

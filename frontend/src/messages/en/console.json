@@ -74,7 +74,7 @@
   },
   "standing": {
     "heading": "Standing approval",
-    "body": "Later reports of this fault join {incident} and go to the owner on {name}'s approval, with no second review. A report joins only when the aggregator, the product and the failure state all match.",
+    "body": "Later reports of this fault join {incident} and go to the owner on {name}'s approval, with no second review. A report joins only when the operator, the product and the failure state all match.",
     "count": "Joined this way so far: {count}",
     "stop": "Stop auto-join",
     "stopped": "Auto-join stopped by {name} at {time}. Later reports of this fault wait for review."
@@ -84,8 +84,8 @@
     "next": "Send it again with what they need, or change the owner."
   },
   "peers": {
-    "heading": "Across aggregators",
-    "hint": "Same step, same Soob flow, same window. Only Soob sees every aggregator at once.",
+    "heading": "Across operators",
+    "hint": "Same step, same Soob flow, same window. Only Soob sees every operator at once.",
     "count": "{ok} of {total}"
   },
   "evidence": {
@@ -96,7 +96,7 @@
     "failing": "Failing span",
     "sides": {
       "soob": "Soob",
-      "aggregator": "Aggregator"
+      "aggregator": "Operator"
     },
     "spikeFrom": "Spike began {time} ago",
     "waterfallLabel": "Request trace, {count} spans, failing span highlighted",
@@ -127,7 +127,7 @@
     "reject": "Reject",
     "reassign": "Reassign",
     "editOwner": "Fault owner",
-    "editAggregator": "Aggregator",
+    "editAggregator": "Operator",
     "editDescription": "Description",
     "save": "Save verdict",
     "rejectReason": "Why is the verdict wrong?",
@@ -193,7 +193,7 @@
     "differs": "This run's own verdict differs: {owner}, {confidence}% sure. You decide.",
     "owner": {
       "soob": "Soob",
-      "aggregator": "the aggregator",
+      "aggregator": "the operator",
       "customer": "the customer",
       "unknown": "no owner named"
     }

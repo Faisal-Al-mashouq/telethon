@@ -666,8 +666,8 @@ const s5: Scenario = {
     {
       at: 10,
       label: {
-        en: "Compared the other aggregators over the same window: 61 of 63 released",
-        ar: "مقارنة المجمّعين الآخرين في الفترة نفسها: أُصدر 61 من 63",
+        en: "Compared the other operators over the same window: 61 of 63 released",
+        ar: "مقارنة المشغّلين الآخرين في الفترة نفسها: أُصدر 61 من 63",
       },
     },
     { at: 12, label: { en: "Verdict ready", ar: "الحكم جاهز" } },
@@ -681,8 +681,8 @@ const s5: Scenario = {
       ar: "ملفات الشرائح الإلكترونية المطلوبة من نوفا منذ 09:40 غير مُصدَرة على خادم \u2066SM-DP+\u2069 لديها",
     },
     description: {
-      en: "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, while the other aggregators released 61 of 63 over the same window. Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
-      ar: "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، بينما أصدر المجمّعون الآخرون 61 من 63 في الفترة نفسها. خدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم \u2066SM-DP+\u2069 لديها.",
+      en: "Nova Mobile's API accepted the order and returned the activation code, and Soob delivered it to the customer. Nova's API still reports the eSIM profile as not released, so the phone can't download it. The 23 eSIMs ordered from Nova since 09:40 are all in the same state, while the other operators released 61 of 63 over the same window. Soob's own services are healthy. Nova needs to release the pending profiles on its SM-DP+ server.",
+      ar: "قبلت واجهة نوفا موبايل الطلب وأعادت رمز التفعيل، وسلّمته صوب للعميل. لكن واجهة نوفا ما زالت تفيد بأن ملف الشريحة الإلكترونية غير مُصدَر، فلا يستطيع الجوال تنزيله. الحالة نفسها تنطبق على 23 شريحة إلكترونية طُلبت من نوفا منذ 09:40، بينما أصدر المشغّلون الآخرون 61 من 63 في الفترة نفسها. خدمات صوب سليمة. على نوفا إصدار الملفات المعلّقة على خادم \u2066SM-DP+\u2069 لديها.",
     },
   },
   evidence: {
@@ -766,7 +766,7 @@ const s5: Scenario = {
         level: "warn",
         service: "soob-esim",
         message:
-          "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed; other aggregators 61 of 63 released",
+          "23 Nova eSIM orders since 09:40 not released, 0 installs confirmed; other operators 61 of 63 released",
       },
     ],
     metric: {
@@ -855,7 +855,7 @@ const s6: Scenario = {
     },
     description: {
       en: "Sahab Telecom's port-in API rejected the request with a generic code (PR-17). The ID on the order matches Absher records, so the mismatch is probably in Sahab's donor lookup, but PR-17 is undocumented. Likely Sahab, not certain.",
-      ar: "رفضت واجهة نقل الأرقام لدى سحاب للاتصالات الطلب برمز عام (PR-17). الهوية في الطلب مطابقة لسجلات أبشر، لذا يُرجَّح أن الخلل في استعلام سحاب عن المشغل السابق، لكن الرمز PR-17 غير موثق. المسؤول على الأرجح سحاب، دون يقين.",
+      ar: "رفضت واجهة نقل الأرقام لدى سحاب للاتصالات الطلب برمز عام (PR-17). الهوية في الطلب مطابقة لسجلات أبشر، لذا يُرجَّح أن الخلل في استعلام سحاب عن المشغّل السابق، لكن الرمز PR-17 غير موثق. المسؤول على الأرجح سحاب، دون يقين.",
     },
   },
   evidence: {
@@ -910,7 +910,7 @@ const s6: Scenario = {
         offsetMs: 1590,
         level: "warn",
         service: "soob-api",
-        message: "unknown aggregator error code PR-17",
+        message: "unknown sahab error code PR-17",
       },
     ],
     metric: {
@@ -933,7 +933,7 @@ const s6: Scenario = {
   },
   fixNote: {
     en: "Donor lookup corrected; the port-in was resubmitted and approved.",
-    ar: "صُحّح الاستعلام عن المشغل السابق، وأُعيد إرسال طلب النقل وقُبل.",
+    ar: "صُحّح الاستعلام عن المشغّل السابق، وأُعيد إرسال طلب النقل وقُبل.",
   },
 };
 

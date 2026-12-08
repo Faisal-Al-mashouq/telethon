@@ -12,7 +12,7 @@ describe("KnowledgeList", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(agents.l1.knowledge.length);
     const codes = rows.find((r) =>
-      r.textContent?.includes("Aggregator error codes"),
+      r.textContent?.includes("Operator error codes"),
     )!;
     expect(codes).toHaveTextContent("Error codes");
     expect(codes).toHaveTextContent("211 items");

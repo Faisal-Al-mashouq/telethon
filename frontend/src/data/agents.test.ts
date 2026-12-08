@@ -80,7 +80,7 @@ describe("agent definitions", () => {
       "logfire.query_metrics",
       "orders.read",
       "payments.read",
-      "aggregator.status",
+      "operator.status",
       "deploys.recent",
       "runbooks.search",
       "absher.match_id",

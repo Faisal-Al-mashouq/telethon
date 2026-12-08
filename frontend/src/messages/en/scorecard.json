@@ -5,12 +5,12 @@
   "sampleBody": "The 30-day history is seeded for this demo; only today's cases are live.",
   "notEnough": "Not enough data",
   "aggregators": {
-    "heading": "Aggregators",
-    "caption": "Aggregator performance, one row per aggregator",
+    "heading": "Operators",
+    "caption": "Operator performance, one row per operator",
     "legend": "Red marks the weakest value in each column.",
     "worst": "weakest",
     "columns": {
-      "name": "Aggregator",
+      "name": "Operator",
       "agent": "AI agent",
       "openCases": "Open cases",
       "avgFixMinutes": "Avg time to fix",
@@ -45,6 +45,6 @@
   },
   "empty": {
     "title": "No scores yet",
-    "body": "Scores appear once aggregators have worked their first cases."
+    "body": "Scores appear once operators have worked their first cases."
   }
 }

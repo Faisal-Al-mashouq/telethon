@@ -37,7 +37,7 @@ describe("McpScreen", () => {
       screen.getByRole("heading", { level: 1, name: "MCP connection" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("https://mcp.caserelay.soob.sa/v1/aggregators/nova"),
+      screen.getByText("https://mcp.caserelay.soob.sa/v1/operators/nova"),
     ).toBeInTheDocument();
     expect(screen.getByText("Connected")).toBeInTheDocument();
     expect(screen.getByText("No agent activity yet")).toBeInTheDocument();

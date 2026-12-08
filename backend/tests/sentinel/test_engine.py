@@ -1,5 +1,6 @@
 import time
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
@@ -377,3 +378,18 @@ def test_reset_clears_everything_and_replays_identically(
     engine.inject("esim", clock())
     engine.tick(clock.advance(500))
     assert [dump(pc) for pc in engine.precases.values()] == first
+
+
+def test_a_degraded_cell_points_at_the_operator_network(
+    engine: SentinelEngine, clock: FakeClock, pop: Population
+) -> None:
+    journey = engine.journeys[pop.sets["background"][2]]
+    region = engine.cells[journey.cell_id].region
+    for cell in [c for c in engine.cells.values() if c.region == region]:
+        rate = 0.05 if cell.cell_id == journey.cell_id else 0.01
+        engine.cells[cell.cell_id] = replace(cell, failure_rate=rate)
+    engine.ingest([ev("esim.code_issued", clock(), journey, "cell-1", "SB-77004")], clock())
+    tick_until(engine, clock, 10 * MIN + 500)
+    [pc] = engine.precases.values()
+    assert (pc.owner, pc.basis, pc.owner_aggregator_id) == ("operator", "cell", None)
+    assert pc.confidence == 0.4

@@ -93,3 +93,10 @@ def test_journey_from_an_unknown_subscribers_event(journey: Journey) -> None:
     assert fresh.payment_route == journey.payment_route
     assert fresh.cohort.device_model == journey.cohort.device_model
     assert not fresh.bundle_active
+
+
+def test_a_session_after_a_silent_rollup_ends_the_silence(journey: Journey) -> None:
+    rollup = ev("usage.rollup", T0, journey, "r1", sessions7d=0, attachDays7d=3, windowStart=T0)
+    apply(rollup, journey, T0)
+    apply(ev("session.started", T0 + 1_000, journey), journey, T0 + 1_000)
+    assert journey.sessions_7d == 1

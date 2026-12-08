@@ -153,6 +153,7 @@ def apply(event: SentinelEvent, journey: Journey, ingested_at: int) -> None:
     match kind:
         case "session.started":
             journey.last_session_at = max(journey.last_session_at or 0, event.ts)
+            journey.sessions_7d += 1  # a fixed silent line is no longer silent
         case "session.rejected" if event.payload.get("cause") == "apn":
             journey.last_apn_reject_at = event.ts
         case "usage.rollup":

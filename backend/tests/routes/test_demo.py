@@ -57,6 +57,30 @@ def test_health_names_the_model_l0_and_l1_call_when_a_key_is_set(store: DemoStor
     assert client.get("/api/health").json() == {"status": "ok", "model": "openai/gpt-oss-120b"}
 
 
+def test_health_names_the_commit_and_branch_the_launcher_started(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # scripts/demo.ps1 sets these; its preflight checks the front end has the same commit.
+    monkeypatch.setenv("CASERELAY_COMMIT", "2fb3ddd0")
+    monkeypatch.setenv("CASERELAY_BRANCH", "ajlan/demo-ready")
+
+    assert client.get("/api/health").json() == {
+        "status": "ok",
+        "model": None,
+        "commit": "2fb3ddd0",
+        "branch": "ajlan/demo-ready",
+    }
+
+
+def test_health_leaves_out_a_commit_nobody_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CASERELAY_COMMIT", "  ")
+    monkeypatch.delenv("CASERELAY_BRANCH", raising=False)
+
+    assert client.get("/api/health").json() == {"status": "ok", "model": None}
+
+
 def test_state_is_the_snapshot_exactly_as_the_front_end_reads_it(
     client: TestClient, store: DemoStore
 ) -> None:

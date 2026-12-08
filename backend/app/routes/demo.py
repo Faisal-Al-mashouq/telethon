@@ -1,6 +1,7 @@
 """The staff console and demo panel's API: the whole snapshot, commands, and the live stream."""
 
 import logging
+import os
 from collections.abc import AsyncIterable, Callable
 from typing import Annotated
 
@@ -92,11 +93,19 @@ class Health(BaseModel):
     status: str
     # The model L0 and L1 call, or None: no key, so L0 is rule-based and L1 scripted.
     model: str | None
+    # The commit and branch scripts/demo.ps1 started the server from; left out when not set.
+    commit: str | None = None
+    branch: str | None = None
 
 
-@router.get("/health")
+@router.get("/health", response_model_exclude_unset=True)
 def health(request: Request) -> Health:
-    return Health(status="ok", model=request.app.state.agent_model)
+    build = {
+        key: value
+        for key, name in (("commit", "CASERELAY_COMMIT"), ("branch", "CASERELAY_BRANCH"))
+        if (value := os.environ.get(name, "").strip())
+    }
+    return Health(status="ok", model=request.app.state.agent_model, **build)
 
 
 @router.get("/state", response_model_exclude_none=True)

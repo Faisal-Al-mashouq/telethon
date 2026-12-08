@@ -59,15 +59,24 @@
     "learns": "L1 learns from every edit and rejection a reviewer makes."
   },
   "tools": {
-    "caption": "What the agent may call. Turning a tool off takes effect on its next case.",
+    "caption": {
+      "l0": "L0's model only talks. Its steps run in the chat's own code, so they have no switch.",
+      "l1": "The tools L1's model calls while it investigates. Turning one off takes effect on its next case."
+    },
     "access": {
       "read": "Read",
       "write": "Write"
     },
+    "wiring": {
+      "model": "Model tool",
+      "scripted": "Scripted flow",
+      "planned": "Planned"
+    },
     "allow": "Allow {tool}",
     "locked": "Always on",
     "lockedReason": "Customers can always reach a person.",
-    "partner": "Aggregators' own agents connect on their side, over MCP."
+    "partner": "Aggregators' own agents connect on their side, over MCP.",
+    "planned": "Not built yet: on the roadmap, not in this demo."
   },
   "settings": {
     "caption": "Limits the agent works within.",

@@ -10,6 +10,7 @@ import {
   type L0Settings,
   type L1Settings,
   parseSettings,
+  switchable,
 } from "@/data/agents";
 import { CURRENT_REVIEWER } from "@/data/fixtures";
 
@@ -147,7 +148,8 @@ export const useAgentConfig = create<AgentConfigStore>()((set, get) => {
     setTool(agent, toolId, on) {
       const def = agents[agent].tools.find((t) => t.id === toolId);
       const { settings } = get();
-      if (!def || def.locked || settings.tools[agent][toolId] === on) return;
+      if (!def || !switchable(def) || settings.tools[agent][toolId] === on)
+        return;
       record(
         {
           ...settings,

@@ -5,7 +5,7 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from "react";
 import { useScreenState } from "@/components/app/useScreenState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { type AgentId, agentIds, agents } from "@/data/agents";
+import { type AgentId, agentIds, agents, builtTools } from "@/data/agents";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { useAgentConfig } from "@/store/agentConfig";
@@ -148,7 +148,7 @@ export function AgentsScreen() {
                       >
                         {id === "knowledge"
                           ? agent.knowledge.length
-                          : agent.tools.length}
+                          : builtTools(agent).length}
                       </span>
                     )}
                   </button>

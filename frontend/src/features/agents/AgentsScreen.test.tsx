@@ -81,7 +81,7 @@ describe("AgentsScreen", () => {
     nav.search = "agent=l1&tab=tools";
     const { unmount } = renderIn("en", <AgentsScreen />);
     expect(
-      screen.getByRole("switch", { name: "Allow absher.match_id" }),
+      screen.getByRole("switch", { name: "Allow deploys.recent" }),
     ).toBeInTheDocument();
     unmount();
     nav.search = "agent=l1&tab=settings";
@@ -89,6 +89,20 @@ describe("AgentsScreen", () => {
     expect(
       screen.getByRole("checkbox", { name: "Customer" }),
     ).toBeInTheDocument();
+  });
+
+  it("counts only the tools that exist on the Tools tab, not the planned ones", () => {
+    nav.search = "agent=l1";
+    const { unmount } = renderIn("en", <AgentsScreen />);
+    expect(screen.getByRole("tab", { name: /Tools/ })).toHaveTextContent(
+      /^Tools8$/,
+    );
+    unmount();
+    nav.search = "agent=l0";
+    renderIn("en", <AgentsScreen />);
+    expect(screen.getByRole("tab", { name: /Tools/ })).toHaveTextContent(
+      /^Tools3$/,
+    );
   });
 
   it("loads this device's saved settings", () => {

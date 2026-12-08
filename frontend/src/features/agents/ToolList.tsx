@@ -3,12 +3,15 @@
 import { Lock, PlugZap } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { Switch } from "@/components/ui/Switch";
-import type { AgentDefinition } from "@/data/agents";
+import { switchable, type AgentDefinition } from "@/data/agents";
 import { useL, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { useAgentConfig } from "@/store/agentConfig";
 
-/** The tools an agent may call, each with a switch unless it must stay on. */
+/**
+ * The agent's tools, each marked by how it really runs: a tool its model calls (with a switch,
+ * unless it must stay on), a step the chat runs in its own code, or one that isn't built yet.
+ */
 export function ToolList({ agent }: { agent: AgentDefinition }) {
   const t = useT("agents");
   const l = useL();
@@ -17,13 +20,15 @@ export function ToolList({ agent }: { agent: AgentDefinition }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-fg-muted">{t("tools.caption")}</p>
+      <p className="text-sm text-fg-muted">{t(`tools.caption.${agent.id}`)}</p>
       <ul className="divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
         {agent.tools.map((tool) => {
-          const on = tool.locked || enabled[tool.id] !== false;
+          const canSwitch = switchable(tool);
+          const on = !canSwitch || enabled[tool.id] !== false;
           return (
             <li
               key={tool.id}
+              data-wiring={tool.wiring}
               className={cn(
                 "flex items-center gap-4 px-4 py-3 transition-opacity",
                 !on && "opacity-60",
@@ -40,9 +45,21 @@ export function ToolList({ agent }: { agent: AgentDefinition }) {
                   <Chip tone={tool.access === "write" ? "warning" : "neutral"}>
                     {t(`tools.access.${tool.access}`)}
                   </Chip>
+                  <Chip
+                    tone="neutral"
+                    className={cn(
+                      tool.wiring === "planned" &&
+                        "bg-transparent ring-1 ring-line-strong ring-inset",
+                    )}
+                  >
+                    {t(`tools.wiring.${tool.wiring}`)}
+                  </Chip>
                 </div>
                 <p className="text-sm text-fg-muted">{l(tool.summary)}</p>
-                {tool.locked && (
+                {tool.wiring === "planned" && (
+                  <p className="text-xs text-fg-subtle">{t("tools.planned")}</p>
+                )}
+                {tool.wiring === "model" && tool.locked && (
                   <p className="text-xs text-fg-subtle">
                     {t("tools.lockedReason")}
                   </p>
@@ -62,7 +79,7 @@ export function ToolList({ agent }: { agent: AgentDefinition }) {
                 ))}
               </div>
               <div className="flex w-24 shrink-0 justify-end">
-                {tool.locked ? (
+                {tool.wiring !== "model" ? null : tool.locked ? (
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle">
                     <Lock
                       aria-hidden="true"

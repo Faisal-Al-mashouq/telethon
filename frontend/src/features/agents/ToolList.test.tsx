@@ -18,11 +18,42 @@ describe("ToolList", () => {
   it("shows each tool's name, purpose, access and the systems it touches", () => {
     renderIn("en", <ToolList agent={agents.l1} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(10);
-    const absher = item("absher.match_id");
-    expect(absher).toHaveTextContent("without seeing it in full");
-    expect(absher).toHaveTextContent("Read");
-    expect(absher).toHaveTextContent("Absher");
+    const runbooks = item("runbooks.search");
+    expect(runbooks).toHaveTextContent("Finds the fault runbook");
+    expect(runbooks).toHaveTextContent("Read");
+    expect(runbooks).toHaveTextContent("Runbooks");
     expect(item("group_into_incident")).toHaveTextContent("Write");
+  });
+
+  it("marks what L1's model really calls, and the tools that aren't built yet, without a switch", () => {
+    renderIn("en", <ToolList agent={agents.l1} />);
+    const traces = item("logfire.query_traces");
+    expect(traces).toHaveTextContent("Model tool");
+    expect(within(traces).getByRole("switch")).toBeInTheDocument();
+    for (const id of ["absher.match_id", "group_into_incident"]) {
+      const planned = item(id);
+      expect(planned).toHaveTextContent("Planned");
+      expect(planned).toHaveTextContent("Not built yet");
+      expect(within(planned).queryByRole("switch")).not.toBeInTheDocument();
+    }
+  });
+
+  it("says L0's steps run in the chat's own code, and claims no handoff that doesn't exist", () => {
+    renderIn("en", <ToolList agent={agents.l0} />);
+    expect(screen.getByText(/L0's model only talks/)).toBeInTheDocument();
+    for (const id of ["lookup_order", "open_case", "send_message"]) {
+      const scripted = item(id);
+      expect(scripted).toHaveTextContent("Scripted flow");
+      expect(within(scripted).queryByRole("switch")).not.toBeInTheDocument();
+    }
+    const handoff = item("handoff_to_human");
+    expect(handoff).toHaveTextContent("Planned");
+    expect(within(handoff).queryByRole("switch")).not.toBeInTheDocument();
+    expect(handoff).not.toHaveTextContent("Always on");
+    expect(handoff).not.toHaveTextContent(
+      "Customers can always reach a person.",
+    );
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("turns a tool off and on", async () => {
@@ -39,14 +70,6 @@ describe("ToolList", () => {
     ).toBe(false);
   });
 
-  it("keeps the human handoff on and says why", () => {
-    renderIn("en", <ToolList agent={agents.l0} />);
-    const handoff = item("handoff_to_human");
-    expect(within(handoff).queryByRole("switch")).not.toBeInTheDocument();
-    expect(handoff).toHaveTextContent("Always on");
-    expect(handoff).toHaveTextContent("Customers can always reach a person.");
-  });
-
   it("mentions the aggregators' own agents only on L1", () => {
     const { unmount } = renderIn("en", <ToolList agent={agents.l1} />);
     expect(screen.getByText(/over MCP/)).toBeInTheDocument();
@@ -56,10 +79,14 @@ describe("ToolList", () => {
   });
 
   it("speaks Arabic", () => {
-    renderIn("ar", <ToolList agent={agents.l0} />);
+    const { unmount } = renderIn("ar", <ToolList agent={agents.l1} />);
     expect(
-      screen.getByRole("switch", { name: "السماح بـ lookup_order" }),
+      screen.getByRole("switch", { name: "السماح بـ orders.read" }),
     ).toBeInTheDocument();
-    expect(item("handoff_to_human")).toHaveTextContent("مفعّلة دائمًا");
+    expect(item("orders.read")).toHaveTextContent("أداة للنموذج");
+    expect(item("absher.match_id")).toHaveTextContent("مخطط لها");
+    unmount();
+    renderIn("ar", <ToolList agent={agents.l0} />);
+    expect(item("lookup_order")).toHaveTextContent("خطوة مبرمجة");
   });
 });

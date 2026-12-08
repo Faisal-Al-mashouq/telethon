@@ -29,7 +29,9 @@ export function BigNumber({
   return (
     <span
       data-big-number
-      className={cn("tabular leading-none font-semibold", className)}
+      // leading-none goes after the size: tailwind-merge drops a leading class that comes before a
+      // text-[size] one, and the inherited 22 px line box let the figure run over its label.
+      className={cn("tabular font-semibold", className, "leading-none")}
     >
       {format(progress === 1 ? value : shown)}
     </span>

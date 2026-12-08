@@ -32,8 +32,9 @@ describe("StagePanel", () => {
       "text-[120px]",
       "text-accent-fg",
       "tabular",
+      "leading-none",
     );
-    expect(screen.getByText("14.2")).toHaveClass("text-[72px]");
+    expect(screen.getByText("14.2")).toHaveClass("text-[72px]", "leading-none");
     expect(screen.getByText("pilot lines watched")).toHaveClass("text-[28px]");
   });
 });

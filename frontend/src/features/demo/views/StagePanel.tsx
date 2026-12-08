@@ -81,8 +81,10 @@ export function Figure({
     <div className="flex flex-col gap-3">
       <span
         className={cn(
-          "tabular leading-none font-semibold",
+          "tabular font-semibold",
           size === "lg" ? "text-[120px]" : "text-[72px]",
+          // After the size, or tailwind-merge drops it (see BigNumber).
+          "leading-none",
           tone === "danger" && "text-danger-fg",
           tone === "success" && "text-success-fg",
           tone === "accent" && "text-accent-fg",

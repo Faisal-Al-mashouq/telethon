@@ -44,4 +44,18 @@ describe("BigNumber", () => {
     const n = screen.getByText("SAR 15570000");
     expect(n).toHaveClass("tabular", "text-[150px]");
   });
+
+  it("keeps its line box as tall as the figure whatever size it's given, so the label sits under it", () => {
+    render(
+      <BigNumber
+        value={312}
+        format={fmt}
+        reveal={Infinity}
+        motion
+        className="text-[140px] text-danger-fg"
+      />,
+    );
+    // A size class after leading-none used to drop it (tailwind-merge), leaving a 22 px line box.
+    expect(screen.getByText("312")).toHaveClass("leading-none", "text-[140px]");
+  });
 });

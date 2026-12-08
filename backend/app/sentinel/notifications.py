@@ -225,9 +225,14 @@ def _shown(
 ) -> Localized:
     """What customers read for `kind`: the most common message actually sent (ties go to the one
     without a credit); before any was sent, what the plan will send."""
-    sent = [pc for pc in precases if pc.notified == kind]
+    # Never show a line that reads like one handed to a person: on the stage the same screen lists
+    # the escalated lines, and a "fixed" SMS to "••35" beside an unfixed "••35" reads as a lie.
+    escalated = {line_suffix(pc.msisdn_masked) for pc in precases if pc.status == "escalated"}
+    clear = [pc for pc in precases if line_suffix(pc.msisdn_masked) not in escalated]
+    sent = [pc for pc in clear or precases if pc.notified == kind]
     if not sent:
-        return message(precases[0], kind, at, owner, owner_aggregator_id, credit=credit_planned)
+        first = (clear or precases)[0]
+        return message(first, kind, at, owner, owner_aggregator_id, credit=credit_planned)
     with_credit = [pc for pc in sent if credited(pc, kind)]
     without = [pc for pc in sent if not credited(pc, kind)]
     pick = with_credit[0] if len(with_credit) > len(without) else without[0]

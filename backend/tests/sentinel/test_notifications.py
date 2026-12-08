@@ -257,6 +257,23 @@ def test_sent_counts_are_split_by_language_per_message(
             assert split.get(lang, 0) <= shown.by_language.get(lang, 0)
 
 
+def test_fixed_preview_never_names_a_line_handed_to_a_person(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    engine.inject("esim", clock())
+    engine.tick(clock.advance(500))
+    record = next(iter(engine.incidents.values()))
+    assert record.id is not None
+    engine.approve(record.id, "layla", clock())
+    tick_until(engine, clock, 15_000)
+    mine = [engine.precases[p] for p in record.precase_ids]
+    escalated = {line_suffix(pc.msisdn_masked) for pc in mine if pc.status == "escalated"}
+    assert len(escalated) == 3
+    assert record.notifications is not None
+    shown = record.notifications.fixed.en
+    assert not any(f"ending {s} " in shown for s in escalated)
+
+
 def test_sent_honest_eta_stays_put_as_time_passes(engine: SentinelEngine, clock: FakeClock) -> None:
     engine.inject("esim", clock())
     engine.tick(clock.advance(500))

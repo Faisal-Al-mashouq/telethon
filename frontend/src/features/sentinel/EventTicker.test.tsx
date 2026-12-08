@@ -28,6 +28,12 @@ describe("EventTicker", () => {
     expect(screen.getByText("0c7d19e2")).toHaveAttribute("dir", "ltr");
   });
 
+  it("never anchors the page's scroll on its rows, so new events don't pull the page down", () => {
+    renderIn("en", <EventTicker lines={backgroundTicker} />);
+    const viewport = screen.getByRole("log").parentElement;
+    expect(viewport).toHaveClass("[overflow-anchor:none]");
+  });
+
   it("says a sent message went out to the customer, not that a customer got in touch", () => {
     const sent = { eventId: "n1", ts: 1, type: "notify.sent" };
     renderIn("en", <EventTicker lines={[sent]} />);

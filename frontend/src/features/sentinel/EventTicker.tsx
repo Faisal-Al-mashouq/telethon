@@ -51,7 +51,8 @@ export function EventTicker({ lines }: { lines: SentinelEventLine[] }) {
       >
         {t("ticker.title")}
       </h2>
-      <div className="relative h-72 overflow-hidden">
+      {/* New rows push old ones down several times a second; a row must never be the page's scroll anchor. */}
+      <div className="relative h-72 overflow-hidden [overflow-anchor:none]">
         {lines.length === 0 ? (
           <p className="px-4 py-3 text-sm text-fg-muted">{t("ticker.empty")}</p>
         ) : (

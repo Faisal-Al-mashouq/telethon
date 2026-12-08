@@ -140,8 +140,12 @@ for (const [width, height] of SIZES) {
             return Number.isFinite(lh) && lh < parseFloat(cs.fontSize) * 0.95;
           })
           .map((el) => el.textContent.trim().slice(0, 30));
-        const bg = getComputedStyle(art ?? doc).backgroundColor.match(/\d+(\.\d+)?/g);
-        const dark = bg ? (Number(bg[0]) + Number(bg[1]) + Number(bg[2])) / 3 < 128 : false;
+        const bg = getComputedStyle(art ?? doc).backgroundColor.match(
+          /\d+(\.\d+)?/g,
+        );
+        const dark = bg
+          ? (Number(bg[0]) + Number(bg[1]) + Number(bg[2])) / 3 < 128
+          : false;
         const cap = document.querySelector("[data-caption]");
         return {
           overlaps,

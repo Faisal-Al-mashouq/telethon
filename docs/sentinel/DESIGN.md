@@ -130,7 +130,8 @@ Gate before every push: `uv run ruff check .`, `uv run ruff format --check .`, `
 | `SentinelOwnerChip.tsx` | `OwnerChip` for soob/aggregator/unknown, plus a neutral chip for `operator`. | P0 |
 | `Triangulation.tsx` | Cell / cohort / line columns + the decision-table row that fired. | P0 |
 | `LinkedChange.tsx` | The deploy/config change card, or "no change in the 4 h before". | P0 |
-| `RemediationPanel.tsx` | Playbooks, approval gate + "Approve and fix N" button, progress bar (verified / retrying / escalated / pending; fills from the logical start), `HumanStamp` for a human approver. Auto runs (`by: "sentinel"`) never render `HumanStamp` (it would print the raw id): show `AiTag` + "Sentinel (auto)". | P0 |
+| `ApprovalBar.tsx` | While `awaiting_approval`: the "Approve and fix N" button and its reasons inside the incident header, so it is on the first screen at 1440×900 with the presenter bar open (the counter tiles stay in view during the run). Exports `ApproveButton` and `useApprovalReason` for the panel. | P0 |
+| `RemediationPanel.tsx` | Playbooks, approval gate (reasons + policy; in `IncidentDetail` the button lives in `ApprovalBar`, `approveAbove`), progress bar (verified / retrying / escalated / pending; fills from the logical start), `HumanStamp` for a human approver. Auto runs (`by: "sentinel"`) never render `HumanStamp` (it would print the raw id): show `AiTag` + "Sentinel (auto)". | P0 |
 | `NotificationPreview.tsx` | AR/EN side by side, counts sent, like `features/incidents/UpdatePreview`. | P0 |
 | `PlaybookTable.tsx` | PB-01..09 with risk, runs at (Soob / aggregator), auto, verify, and an **Enabled** `Switch` (checked = enabled; off shows a warning Chip "Stopped by kill switch"). | P0 |
 | `Guardrails.tsx` | The §11 statements, static, bilingual. (Demo-floor cut: a static list inside `SentinelScreen`, §17.) | P0 |
@@ -1181,6 +1182,17 @@ shown (the neutral bullets would otherwise reorder to "31••"). Plain numbers
 | `esim_fixing` | We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by {eta}, and we'll message you as soon as it's done. | لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونشتغل على حلها. نتوقع تنحل قبل {eta}، وبنرسل لك أول ما تخلص. |
 | `data_fixed_credit` (PB-04 + PB-08) | Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. We've also added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات الشبكة والحين يشتغل. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
 | `data_fixing_credit` | Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by {eta}. We've already added SAR 20 to your balance for the days you couldn't use it. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل {eta}. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها. |
+| `data_fixed` (PB-04, no credit) | Your mobile data on the line ending ••31 wasn't connecting, even though your bundle was active. We've updated your network settings and it's working now. There's nothing you need to do. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما كان يشتغل مع إن باقتك فعّالة. حدّثنا إعدادات الشبكة والحين يشتغل. ما يحتاج تسوي أي شي. |
+| `data_fixing` | Your mobile data on the line ending ••31 isn't connecting, even though your bundle is active. We're fixing it and expect it to work by {eta}, and we'll message you as soon as it's done. | الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل {eta}، وبنرسل لك أول ما تخلص. |
+
+**The credit sentence follows what ran, never the plan** (`notifications.credited`): a SIL-01
+message says "We've added SAR 20" only when that pre-case has a PB-08 action with result `ok`, and
+a `fixed` message also needs the credit's `verifiedAt` (a credit verified by the same tick as the
+data fix counts). A kill switch on PB-08 or PB-04, or a standalone SIL-01 pre-case sent to a person
+with no action, gets the plain `data_*` text. The incident preview shows the most common message
+actually sent for each kind (ties go to the one without a credit); before any was sent, it shows
+the credit only while PB-08 is in the plan, enabled and not blocked. Test:
+`test_notifications.py::test_kill_switch_on_the_credit_never_claims_a_credit_that_did_not_run`.
 
 UI: `NotificationPreview` in the incident detail, modelled on
 `features/incidents/UpdatePreview.tsx`: two rows ("When fixed" / "If we can't confirm the fix"),
@@ -1281,6 +1293,7 @@ completion.
 | incident `open` | Open | مفتوحة |
 | incident `mitigating` | Fixing | قيد الإصلاح |
 | incident `resolved` | Fixed | تم الإصلاح |
+| incident `mitigating` + remediation `done` (UI only) | Fixed · {n} with a person | تم الإصلاح · {n} عند موظف |
 | remediation `auto_pending` | Fixing automatically | يُصلَح تلقائيًا |
 | remediation `awaiting_approval` | Needs your approval | بانتظار موافقتك |
 | remediation `blocked_kill_switch` | Paused by kill switch | موقوف بمفتاح الإيقاف |
@@ -1324,9 +1337,13 @@ success.
 Enforced (each has a test in `test_models.py` or `tests/routes/test_sentinel.py`):
 
 - Ingest refuses (422) `payload` keys named `msisdn`, `phone`, `name`, `email`, `text`, `body`,
-  `message`, `content`, `lat`, `lon`, `location`; **any string payload value or `orderId`
-  containing 7 or more consecutive digits** (`\d{7,}`: a phone number under another key,
-  e.g. `{"ref": "0551234567"}`); `subscriberId`/`eid` that are not 16 lowercase hex;
+  `message`, `content`, `lat`, `lon`, `location`, or **containing** `msisdn`, `phone`, `mobile`,
+  `email` or `name` (`msisdnRaw`, `fullName`); **any string payload value, `orderId`,
+  `aggregatorId`, `deviceModel`, `firmware`, `esimVendor`, `region`, `planFamily`,
+  `paymentRoute` or `apnProfile` containing 7 or more digits with at most one space, dash, `+` or
+  bracket between them** (`\d(?:[\s\-+()]?\d){6,}`: `0551234567`, `055 123 4567`,
+  `+966-55-123-4567`; dots don't join, so `2026.12.09-1` passes); a `cellId` that is not a cell id
+  (`^[A-Z]{3}-\d{2,4}$`, e.g. `RUH-07`; coordinates are refused); `subscriberId`/`eid` that are not 16 lowercase hex;
   `msisdnMasked` that contains 4+ consecutive digits; payloads over 16 keys. (Generator order ids and
   payload strings stay under 7 digits: `SB-88213`, `2026.12.09-1`; `eventId` is not checked.) `test_models.py` covers the `ref`
   case.

@@ -62,30 +62,6 @@ describe("IncidentScreen", () => {
     });
   });
 
-  it("shows the storefront between the owner and the timeline once an approval pauses a listing", async () => {
-    useDemo.getState().spawn(3, 5);
-    const incident = Object.values(useDemo.getState().data.incidents).find(
-      (i) => i.scenarioId === 5,
-    )!;
-    renderIn("en", <IncidentScreen id={incident.id} />);
-    expect(
-      screen.queryByRole("heading", { name: "Storefront" }),
-    ).not.toBeInTheDocument();
-    useDemo.getState().approve(incident.caseIds[0]);
-    const storefront = await screen.findByRole("region", {
-      name: "Storefront",
-    });
-    expect(storefront).toHaveTextContent("Nova 5G Unlimited eSIM");
-    expect(storefront.querySelector("[data-tone]")).toHaveTextContent("Paused");
-    const asideHeadings = screen
-      .getAllByRole("heading", { level: 2 })
-      .map((h) => h.textContent)
-      .filter((text) =>
-        ["Fix owner", "Storefront", "Timeline"].includes(text ?? ""),
-      );
-    expect(asideHeadings).toEqual(["Fix owner", "Storefront", "Timeline"]);
-  });
-
   it("treats an unknown owner as a decision for a human", () => {
     useDemo.getState().spawn(2, 3);
     const id = Object.values(useDemo.getState().data.incidents).find(

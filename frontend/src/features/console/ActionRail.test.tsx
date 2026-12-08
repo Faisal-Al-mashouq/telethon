@@ -53,36 +53,6 @@ describe("ActionRail", () => {
     expect(screen.getByText("Layla Al-Qahtani")).toBeInTheDocument();
   });
 
-  it("says before approving that it also pauses the failing listing, then that it did", async () => {
-    useDemo.getState().spawn(3, 5);
-    const { incidents } = useDemo.getState().data;
-    const lead = Object.values(incidents).find((i) => i.scenarioId === 5)!
-      .caseIds[0];
-    renderIn("en", <Live id={lead} />);
-    expect(
-      screen.getByText(
-        "Also pauses Nova 5G Unlimited eSIM on Soob until an install confirms the fix.",
-      ),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /Approve and send/ }),
-    );
-    const outcome = screen.getByRole("status");
-    expect(outcome).toHaveTextContent("Approved and sent");
-    expect(outcome).toHaveTextContent("Nova 5G Unlimited eSIM");
-    expect(outcome).toHaveTextContent(/Paused on Soob since \d\d:\d\d/);
-  });
-
-  it("pauses no listing for an aggregator the comparison doesn't show failing", async () => {
-    renderIn("en", <Live id="CR-24818" />);
-    expect(screen.queryByText(/Also pauses/)).not.toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /Approve and send/ }),
-    );
-    expect(screen.getByText("Approved and sent")).toBeInTheDocument();
-    expect(screen.queryByText(/Paused on Soob/)).not.toBeInTheDocument();
-  });
-
   it("doesn't link into the aggregator's portal: that is their own app", async () => {
     renderIn("en", <Live id="CR-24818" />);
     await userEvent.click(

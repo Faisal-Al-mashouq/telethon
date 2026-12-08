@@ -119,3 +119,28 @@ def test_preview_renders_the_first_precase_and_counts_what_was_sent(
     assert engine.notifications_sent == 37
     sent = [line for line in engine.ticker(200) if line.type == "notify.sent"]
     assert len(sent) == 37
+
+
+def test_sent_honest_eta_stays_put_as_time_passes(engine: SentinelEngine, clock: FakeClock) -> None:
+    engine.inject("esim", clock())
+    engine.tick(clock.advance(500))
+    record = next(iter(engine.incidents.values()))
+    assert record.id is not None
+    engine.approve(record.id, "layla", clock())
+    tick_until(engine, clock, 15_000)
+    assert record.notifications is not None and record.notifications.sent.fixing > 0
+    sent_text = record.notifications.fixing
+    tick_until(engine, clock, 2 * 60 * 60 * 1000, step=60_000)
+    assert record.notifications.fixing == sent_text
+
+
+def test_preview_uses_the_time_the_first_fixing_message_went(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    engine.inject("payment", clock())
+    tick_until(engine, clock, 5_000)
+    record = next(iter(engine.incidents.values()))
+    mine = [engine.precases[p] for p in record.precase_ids]
+    sent_at = at_riyadh(8, 0)
+    shown = preview(mine, ("PB-01",), "soob", None, at_riyadh(11, 0), None, fixing_at=sent_at)
+    assert "12:00 PM today" in shown.fixing.en

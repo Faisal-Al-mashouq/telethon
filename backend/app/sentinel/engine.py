@@ -215,6 +215,7 @@ class SentinelEngine:
         self._reset_at = now
         self.notifications_sent = 0
         self._last_sent: dict[str, int] = {}
+        self._first_fixing: dict[str, int] = {}
         self.remediator = Remediator(
             self.precases,
             self._outcomes,
@@ -620,6 +621,8 @@ class SentinelEngine:
         pc.notified = kind
         self.notifications_sent += 1
         self._last_sent[pc.incident_id or pc.id] = now
+        if kind == "fixing":
+            self._first_fixing.setdefault(pc.incident_id or pc.id, now)
         event = SentinelEvent.model_construct(
             event_id=f"nt-{pc.id}-{kind}-{self.notifications_sent}",
             ts=now,
@@ -651,6 +654,7 @@ class SentinelEngine:
                 record.owner_aggregator_id,
                 now,
                 self._last_sent.get(record.id),
+                self._first_fixing.get(record.id),
             )
 
     # Commands ---------------------------------------------------------------------------------

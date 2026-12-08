@@ -133,6 +133,13 @@ def test_triangulation_for_a_cohort_defect() -> None:
     assert (tri.line.state, tri.line.isolated, tri.line.n) == ("normal", 0, 3)
 
 
+def test_triangulation_cell_ratio_is_sent_at_the_precision_it_is_shown() -> None:
+    # 1.15 would read 1.1 in the evidence (Python) but 1.2 on screen (Intl): send one decimal.
+    stat = CohortStat(KEY, 1733, 312, 0.02)
+    tri = triangulate(RULES["INV-04"], [sig(ratio=1.15), sig(ratio=1.04)], stat)
+    assert tri.cell.value == 1.1
+
+
 def test_triangulation_cell_is_na_without_a_radio_step_and_majority_decides() -> None:
     tri = triangulate(
         RULES["INV-01"], [sig(row=3, failures=2), sig(row=3, failures=2), sig()], None

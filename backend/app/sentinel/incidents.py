@@ -457,7 +457,7 @@ def triangulate(
         worst = max((s.cell_ratio for s in signals), default=0.0)
         cell = Signal(
             state="high" if high * 2 > n else "normal",
-            value=round(worst, 2),
+            value=round(worst, 1),  # the precision the evidence and the screen show
             baseline=CELL_RATIO_THRESHOLD,
         )
     if stat is None:

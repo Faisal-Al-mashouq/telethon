@@ -161,14 +161,19 @@ def preview(
     owner_aggregator_id: str | None,
     now: int,
     last_sent_at: int | None,
+    fixing_at: int | None = None,
 ) -> NotificationPreview:
-    """The incident's preview, rendered for its first pre-case, plus what was sent."""
+    """The incident's preview, rendered for its first pre-case, plus what was sent.
+
+    Once a "fixing" message has gone out, its ETA is the one the customer read (from `fixing_at`),
+    so the preview doesn't drift forward with the clock.
+    """
     by_language: Counter[Locale] = Counter(pc.language for pc in precases)
     sent = Counter(pc.notified for pc in precases if pc.notified is not None)
     first = precases[0]
     return NotificationPreview(
         fixed=message(first, "fixed", playbook_ids, now, owner, owner_aggregator_id),
-        fixing=message(first, "fixing", playbook_ids, now, owner, owner_aggregator_id),
+        fixing=message(first, "fixing", playbook_ids, fixing_at or now, owner, owner_aggregator_id),
         sent=SentCounts(fixed=sent["fixed"], fixing=sent["fixing"]),
         by_language=dict(by_language),
         last_sent_at=last_sent_at,

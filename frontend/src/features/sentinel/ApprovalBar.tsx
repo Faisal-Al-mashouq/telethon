@@ -84,12 +84,13 @@ export function ApprovalBar({
   const focusInside = useRef(false);
   useEffect(() => {
     // The bar unmounts once the approval lands. If it held keyboard focus, hand it to the Fix
-    // panel rather than letting it fall back to the top of the page.
+    // panel rather than letting it fall back to the top of the page. Without scrolling: the
+    // presenter's view (the counter tiles and the fix's progress) must not jump on approve.
     if (shown || !focusInside.current) return;
     focusInside.current = false;
     const active = document.activeElement;
     if (active && active !== document.body) return;
-    document.getElementById(FIX_PANEL_HEADING)?.focus();
+    document.getElementById(FIX_PANEL_HEADING)?.focus({ preventScroll: true });
   }, [shown]);
   if (!shown) return null;
   return (

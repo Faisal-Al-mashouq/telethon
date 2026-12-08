@@ -70,6 +70,31 @@ describe("ApprovalBar", () => {
     );
   });
 
+  it("hands focus to the Fix panel without scrolling the counter tiles away", () => {
+    const fixPanel = (
+      <h3 id="sentinel-fix" tabIndex={-1}>
+        Fix
+      </h3>
+    );
+    const { rerender } = renderIn(
+      "en",
+      <>
+        <ApprovalBar incident={esimIncident} busy onApprove={() => {}} />
+        {fixPanel}
+      </>,
+    );
+    screen.getByRole("button", { name: "Approving…" }).focus();
+    const heading = screen.getByRole("heading", { name: "Fix" });
+    const focus = vi.spyOn(heading, "focus");
+    rerender(
+      <>
+        <ApprovalBar incident={esimRunning} busy={false} onApprove={() => {}} />
+        {fixPanel}
+      </>,
+    );
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it("leaves focus alone when it wasn't on the approval", () => {
     const { rerender } = renderIn(
       "en",

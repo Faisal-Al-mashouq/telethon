@@ -15,7 +15,8 @@ describe("EventTicker", () => {
       name: "Service events, newest first",
     });
     expect(log).toHaveAttribute("aria-live", "off");
-    expect(within(log).getAllByRole("listitem")).toHaveLength(4);
+    const list = within(log).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
   });
 
   it("names each event and keeps hashes and labels left to right", () => {
@@ -58,6 +59,40 @@ describe("EventTicker", () => {
     expect(first).toHaveTextContent(newest.subscriberId!.slice(0, 8));
     expect(first).toHaveClass("animate-enter");
     expect(second).not.toHaveClass("animate-enter");
+  });
+
+  it("doesn't fade in a whole batch of new rows at once", () => {
+    const [a, b, c, ...older] = backgroundTicker;
+    const { rerender } = renderIn("en", <EventTicker lines={older} />);
+    rerender(<EventTicker lines={[a, b, c, ...older]} />);
+    for (const item of screen.getAllByRole("listitem"))
+      expect(item).not.toHaveClass("animate-enter");
+  });
+
+  it("turns the entrance off under reduced motion", () => {
+    const { rerender } = renderIn(
+      "en",
+      <EventTicker lines={backgroundTicker.slice(1)} />,
+    );
+    rerender(<EventTicker lines={backgroundTicker} />);
+    expect(screen.getAllByRole("listitem")[0]).toHaveClass(
+      "animate-enter",
+      "motion-reduce:animate-none",
+    );
+  });
+
+  it("wraps a long device label instead of cutting off the eSIM profile", () => {
+    const line = {
+      eventId: "r1",
+      ts: 1,
+      type: "esim.download_failed",
+      subscriberId: "0c7d19e2aa",
+      label: "Redmi Note 14 · HyperOS 1.0 · eSIM B",
+    };
+    renderIn("en", <EventTicker lines={[line]} />);
+    const label = screen.getByText("Redmi Note 14 · HyperOS 1.0 · eSIM B");
+    expect(label).not.toHaveClass("truncate");
+    expect(label).toHaveClass("line-clamp-2");
   });
 
   it("says it is waiting before the first event", () => {

@@ -256,8 +256,8 @@ build at SAR 11 per avoided contact:
 ## 9. Known, not fixed (non-blocking)
 
 - While a batch of customer messages goes out (~2 s after the payment inject, and during each
-  approved fix), the Live events list replaces all its rows every half second and each row fades
-  in, so the list flickers. Cosmetic; it settles when the batch ends.
+  approved fix), the Live events list replaces all its rows every half second. Rows only fade in
+  when one or two arrive at once (never under reduced motion), so a batch swaps in without blinking.
 - The events/s badge rises to ~50 during a fix (the verify outcomes count as events).
 - The Playbooks table counts runs per playbook; PB-09 (notify) stays at 0 because messages aren't
   counted as actions (DESIGN §15 #16).

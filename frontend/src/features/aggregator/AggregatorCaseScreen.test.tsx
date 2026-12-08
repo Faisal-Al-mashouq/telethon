@@ -58,7 +58,7 @@ describe("AggregatorCaseScreen", () => {
 
   it("dates the received and due times when they aren't today", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 12, 9, 30));
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 12, 6, 30)));
     useDemo.getState().reset();
     useDemo.setState({ ready: true });
     const acId = sendNovaCase();
@@ -71,8 +71,8 @@ describe("AggregatorCaseScreen", () => {
           ...data.aggregatorCases,
           [acId]: {
             ...ac,
-            sentAt: new Date(2026, 11, 3, 1, 4).getTime(),
-            slaDueAt: new Date(2026, 11, 3, 5, 4).getTime(),
+            sentAt: Date.UTC(2026, 11, 2, 22, 4), // 01:04 on 3 Dec in Riyadh
+            slaDueAt: Date.UTC(2026, 11, 3, 2, 4),
           },
         },
       },
@@ -84,7 +84,7 @@ describe("AggregatorCaseScreen", () => {
 
   it("shows only the clock time for today", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 12, 9, 30));
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 12, 6, 30)));
     useDemo.getState().reset();
     useDemo.setState({ ready: true });
     const acId = sendNovaCase();

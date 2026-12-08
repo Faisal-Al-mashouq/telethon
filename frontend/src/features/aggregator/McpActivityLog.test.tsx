@@ -5,7 +5,7 @@ import type { McpActivity } from "@/data/types";
 import { renderIn } from "@/test/render";
 import { McpActivityLog } from "./McpActivityLog";
 
-const T0 = new Date(2026, 11, 7, 11, 0, 0).getTime();
+const T0 = Date.UTC(2026, 11, 7, 8, 0, 0); // 11:00:00 in Riyadh
 
 const activity: McpActivity[] = [
   {

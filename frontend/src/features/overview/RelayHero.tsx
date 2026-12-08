@@ -7,6 +7,7 @@ import { AiTag } from "@/components/domain/AiTag";
 import { buttonStyles } from "@/components/ui/Button";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import type { StageKey } from "@/data/overviewHistory";
 import { formatNumber } from "@/lib/format";
 import { SampleTag } from "./SampleTag";
 import type {
@@ -16,8 +17,9 @@ import type {
   customersUpdated,
 } from "./select";
 import { SentinelLane } from "./SentinelLane";
+import { TileTrend } from "./TileTrend";
 
-type Stage = "report" | "diagnose" | "approve" | "fix" | "tell";
+type Stage = StageKey;
 
 /** The surface every Overview card sits on, as on Sentinel and Scorecard. */
 export const cardSurface = "border border-line bg-surface shadow-e1";
@@ -26,14 +28,17 @@ export const cardSurface = "border border-line bg-surface shadow-e1";
  * CaseRelay's own story as the page's hero: Report (L0) → Diagnose (L1) → Approve (L2, you) →
  * Fix (the owner) → Tell (the customer). Each stage leads with what it did in the last 24 hours
  * and says what sits there now underneath; Approve leads with what waits for the reviewer, and
- * is the only stage in the accent, because nothing leaves Soob without a person. Sentinel runs
- * underneath as its own lane when the server is connected.
+ * is the only stage in the accent, because nothing leaves Soob without a person. Each card is
+ * drawn like the old stat tiles: the big figure on the start side, its seven-day trend line on
+ * the end side (six seeded days, then today's live figure). Sentinel runs underneath as its own
+ * lane when the server is connected.
  */
 export function RelayHero({
   stats,
   agents,
   told,
   l0Resolved,
+  trends,
   sentinel,
 }: {
   stats: OverviewStats;
@@ -41,6 +46,8 @@ export function RelayHero({
   told: ReturnType<typeof customersUpdated>;
   /** L0's conversations closed on their own: seeded history, always tagged as sample. */
   l0Resolved: number;
+  /** Each stage's last seven days, ending on the figure it shows. Sample, said in the legend. */
+  trends?: Record<Stage, number[]>;
   /** Undefined in local mode, where Sentinel can't run. */
   sentinel?: SentinelView;
 }) {
@@ -91,20 +98,31 @@ export function RelayHero({
       </header>
 
       <p className="sr-only">
-        {t("hero.summary", {
-          opened: agents.l0.handedOver,
-          diagnosed: agents.l1.verdicts,
-          fixed: stats.fixed24h,
-          told: told.customers,
-          investigating: stats.investigating,
-          review: stats.review,
-          withOwner: stats.withOwner,
-        })}
+        {[
+          t("hero.summary.day", {
+            opened: t("hero.summary.opened", { count: agents.l0.handedOver }),
+            diagnosed: t("hero.summary.diagnosed", {
+              count: agents.l1.verdicts,
+            }),
+            fixed: t("hero.summary.fixed", { count: stats.fixed24h }),
+            told: t("hero.summary.told", { count: told.customers }),
+          }),
+          t("hero.summary.now", {
+            investigating: t("hero.summary.investigating", {
+              count: stats.investigating,
+            }),
+            review: t("hero.summary.review", { count: stats.review }),
+            withOwner: t("hero.summary.withOwner", {
+              count: stats.withOwner,
+            }),
+          }),
+        ].join(" ")}
       </p>
 
       <ol aria-label={t("hero.label")} className="grid grid-cols-5 gap-5">
         <StageCard
           stage="report"
+          trend={trends?.report}
           index={0}
           link={{
             href: href("agents"),
@@ -128,6 +146,7 @@ export function RelayHero({
         />
         <StageCard
           stage="diagnose"
+          trend={trends?.diagnose}
           index={1}
           link={{
             href: href("console"),
@@ -144,9 +163,10 @@ export function RelayHero({
           unit={diagnoseUnit}
           sub={t("hero.diagnose.now", { count: stats.investigating })}
         />
-        <ApproveCard stats={stats} />
+        <ApproveCard stats={stats} trend={trends?.approve} />
         <StageCard
           stage="fix"
+          trend={trends?.fix}
           index={3}
           name={t("hero.fix.name")}
           value={n(stats.fixed24h)}
@@ -166,6 +186,7 @@ export function RelayHero({
         />
         <StageCard
           stage="tell"
+          trend={trends?.tell}
           index={4}
           name={t("hero.tell.name")}
           value={n(told.customers)}
@@ -229,27 +250,42 @@ function Alert({ children }: { children: ReactNode }) {
   );
 }
 
+/** The old stat tile's row: the big figure on the start side, its trend on the end side. */
 function Figure({
   value,
   unit,
   sub,
+  trend,
+  accent = false,
 }: {
   value: string;
   unit: string;
   sub: ReactNode;
+  trend?: number[];
+  accent?: boolean;
 }) {
   return (
     <>
       <span
-        data-figure=""
-        className="tabular text-2xl leading-8 font-semibold tracking-tight text-fg"
+        data-figure-row=""
+        className="mt-1.5 flex items-end justify-between gap-3"
       >
-        {value}
+        <span
+          data-figure=""
+          className="tabular text-[1.75rem] leading-9 font-semibold tracking-tight text-fg"
+        >
+          {value}
+        </span>
+        {trend && (
+          <span className="mb-1">
+            <TileTrend points={trend} accent={accent} />
+          </span>
+        )}
       </span>
       <span className="truncate text-xs text-fg-muted" title={unit}>
         {unit}
       </span>
-      <span className="mt-auto pt-1.5 text-xs text-fg-muted">{sub}</span>
+      <span className="mt-auto pt-2 text-xs text-fg-muted">{sub}</span>
     </>
   );
 }
@@ -263,6 +299,7 @@ function StageCard({
   value,
   unit,
   sub,
+  trend,
 }: {
   stage: Stage;
   index: number;
@@ -273,6 +310,7 @@ function StageCard({
   value: string;
   unit: string;
   sub: ReactNode;
+  trend?: number[];
 }) {
   const body = (
     <>
@@ -286,7 +324,7 @@ function StageCard({
       >
         {name}
       </span>
-      <Figure value={value} unit={unit} sub={sub} />
+      <Figure value={value} unit={unit} sub={sub} trend={trend} />
     </>
   );
   const box = cn(
@@ -311,7 +349,13 @@ function StageCard({
   );
 }
 
-function ApproveCard({ stats }: { stats: OverviewStats }) {
+function ApproveCard({
+  stats,
+  trend,
+}: {
+  stats: OverviewStats;
+  trend?: number[];
+}) {
   const t = useT("overview");
   const { locale } = useLocale();
 
@@ -329,6 +373,8 @@ function ApproveCard({ stats }: { stats: OverviewStats }) {
           </span>
           <Figure
             value={formatNumber(stats.review, locale)}
+            trend={trend}
+            accent
             unit={t("hero.approve.unit")}
             sub={
               stats.overdue > 0 ? (

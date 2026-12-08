@@ -67,14 +67,18 @@ describe("OverviewScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("drops the old tiles, sparklines, funnel and agents strip", () => {
+  it("drops the old tiles row, but carries their trend lines into the five stages", () => {
     renderIn("en", <OverviewScreen sentinelApi={null} />);
     expect(
       screen.queryByRole("list", { name: "At a glance" }),
     ).not.toBeInTheDocument();
+    // Each stage's line: six seeded days, then today's live figure.
     expect(
-      screen.queryByRole("img", { name: /^Last 7 days/ }),
-    ).not.toBeInTheDocument();
+      screen.getAllByRole("img", { name: /^Sample trend, last 7 days/ }),
+    ).toHaveLength(5);
+    expect(
+      screen.getByRole("img", { name: /^Sample trend.*Today, live: 6\.$/ }),
+    ).toBeInTheDocument();
   });
 
   it("leaves Sentinel out in local mode, where Sentinel can't run", () => {

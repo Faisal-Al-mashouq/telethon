@@ -3,6 +3,11 @@
 import { confidenceLevel } from "@/components/domain/ConfidenceMeter";
 import { aggregatorIds } from "@/data/fixtures";
 import {
+  lastSevenDays,
+  stageHistory,
+  type StageKey,
+} from "@/data/overviewHistory";
+import {
   aggregatorCaseClosed,
   reviewQueue,
   scorecard,
@@ -15,6 +20,8 @@ import { scenarios } from "@/data/scenarios";
 import { incidentRows, type IncidentRow } from "@/features/incidents/select";
 import { sortIncidents } from "@/features/sentinel/select";
 import type {
+  IncidentStatus,
+  Remediation,
   SentinelOwner,
   SentinelSnapshot,
 } from "@/features/sentinel/types";
@@ -189,6 +196,24 @@ export function customersUpdated(d: DemoData, now: number) {
  * longest, because a median of two isn't a statistic; `count` says how many there are and
  * `seeded` how many of them came with the seed, fixed before the demo started.
  */
+/**
+ * Each relay stage's last seven days: six seeded days, then the live figure the stage leads
+ * with today, so the line always ends on the number beside it.
+ */
+export function stageTrends(
+  stats: OverviewStats,
+  agents: AgentStats,
+  told: ReturnType<typeof customersUpdated>,
+): Record<StageKey, number[]> {
+  return {
+    report: lastSevenDays(stageHistory.report, agents.l0.handedOver),
+    diagnose: lastSevenDays(stageHistory.diagnose, agents.l1.verdicts),
+    approve: lastSevenDays(stageHistory.approve, stats.review),
+    fix: lastSevenDays(stageHistory.fix, stats.fixed24h),
+    tell: lastSevenDays(stageHistory.tell, told.customers),
+  };
+}
+
 export function fixTimes(
   d: DemoData,
 ):
@@ -234,8 +259,16 @@ export interface SentinelSummary {
   /** Nothing caught yet: no incident and no pre-case. */
   idle: boolean;
   subscribers: number;
-  /** Open incidents, from the server's counter (the snapshot lists only the newest few). */
+  /** Incidents Sentinel lists, as the "N incidents" on its own page. */
   incidents: number;
+  /**
+   * The incidents by the status Sentinel's page shows (`IncidentStatusChip`): an incident whose
+   * fixes are all out reads Fixed, even while the backend keeps it mitigating for the lines
+   * handed to a person.
+   */
+  statuses: Record<LaneIncidentStatus, number>;
+  /** The only incident, so the lane can word it exactly as its chip on Sentinel's page. */
+  only?: { status: IncidentStatus; remediation: Remediation };
   affected: number;
   detectionP50Ms?: number;
   /** The incident Sentinel's own page leads with: open first, then newest. */
@@ -260,6 +293,17 @@ export interface SentinelSummary {
   contacts: number;
 }
 
+export type LaneIncidentStatus = "open" | "fixing" | "fixed";
+
+function laneStatus(
+  i: SentinelSnapshot["incidents"][number],
+): LaneIncidentStatus {
+  if (i.status === "resolved") return "fixed";
+  if (i.status === "mitigating")
+    return i.remediation.state === "done" ? "fixed" : "fixing";
+  return "open";
+}
+
 /**
  * What the Overview knows about Sentinel. Undefined in local mode, where Sentinel can't run;
  * pending until its first answer; lost after a few missed polls.
@@ -271,8 +315,8 @@ export type SentinelView =
 
 /**
  * Sentinel's snapshot folded onto the relay's stages. Its own lane: never added to the cases.
- * `awaiting`, `approved`, `fixing` and `owners` come from the snapshot's recent incidents (the
- * server sends the newest four); the incident count and the rest come from its counters.
+ * The incidents, their statuses, `awaiting`, `approved`, `fixing` and `owners` come from the
+ * snapshot's incidents, as on Sentinel's own page; the rest come from its counters.
  */
 export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
   const sum = (list: typeof s.incidents) =>
@@ -301,10 +345,19 @@ export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
         count: 1,
       });
   }
+  const statuses: Record<LaneIncidentStatus, number> = {
+    open: 0,
+    fixing: 0,
+    fixed: 0,
+  };
+  for (const i of s.incidents) statuses[laneStatus(i)] += 1;
+  const [only] = s.incidents.length === 1 ? s.incidents : [];
   return {
     idle: s.incidents.length === 0 && s.counters.precasesTotal === 0,
     subscribers: s.live.subscribers,
-    incidents: s.counters.incidentsOpen,
+    incidents: s.incidents.length,
+    statuses,
+    only: only && { status: only.status, remediation: only.remediation },
     affected: s.metrics.affectedCustomers,
     detectionP50Ms: s.metrics.detectionP50Ms ?? undefined,
     lead: lead && {

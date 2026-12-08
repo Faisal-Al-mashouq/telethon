@@ -9,17 +9,22 @@ import {
   customersUpdated,
   overviewStats,
   sentinelSummary,
+  stageTrends,
 } from "./select";
 
 const NOW = Date.UTC(2026, 11, 7, 9, 0);
 
 function props() {
   const d = createInitialData(NOW);
+  const stats = overviewStats(d, NOW);
+  const agents = agentStats(d, NOW);
+  const told = customersUpdated(d, NOW);
   return {
-    stats: overviewStats(d, NOW),
-    agents: agentStats(d, NOW),
-    told: customersUpdated(d, NOW),
+    stats,
+    agents,
+    told,
     l0Resolved: 19,
+    trends: stageTrends(stats, agents, told),
   };
 }
 
@@ -121,6 +126,45 @@ describe("RelayHero", () => {
     expect(within(report).getByText("Sample")).toBeInTheDocument();
   });
 
+  it("draws each stage's last seven days beside its figure, sample until today", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    for (const li of stages()) {
+      const trend = within(li).getByRole("img", {
+        name: /^Sample trend, last 7 days, oldest first: .+\. Today, live: \d+\.$/,
+      });
+      const today = li.querySelector("[data-figure]")!.textContent;
+      expect(trend.getAttribute("aria-label")).toMatch(
+        new RegExp(`Today, live: ${today}\\.$`),
+      );
+      // The trend sits in the figure's row, as on the old tiles.
+      expect(trend.closest("[data-figure-row]")).not.toBeNull();
+    }
+  });
+
+  it("says once, in the legend, that the trend lines are sample history", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const legend = screen.getByText(/trend lines/).closest("li")!;
+    expect(within(legend).getByText("Sample")).toBeInTheDocument();
+    expect(legend).toHaveTextContent(
+      "Seeded history, and the trend lines before today",
+    );
+  });
+
+  it("marks today in the accent only on Approve's trend", () => {
+    renderIn("en", <RelayHero {...props()} />);
+    const accented = stages().filter(
+      (li) =>
+        li.querySelector("[data-today]")?.getAttribute("fill") ===
+        "var(--color-accent)",
+    );
+    expect(accented.map((li) => li.dataset.stage)).toEqual(["approve"]);
+  });
+
+  it("draws no trend without history, as before", () => {
+    renderIn("en", <RelayHero {...props()} trends={undefined} />);
+    expect(screen.queryByRole("img", { name: /trend/ })).toBeNull();
+  });
+
   it("reads calm, not broken, before any customer has been told", () => {
     renderIn(
       "en",
@@ -189,5 +233,14 @@ describe("RelayHero", () => {
     expect(list[0]).toHaveTextContent(/^1 · البلاغ/);
     expect(list[2]).toHaveTextContent("L2 · أنت");
     expect(list[0]).toHaveTextContent("فُتحت · آخر 24 ساعة");
+  });
+
+  it("counts in Arabic with the right plural for each number", () => {
+    renderIn("ar", <RelayHero {...props()} />);
+    expect(
+      screen.getByText(
+        "آخر 24 ساعة: فُتحت 9 حالات، وشُخّصت 9، وأُصلحت واحدة، ووصل التحديث إلى عميلين. الآن: لا شيء لدى L1، و6 بانتظار مراجعتك، وواحدة لدى المسؤولين.",
+      ),
+    ).toHaveClass("sr-only");
   });
 });

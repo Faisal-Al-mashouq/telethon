@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createInitialData } from "@/data/engine";
 import type { DemoData } from "@/data/state";
 import type { Case, CustomerNotification } from "@/data/types";
+import { stageHistory } from "@/data/overviewHistory";
 import type { SentinelSnapshot } from "@/features/sentinel/types";
 import {
   esimAwaitingSnapshot,
@@ -24,6 +25,7 @@ import {
   ownerSplit,
   sentinelSummary,
   slaHealth,
+  stageTrends,
 } from "./select";
 
 const NOW = Date.UTC(2026, 11, 7, 9, 0);
@@ -356,12 +358,32 @@ describe("sentinelSummary", () => {
     expect(s.approved).toEqual({ count: 0, customers: 0 });
   });
 
-  it("counts the open incidents, not the snapshot's short list of recent ones", () => {
-    // The payment incident is resolved; only the eSIM one is open.
-    expect(sentinelSummary(esimAwaitingSnapshot).incidents).toBe(1);
-    expect(sentinelSummary(fullDemoSnapshot).incidents).toBe(
-      fullDemoSnapshot.counters.incidentsOpen,
-    );
+  it("counts the incidents Sentinel lists, as its own page does, by the status its page shows", () => {
+    // The payment incident is fixed; the eSIM one waits for a person, so it's still open.
+    const awaiting = sentinelSummary(esimAwaitingSnapshot);
+    expect(awaiting.incidents).toBe(2);
+    expect(awaiting.statuses).toEqual({ open: 1, fixing: 0, fixed: 1 });
+    const running = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimRunning],
+    });
+    expect(running.statuses).toEqual({ open: 0, fixing: 1, fixed: 0 });
+    // Every fix out, some lines with a person: the backend says mitigating, the page says Fixed.
+    const full = sentinelSummary(fullDemoSnapshot);
+    expect(full.incidents).toBe(3);
+    expect(full.statuses).toEqual({ open: 0, fixing: 0, fixed: 3 });
+  });
+
+  it("keeps a lone incident's status as Sentinel's chip shows it, with the lines left to a person", () => {
+    const done = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimDone],
+    });
+    expect(done.only).toEqual({
+      status: esimDone.status,
+      remediation: esimDone.remediation,
+    });
+    expect(sentinelSummary(fullDemoSnapshot).only).toBeUndefined();
   });
 
   it("names the open incident's owner even when a resolved one is newer", () => {
@@ -442,5 +464,26 @@ describe("dayPart", () => {
     expect(dayPart(at(13))).toBe("afternoon");
     expect(dayPart(at(19))).toBe("evening");
     expect(dayPart(at(2))).toBe("evening");
+  });
+});
+
+describe("stageTrends", () => {
+  it("gives each relay stage six seeded days, then the live figure the stage shows today", () => {
+    const d = seeded();
+    const stats = overviewStats(d, NOW);
+    const agents = agentStats(d, NOW);
+    const told = customersUpdated(d, NOW);
+    const trends = stageTrends(stats, agents, told);
+    expect(trends.report).toEqual([
+      ...stageHistory.report,
+      agents.l0.handedOver,
+    ]);
+    expect(trends.diagnose).toEqual([
+      ...stageHistory.diagnose,
+      agents.l1.verdicts,
+    ]);
+    expect(trends.approve).toEqual([...stageHistory.approve, stats.review]);
+    expect(trends.fix).toEqual([...stageHistory.fix, stats.fixed24h]);
+    expect(trends.tell).toEqual([...stageHistory.tell, told.customers]);
   });
 });

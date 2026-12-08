@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { SentinelSnapshot } from "@/features/sentinel/types";
 import {
   esimAwaitingSnapshot,
+  esimDone,
   esimIncident,
   esimRunning,
   fullDemoSnapshot,
@@ -50,8 +51,10 @@ describe("SentinelLane", () => {
   it("runs under the same five stages once it has caught something", () => {
     renderIn("en", <SentinelLane sentinel={live(esimAwaitingSnapshot)} />);
     const [detect, attribute, approve, fix, tell] = cells();
-    // One open incident: the payment one is already resolved.
-    expect(detect).toHaveTextContent("1 open incident");
+    // Sentinel's own words: the eSIM incident is open, the payment one already fixed.
+    expect(detect).toHaveTextContent("2 incidents");
+    expect(detect).toHaveTextContent("Open: 1 · Fixed: 1");
+    expect(detect).not.toHaveTextContent(/open incident/);
     expect(detect).toHaveTextContent("349 customers hit · found in 0.4 s");
     expect(within(attribute).getByRole("img", { name: /90%/ })).toBeVisible();
     expect(approve).toHaveTextContent("1 fix waits for a person");
@@ -60,6 +63,43 @@ describe("SentinelLane", () => {
     expect(tell).toHaveTextContent("37 customer updates sent");
     expect(tell).toHaveTextContent("0 contacts from affected customers");
     expect(tell).not.toHaveTextContent(/told first/);
+  });
+
+  it("after an approved fix, words the incident exactly as Sentinel's page does", () => {
+    const { unmount } = renderIn(
+      "en",
+      <SentinelLane
+        sentinel={live({ ...esimAwaitingSnapshot, incidents: [esimDone] })}
+      />,
+    );
+    const detect = cells()[0];
+    expect(detect).toHaveTextContent("1 incident");
+    expect(detect).toHaveTextContent("Fixed · 3 with a person");
+    expect(detect).not.toHaveTextContent(/open/i);
+    unmount();
+    renderIn(
+      "ar",
+      <SentinelLane
+        sentinel={live({ ...esimAwaitingSnapshot, incidents: [esimDone] })}
+      />,
+    );
+    const ar = within(
+      screen.getByRole("list", { name: "مسار الحارس" }),
+    ).getAllByRole("listitem")[0];
+    expect(ar).toHaveTextContent("حادثة واحدة");
+    expect(ar).toHaveTextContent("تم الإصلاح · 3 عند موظف");
+  });
+
+  it("never draws a Sentinel status in the accent, which belongs to Approve", () => {
+    renderIn(
+      "en",
+      <SentinelLane
+        sentinel={live({ ...esimAwaitingSnapshot, incidents: [esimRunning] })}
+      />,
+    );
+    const detect = cells()[0];
+    expect(detect).toHaveTextContent("Fixing");
+    expect(detect.querySelector("[class*='accent']")).toBeNull();
   });
 
   it("keeps the person's approval on record once the big fix runs", () => {

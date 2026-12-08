@@ -2,12 +2,29 @@
 
 import { ArrowUpRight, Radar } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { AiTag } from "@/components/domain/AiTag";
+import { Chip, type Tone } from "@/components/ui/Chip";
 import { formatLatency } from "@/features/sentinel/format";
 import { SentinelOwnerChip } from "@/features/sentinel/SentinelOwnerChip";
 import { useLocale, useT } from "@/i18n/I18nProvider";
-import type { SentinelView } from "./select";
+import type {
+  LaneIncidentStatus,
+  SentinelSummary,
+  SentinelView,
+} from "./select";
+
+/** Sentinel's page draws Fixing in the accent; here the accent belongs to Approve. */
+const statusTone: Record<LaneIncidentStatus, Tone> = {
+  open: "warning",
+  fixing: "neutral",
+  fixed: "success",
+};
+const statusWord = {
+  open: "open",
+  fixing: "mitigating",
+  fixed: "resolved",
+} as const;
 
 /**
  * Sentinel as a second lane under the relay's stages: it finds, attributes, waits for a person
@@ -17,6 +34,7 @@ import type { SentinelView } from "./select";
  */
 export function SentinelLane({ sentinel }: { sentinel: SentinelView }) {
   const t = useT("overview");
+  const ts = useT("sentinel");
   const { locale } = useLocale();
   const sentinelHref = `/${locale}/sentinel`;
   const s = sentinel.status === "live" ? sentinel.summary : undefined;
@@ -67,7 +85,12 @@ export function SentinelLane({ sentinel }: { sentinel: SentinelView }) {
         className="grid grid-cols-5 gap-5 text-xs text-fg-muted"
       >
         <Cell
-          main={t("lane.incidents", { count: s.incidents })}
+          main={
+            <span className="flex flex-col gap-0.5">
+              {ts("incidents.count", { count: s.incidents })}
+              <IncidentStatuses summary={s} />
+            </span>
+          }
           sub={[
             t("lane.affected", { count: s.affected }),
             s.detectionP50Ms !== undefined &&
@@ -147,6 +170,53 @@ export function SentinelLane({ sentinel }: { sentinel: SentinelView }) {
         />
       </ul>
     </div>
+  );
+}
+
+/**
+ * The incidents in Sentinel's own status words, so the lane never says "open" for one its page
+ * calls Fixed. A lone incident reads exactly as its chip there ("Fixed · 3 with a person").
+ */
+function IncidentStatuses({ summary }: { summary: SentinelSummary }) {
+  const t = useT("overview");
+  const ts = useT("sentinel");
+  const { only, statuses } = summary;
+  if (only) {
+    const fixedWithPeople =
+      only.status === "mitigating" && only.remediation.state === "done";
+    const status: LaneIncidentStatus =
+      only.status === "resolved" || fixedWithPeople
+        ? "fixed"
+        : only.status === "mitigating"
+          ? "fixing"
+          : "open";
+    return (
+      <Chip plain dot tone={statusTone[status]}>
+        {fixedWithPeople
+          ? ts("status.incident.fixedWithPeople", {
+              count: only.remediation.escalated,
+            })
+          : ts(`status.incident.${statusWord[status]}`)}
+      </Chip>
+    );
+  }
+  const shown = (Object.keys(statuses) as LaneIncidentStatus[]).filter(
+    (k) => statuses[k] > 0,
+  );
+  return (
+    <span className="flex flex-wrap items-center gap-x-1">
+      {shown.map((k, i) => (
+        <Fragment key={k}>
+          {i > 0 && " · "}
+          <Chip plain dot tone={statusTone[k]}>
+            {t("lane.statusCount", {
+              status: ts(`status.incident.${statusWord[k]}`),
+              count: statuses[k],
+            })}
+          </Chip>
+        </Fragment>
+      ))}
+    </span>
   );
 }
 

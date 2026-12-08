@@ -34,6 +34,7 @@ import {
   ownerSplit,
   sentinelSummary,
   slaHealth,
+  stageTrends,
   type SentinelView,
 } from "./select";
 import { sentinelBackend, useSentinelSnapshot } from "./useSentinelSnapshot";
@@ -67,16 +68,19 @@ export function OverviewScreen({
 
   const view = useMemo(() => {
     const stats = overviewStats(data, now);
+    const agents = agentStats(data, now);
+    const told = customersUpdated(data, now);
     return {
       stats,
-      told: customersUpdated(data, now),
+      told,
+      trends: stageTrends(stats, agents, told),
       fixes: fixTimes(data),
       audit: approvalAudit(data),
       sla: slaHealth(data, now),
       review: needsReview(data, now),
       incidents: openIncidents(data, now),
       owners: ownerSplit(data, now),
-      agents: agentStats(data, now),
+      agents,
     };
   }, [data, now]);
 
@@ -151,6 +155,7 @@ export function OverviewScreen({
         agents={view.agents}
         told={view.told}
         l0Resolved={l0ResolvedLast24h}
+        trends={view.trends}
         sentinel={sentinel}
       />
 

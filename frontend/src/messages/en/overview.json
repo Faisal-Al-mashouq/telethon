@@ -66,7 +66,7 @@
     "legend": {
       "ai": "AI agent",
       "person": "A person decides",
-      "sample": "Seeded history"
+      "sample": "Seeded history, and the trend lines before today"
     },
     "label": "The relay's five stages",
     "person": "Person",
@@ -124,7 +124,33 @@
       "none": "Sent on approval and on fix",
       "split": "{ack} on approval · {fixed} on fix"
     },
-    "summary": "Last 24 hours: {opened} cases opened, {diagnosed} diagnosed, {fixed} fixed, {told} customers told. Right now: {investigating} with L1, {review} waiting for your review, {withOwner} with owners."
+    "summary": {
+      "day": "Last 24 hours: {opened}, {diagnosed}, {fixed}, {told}.",
+      "now": "Right now: {investigating}, {review}, {withOwner}.",
+      "opened": {
+        "one": "{count} case opened",
+        "other": "{count} cases opened"
+      },
+      "diagnosed": {
+        "other": "{count} diagnosed"
+      },
+      "fixed": {
+        "other": "{count} fixed"
+      },
+      "told": {
+        "one": "{count} customer told",
+        "other": "{count} customers told"
+      },
+      "investigating": {
+        "other": "{count} with L1"
+      },
+      "review": {
+        "other": "{count} waiting for your review"
+      },
+      "withOwner": {
+        "other": "{count} with owners"
+      }
+    }
   },
   "lane": {
     "heading": "Sentinel",
@@ -134,10 +160,6 @@
     "pending": "Connecting…",
     "lost": "Not answering right now · retrying",
     "label": "Sentinel's lane",
-    "incidents": {
-      "one": "{count} open incident",
-      "other": "{count} open incidents"
-    },
     "affected": {
       "one": "{count} customer hit",
       "other": "{count} customers hit"
@@ -171,7 +193,8 @@
     "contacts": {
       "one": "{count} contact from affected customers",
       "other": "{count} contacts from affected customers"
-    }
+    },
+    "statusCount": "{status}: {count}"
   },
   "proof": {
     "label": "What it achieved",
@@ -233,5 +256,8 @@
   "sampleTitle": "Seeded 30-day history, not this demo's live state",
   "sampleWindow": "Sample · 30 days",
   "sources": "Synthetic demo data. Live figures come from this demo's state and from Sentinel; figures marked Sample come from the seeded 30-day history, as on Scorecard.",
-  "sourcesLocal": "Synthetic demo data. Live figures come from this demo's state; figures marked Sample come from the seeded 30-day history, as on Scorecard."
+  "sourcesLocal": "Synthetic demo data. Live figures come from this demo's state; figures marked Sample come from the seeded 30-day history, as on Scorecard.",
+  "trend": {
+    "label": "Sample trend, last 7 days, oldest first: {values}. Today, live: {today}."
+  }
 }

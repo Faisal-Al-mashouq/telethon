@@ -1,18 +1,12 @@
 "use client";
 
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Evidence } from "@/data/types";
 import { useT } from "@/i18n/I18nProvider";
 import { LogLines } from "./LogLines";
 import { Sparkline } from "./Sparkline";
 import { TraceWaterfall } from "./TraceWaterfall";
-
-/** Mock deep links: the real Logfire project URL comes with the backend wiring. */
-export function logfireUrl(traceId: string, view: "trace" | "logs" | "metric") {
-  const q = encodeURIComponent(`trace_id='${traceId}'`);
-  return `https://logfire.pydantic.dev/soob/caserelay?view=${view}&q=${q}`;
-}
 
 /** What L1 based its verdict on: the trace, the logs around the failure and the metric spike. */
 export function EvidencePanel({
@@ -42,23 +36,17 @@ export function EvidencePanel({
           </span>
         </summary>
         <div className="space-y-6 px-5 pt-1 pb-5">
-          <Block
-            title={t("evidence.trace")}
-            link={logfireUrl(evidence.traceId, "trace")}
-          >
+          {/* The demo's telemetry is seeded, and no Logfire project backs it: say so, rather than
+              link to a sign-in wall. */}
+          <p className="text-xs text-fg-subtle">{t("evidence.sample")}</p>
+          <Block title={t("evidence.trace")}>
             <TraceWaterfall spans={evidence.trace} />
           </Block>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
-            <Block
-              title={t("evidence.logs")}
-              link={logfireUrl(evidence.traceId, "logs")}
-            >
+            <Block title={t("evidence.logs")}>
               <LogLines lines={evidence.logs} />
             </Block>
-            <Block
-              title={t("evidence.metric")}
-              link={logfireUrl(evidence.traceId, "metric")}
-            >
+            <Block title={t("evidence.metric")}>
               <Sparkline series={evidence.metric} />
             </Block>
           </div>
@@ -68,31 +56,10 @@ export function EvidencePanel({
   );
 }
 
-function Block({
-  title,
-  link,
-  children,
-}: {
-  title: string;
-  link: string;
-  children: ReactNode;
-}) {
-  const t = useT("console");
+function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-fg-subtle">{title}</h3>
-        <a
-          href={link}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-accent-fg hover:underline"
-        >
-          {t("evidence.openLogfire")}
-          <span className="sr-only">: {title}</span>
-          <ExternalLink aria-hidden="true" className="size-3.5" />
-        </a>
-      </div>
+      <h3 className="text-xs font-medium text-fg-subtle">{title}</h3>
       {children}
     </div>
   );

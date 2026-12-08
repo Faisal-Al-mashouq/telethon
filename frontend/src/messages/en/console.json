@@ -93,7 +93,6 @@
     "trace": "Trace",
     "logs": "Logs",
     "metric": "Metric",
-    "openLogfire": "Open in Logfire",
     "failing": "Failing span",
     "sides": {
       "soob": "Soob",
@@ -113,7 +112,8 @@
     "steadySummary": "{label}. Steady around {value}, no spike.",
     "ms": "{value} ms",
     "colSpan": "Span",
-    "colDuration": "Duration"
+    "colDuration": "Duration",
+    "sample": "Sample telemetry. In production, each opens in Logfire."
   },
   "actions": {
     "heading": "Decision",

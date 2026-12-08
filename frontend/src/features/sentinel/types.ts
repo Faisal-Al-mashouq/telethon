@@ -154,6 +154,11 @@ export interface NotificationPreview {
   fixed: Localized;
   fixing: Localized;
   sent: { fixed: number; fixing: number };
+  /** Who got each message, per stored language; adds up to `sent`. */
+  sentByLanguage: {
+    fixed: Partial<Record<Locale, number>>;
+    fixing: Partial<Record<Locale, number>>;
+  };
   byLanguage: Record<Locale, number>; // affected customers per stored language
   lastSentAt?: number;
 }

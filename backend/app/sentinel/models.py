@@ -309,10 +309,18 @@ class SentCounts(CamelModel):
     fixing: int = 0
 
 
+class SentByLanguage(CamelModel):
+    """How many got each message, per stored language (adds up to `SentCounts`)."""
+
+    fixed: dict[Locale, int] = Field(default_factory=dict)
+    fixing: dict[Locale, int] = Field(default_factory=dict)
+
+
 class NotificationPreview(CamelModel):
     fixed: Localized
     fixing: Localized
     sent: SentCounts = Field(default_factory=SentCounts)
+    sent_by_language: SentByLanguage = Field(default_factory=SentByLanguage)
     by_language: dict[Locale, int] = Field(default_factory=dict)
     last_sent_at: int | None = None
 

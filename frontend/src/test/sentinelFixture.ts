@@ -259,6 +259,7 @@ export const paymentIncident: SentinelIncident = {
       ar: "دفعتك للرقم المنتهي بـ ⁦••31⁩ وصلت، بس طلبك للحين ما انفتح. نشتغل على حلها ونتوقع يجهز قبل الساعة 5:00 م اليوم، وما راح ينخصم منك مرة ثانية.",
     },
     sent: { fixed: 37, fixing: 0 },
+    sentByLanguage: { fixed: { ar: 26, en: 11 }, fixing: {} },
     byLanguage: { ar: 26, en: 11 },
     lastSentAt: T - 10 * MIN + 4900,
   },
@@ -400,6 +401,7 @@ export const esimIncident: SentinelIncident = {
       ar: "لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونشتغل على حلها. نتوقع تنحل قبل الساعة 5:00 م اليوم، وبنرسل لك أول ما تخلص.",
     },
     sent: { fixed: 0, fixing: 0 },
+    sentByLanguage: { fixed: {}, fixing: {} },
     byLanguage: { ar: 218, en: 94 },
   },
 };
@@ -438,6 +440,10 @@ export const esimDone: SentinelIncident = {
   notifications: {
     ...esimIncident.notifications,
     sent: { fixed: 309, fixing: 3 },
+    sentByLanguage: {
+      fixed: { ar: 216, en: 93 },
+      fixing: { ar: 2, en: 1 },
+    },
     lastSentAt: T + 28_000,
   },
 };
@@ -523,6 +529,7 @@ export const silentIncident: SentinelIncident = {
       ar: "الإنترنت على الرقم المنتهي بـ ⁦••31⁩ ما يشتغل مع إن باقتك فعّالة. نشتغل على حلها ونتوقع يرجع قبل الساعة 7:00 م اليوم. وأضفنا لك 20 ريال في رصيدك عن الأيام اللي ما قدرت تستخدمه فيها.",
     },
     sent: { fixed: 0, fixing: 0 },
+    sentByLanguage: { fixed: {}, fixing: {} },
     byLanguage: { ar: 290, en: 122 },
   },
 };
@@ -545,6 +552,10 @@ export const silentDone: SentinelIncident = {
   notifications: {
     ...silentIncident.notifications,
     sent: { fixed: 405, fixing: 7 },
+    sentByLanguage: {
+      fixed: { ar: 285, en: 120 },
+      fixing: { ar: 5, en: 2 },
+    },
     lastSentAt: T + 52_000,
   },
 };

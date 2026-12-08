@@ -261,6 +261,7 @@ def test_notification_preview_counts_by_language() -> None:
     )
     assert dump(preview)["byLanguage"] == {"ar": 2}
     assert dump(preview)["sent"] == {"fixed": 0, "fixing": 0}
+    assert dump(preview)["sentByLanguage"] == {"fixed": {}, "fixing": {}}
 
 
 def test_precase_summary_drops_the_detail_fields() -> None:

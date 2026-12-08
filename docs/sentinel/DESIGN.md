@@ -578,6 +578,9 @@ export interface NotificationPreview {
   fixed: Localized;
   fixing: Localized;
   sent: { fixed: number; fixing: number };
+  // who got each message, per stored language (adds up to `sent`); the panel shows this split
+  // under a message once it went out, and `byLanguage` ("affected") only before anything went out
+  sentByLanguage: { fixed: Partial<Record<Locale, number>>; fixing: Partial<Record<Locale, number>> };
   byLanguage: Record<Locale, number>; // affected customers per stored language
   lastSentAt?: number;
 }
@@ -790,6 +793,7 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
         "fixing": { "en": "We found a problem activating the eSIM for the line ending ••31 and we're fixing it. We expect it to be sorted by 5:00 PM today, and we'll message you as soon as it's done.",
                     "ar": "لقينا مشكلة في تفعيل الشريحة الإلكترونية للرقم المنتهي بـ ⁦••31⁩ ونشتغل على حلها. نتوقع تنحل قبل الساعة 5:00 م اليوم، وبنرسل لك أول ما تخلص." },
         "sent": { "fixed": 0, "fixing": 0 },
+        "sentByLanguage": { "fixed": {}, "fixing": {} },
         "byLanguage": { "ar": 218, "en": 94 }
       }
     },
@@ -814,7 +818,7 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
                        "total": 37, "pending": 0, "verifying": 0, "retried": 0, "verified": 37, "escalated": 0,
                        "startedAt": 1765273801900, "finishedAt": 1765273804900 },
       "notifications": { "fixed": { "en": "…", "ar": "…" }, "fixing": { "en": "…", "ar": "…" },
-                         "sent": { "fixed": 37, "fixing": 0 }, "byLanguage": { "ar": 26, "en": 11 }, "lastSentAt": 1765273804900 }
+                         "sent": { "fixed": 37, "fixing": 0 }, "sentByLanguage": { "fixed": { "ar": 26, "en": 11 }, "fixing": {} }, "byLanguage": { "ar": 26, "en": 11 }, "lastSentAt": 1765273804900 }
     }
   ],
   "recentPrecases": ["… 20 PreCaseSummary …"],

@@ -247,6 +247,14 @@
       "few": "{count} عملاء",
       "many": "{count} عميلًا",
       "other": "{count} عميل"
+    },
+    "langAffected": {
+      "zero": "ما فيه عملاء متأثرين",
+      "one": "عميل واحد متأثر",
+      "two": "عميلين متأثرين",
+      "few": "{count} عملاء متأثرين",
+      "many": "{count} عميلًا متأثرًا",
+      "other": "{count} عميل متأثر"
     }
   },
   "evidence": {

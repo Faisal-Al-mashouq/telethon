@@ -98,6 +98,20 @@ function Message({
     );
   }
 
+  // Before anything goes out, each language shows everyone affected. Once a message has gone
+  // out, it shows who got that one, so the split adds up to "Sent to". A message nobody got
+  // while the other went out shows the language alone.
+  const nothingSent =
+    notifications.sent.fixed + notifications.sent.fixing === 0;
+  const caption = (lang: Locale): string => {
+    const name = t(`notifications.lang.${lang}`);
+    if (sent > 0)
+      return `${name} · ${t("notifications.langCount", { count: notifications.sentByLanguage[kind][lang] ?? 0 })}`;
+    if (nothingSent)
+      return `${name} · ${t("notifications.langAffected", { count: notifications.byLanguage[lang] ?? 0 })}`;
+    return name;
+  };
+
   return (
     <div role="group" aria-label={label}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,7 +129,7 @@ function Message({
             className="flex flex-col rounded-md border border-line bg-sunk p-3 data-[sent]:bg-surface"
           >
             <figcaption className="text-xs font-medium text-fg-muted">
-              {`${t(`notifications.lang.${lang}`)} · ${t("notifications.langCount", { count: notifications.byLanguage[lang] ?? 0 })}`}
+              {caption(lang)}
             </figcaption>
             <p
               lang={lang}

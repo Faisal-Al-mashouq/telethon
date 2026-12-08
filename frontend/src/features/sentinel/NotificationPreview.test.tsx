@@ -5,6 +5,7 @@ import {
   esimDone,
   esimIncident,
   paymentIncident,
+  silentDone,
 } from "@/test/sentinelFixture";
 import { NotificationPreview } from "./NotificationPreview";
 import type { SentinelIncident } from "./types";
@@ -23,8 +24,12 @@ describe("NotificationPreview", () => {
       screen.getByText(esimIncident.notifications.fixed.en),
     ).toHaveAttribute("lang", "en");
     expect(screen.getAllByText("Preview · sends after verify")).toHaveLength(2);
-    expect(screen.getAllByText("English · 94 customers")).toHaveLength(2);
-    expect(screen.getAllByText("Arabic · 218 customers")).toHaveLength(2);
+    expect(screen.getAllByText("English · 94 customers affected")).toHaveLength(
+      2,
+    );
+    expect(screen.getAllByText("Arabic · 218 customers affected")).toHaveLength(
+      2,
+    );
   });
 
   it("sets Arabic right to left, masked, with no internal ids (T9)", () => {
@@ -60,6 +65,49 @@ describe("NotificationPreview", () => {
     renderIn("en", view(esimDone));
     expect(screen.getByText("Sent to 309 customers")).toBeInTheDocument();
     expect(screen.getByText("Sent to 3 customers")).toBeInTheDocument();
+  });
+
+  it("splits each sent message by language so the counts add up", () => {
+    renderIn("en", view(esimDone));
+    const fixed = screen.getByRole("group", { name: "When fixed" });
+    expect(
+      within(fixed).getByText("English · 93 customers"),
+    ).toBeInTheDocument();
+    expect(
+      within(fixed).getByText("Arabic · 216 customers"),
+    ).toBeInTheDocument();
+    const fixing = screen.getByRole("group", {
+      name: "If we can't confirm the fix",
+    });
+    expect(
+      within(fixing).getByText("English · 1 customer"),
+    ).toBeInTheDocument();
+    expect(
+      within(fixing).getByText("Arabic · 2 customers"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/94 customers|218 customers/)).toBeNull();
+  });
+
+  it("splits the sent counts in Arabic too", () => {
+    renderIn("ar", view(silentDone));
+    const fixing = screen.getByRole("group", {
+      name: "إذا ما قدرنا نتأكد من الحل",
+    });
+    expect(within(fixing).getByText("انرسلت لـ 7 عملاء")).toBeInTheDocument();
+    expect(within(fixing).getByText("العربية · 5 عملاء")).toBeInTheDocument();
+    expect(within(fixing).getByText("الإنجليزية · عميلان")).toBeInTheDocument();
+    expect(screen.queryByText(/279|290/)).toBeNull();
+  });
+
+  it("shows only the language for a message nobody got", () => {
+    renderIn("en", view(paymentIncident));
+    const fixing = screen.getByRole("group", {
+      name: "If we can't confirm the fix",
+    });
+    const captions = within(fixing)
+      .getAllByRole("figure")
+      .map((f) => f.querySelector("figcaption")?.textContent);
+    expect(captions).toEqual(["English", "Arabic"]);
   });
 
   it("says the fallback wasn't needed when every fix verified", () => {

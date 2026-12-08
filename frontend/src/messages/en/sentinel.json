@@ -223,6 +223,10 @@
     "langCount": {
       "one": "{count} customer",
       "other": "{count} customers"
+    },
+    "langAffected": {
+      "one": "{count} customer affected",
+      "other": "{count} customers affected"
     }
   },
   "evidence": {

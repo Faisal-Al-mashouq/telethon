@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Literal
 
 from app.domain.types import Locale, Localized
-from app.sentinel.models import NotificationPreview, PreCase, RuleId, SentCounts
+from app.sentinel.models import NotificationPreview, PreCase, RuleId, SentByLanguage, SentCounts
 
 RIYADH = timezone(timedelta(hours=3), "AST")
 LRI, PDI = "⁦", "⁩"  # left-to-right isolate, pop directional isolate
@@ -221,12 +221,17 @@ def preview(
     """
     by_language: Counter[Locale] = Counter(pc.language for pc in precases)
     sent = Counter(pc.notified for pc in precases if pc.notified is not None)
+    sent_fixed: Counter[Locale] = Counter(pc.language for pc in precases if pc.notified == "fixed")
+    sent_fixing: Counter[Locale] = Counter(
+        pc.language for pc in precases if pc.notified == "fixing"
+    )
     return NotificationPreview(
         fixed=_shown(precases, "fixed", credit_planned, now, owner, owner_aggregator_id),
         fixing=_shown(
             precases, "fixing", credit_planned, fixing_at or now, owner, owner_aggregator_id
         ),
         sent=SentCounts(fixed=sent["fixed"], fixing=sent["fixing"]),
+        sent_by_language=SentByLanguage(fixed=dict(sent_fixed), fixing=dict(sent_fixing)),
         by_language=dict(by_language),
         last_sent_at=last_sent_at,
     )

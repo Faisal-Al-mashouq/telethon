@@ -195,6 +195,30 @@ def test_preview_renders_the_first_precase_and_counts_what_was_sent(
     assert len(sent) == 37
 
 
+def test_sent_counts_are_split_by_language_per_message(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    engine.inject("esim", clock())
+    engine.tick(clock.advance(500))
+    record = next(iter(engine.incidents.values()))
+    assert record.id is not None
+    before = record.notifications
+    assert before is not None
+    assert before.sent_by_language.fixed == {} and before.sent_by_language.fixing == {}
+    engine.approve(record.id, "layla", clock())
+    tick_until(engine, clock, 15_000)
+    shown = record.notifications
+    assert shown is not None and shown.sent.fixed > 0 and shown.sent.fixing > 0
+    mine = [engine.precases[p] for p in record.precase_ids]
+    for kind in ("fixed", "fixing"):
+        split = getattr(shown.sent_by_language, kind)
+        assert sum(split.values()) == getattr(shown.sent, kind)
+        for lang in ("en", "ar"):
+            got = sum(1 for pc in mine if pc.notified == kind and pc.language == lang)
+            assert split.get(lang, 0) == got
+            assert split.get(lang, 0) <= shown.by_language.get(lang, 0)
+
+
 def test_sent_honest_eta_stays_put_as_time_passes(engine: SentinelEngine, clock: FakeClock) -> None:
     engine.inject("esim", clock())
     engine.tick(clock.advance(500))

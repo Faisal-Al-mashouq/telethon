@@ -156,7 +156,9 @@ _PROBLEM = re.compile(
     r"not working|doesn'?t work|won'?t|can'?t|cannot|failed|fails|error|didn'?t|never|stuck|"
     r"no (internet|signal|service|data)|still|but |broken|wrong|"
     r"ما (يشتغل|تشتغل|اشتغل|اشتغلت|تنزل|نزل|نزلت|وصل|وصلت|وصلني|يفتح|تفعل|تفعّل|يتفعل|ضبط|زبط)|"
-    r"مو شغال|موب شغال|خطأ|خطا|مشكلة|مشكله|عطل|معلق|معلّق|توقف|انخصم|بس ما|ولا شي",
+    r"مو شغال|موب شغال|خطأ|خطا|مشكلة|مشكله|عطل|معلق|معلّق|توقف|انخصم|بس ما|ولا شي|"
+    # Arabic "won't activate / won't download / failed / still / there is no ...".
+    r"(ما|لا) (تتفعل|تتفعّل|يتحمل|يتحمّل|ينزل|يمكن|تعمل|يعمل|يوجد)|ولا يوجد|فشل|للحين",
     re.IGNORECASE,
 )
 _QUESTION = re.compile(

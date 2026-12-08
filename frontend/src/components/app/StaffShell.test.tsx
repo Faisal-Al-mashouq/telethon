@@ -56,6 +56,15 @@ describe("StaffShell", () => {
     );
   });
 
+  it("marks Sentinel as the current section on its page, in Arabic", () => {
+    nav.pathname = "/ar/sentinel";
+    renderIn("ar", <StaffShell>x</StaffShell>);
+    expect(screen.getByRole("link", { name: "الحارس" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("lists Overview first and Agents last in the rail", () => {
     nav.pathname = "/en/overview";
     renderIn("en", <StaffShell>x</StaffShell>);
@@ -67,6 +76,7 @@ describe("StaffShell", () => {
       ["Overview", "/en/overview"],
       ["Review", "/en/console"],
       ["Incidents", "/en/incidents"],
+      ["Sentinel", "/en/sentinel"],
       ["Scorecard", "/en/scorecard"],
       ["Agents", "/en/agents"],
     ]);

@@ -100,7 +100,8 @@
   },
   "allClear": {
     "title": "All clear",
-    "body": "{count} subscribers watched, 0 pre-cases."
+    "body": "{count} subscribers watched, 0 pre-cases.",
+    "bodyStandalone": "{count} subscribers watched. {precases} pre-cases handled on their own, none big enough for an incident."
   },
   "detail": {
     "detected": "Detected {time} after it became detectable",
@@ -214,6 +215,7 @@
       "other": "Sent to {count} customers"
     },
     "preview": "Preview · sends after verify",
+    "notNeeded": "Not needed: every fix verified",
     "lang": {
       "en": "English",
       "ar": "Arabic"

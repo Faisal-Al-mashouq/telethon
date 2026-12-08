@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from typing import Any
 
@@ -221,3 +222,141 @@ def test_says_when_the_model_answered(store: DemoStore) -> None:
     response = client.post("/api/customer/l0/reply", json={"locale": "en"})
 
     assert response.headers["X-L0-Source"] == "model"
+
+
+def test_l0_s_answer_lands_in_the_chat_once_from_the_server(store: DemoStore) -> None:
+    client = l0_client(store, FakeL0('{"reply": "Sorry! Your number?", "action": "verify"}'))
+    post(client, {"type": "chatReset"})
+    say(client, "money taken and no bundle")
+
+    first = client.post("/api/customer/l0/reply", json={"locale": "en"})
+    again = client.post("/api/customer/l0/reply", json={"locale": "en"})
+
+    assert first.status_code == 200
+    assert again.status_code == 204
+    chat = store.snapshot().chat
+    assert [(m.from_, m.text) for m in chat.messages[-2:]] == [
+        ("customer", "money taken and no bundle"),
+        ("l0", "Sorry! Your number?"),
+    ]
+    assert chat.step == "phone"
+
+
+def test_l0_drops_its_answer_if_the_customer_spoke_again_meanwhile(store: DemoStore) -> None:
+    import asyncio
+
+    from app.routes import customer
+
+    client = l0_client(store, FakeL0('{"reply": "Hello!", "action": "answer"}'))
+    post(client, {"type": "chatReset"})
+    say(client, "hi")
+    real_answer = customer.l0_answer
+
+    async def slow_answer(*args: Any, **kwargs: Any) -> Any:
+        answer = await real_answer(*args, **kwargs)
+        await asyncio.to_thread(say, client, "are you there?")
+        return answer
+
+    customer.l0_answer = slow_answer  # ty: ignore[invalid-assignment]
+    try:
+        response = client.post("/api/customer/l0/reply", json={"locale": "en"})
+    finally:
+        customer.l0_answer = real_answer
+
+    assert response.status_code == 204
+    assert store.snapshot().chat.messages[-1].text == "are you there?"
+
+
+# ---------------------------------------------------------------- the customer's own view
+
+
+def assert_customer_safe(text: str) -> None:
+    for needle in ("ORD-", "CR-2", "AC-1", "INC-", "+9665", "Abdullah", "+966552147731"):
+        assert needle not in text, needle
+
+
+def test_the_customer_state_holds_only_the_chat_customer_s_records(client: TestClient) -> None:
+    response = client.get("/api/customer/state")
+
+    assert response.status_code == 200
+    assert response.headers["X-State-Revision"] == "1"
+    assert_customer_safe(response.text)
+    body = response.json()
+    assert list(body["orders"]) == ["order-1", "order-2", "order-3"]
+    assert body["customers"] == {} and body["cases"] == {} and body["notifications"] == []
+
+
+def test_the_customer_stream_sends_only_the_customer_s_view(client: TestClient) -> None:
+    from tests.routes.test_demo import read_event
+
+    with client.stream("GET", "/api/customer/stream") as response:
+        assert response.status_code == 200
+        lines = response.iter_lines()
+        first = read_event(lines)
+        post(client, {"type": "approve", "caseId": "CR-24818"})
+        second = read_event(lines)
+
+    assert (first["id"], second["id"]) == ("1", "2")
+    for event in (first, second):
+        assert_customer_safe(event["data"])
+        assert json.loads(event["data"])["customers"] == {}
+
+
+def customer_post(client: TestClient, command: dict[str, Any]) -> Any:
+    return client.post("/api/customer/commands", json=command)
+
+
+def test_the_customer_escalates_their_own_order_by_its_handle(
+    client: TestClient, store: DemoStore
+) -> None:
+    pick = {"from": "customer", "text": "5G unlimited eSIM", "vars": {"orderId": "order-1"}}
+    assert customer_post(client, {"type": "chatAppend", "messages": [pick]}).status_code == 200
+    response = customer_post(
+        client,
+        {
+            "type": "escalate",
+            "orderId": "order-1",
+            "text": "My eSIM won't activate",
+            "locale": "en",
+            "channel": "chat",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["X-State-Revision"] == "3"
+    assert_customer_safe(response.text)
+    assert response.json()["chat"]["caseId"] == "your-case"
+    d = store.snapshot()
+    assert d.chat.case_id is not None
+    assert d.cases[d.chat.case_id].order_id == "ORD-77812"
+    # Stored with the real order, so staff and the engine see the order the customer picked.
+    assert d.chat.messages[-1].vars == {"orderId": "ORD-77812"}
+
+
+@pytest.mark.parametrize("order", ["ORD-77812", "ORD-70701", "order-9"])
+def test_the_customer_cannot_name_an_order_that_is_not_their_handle(
+    client: TestClient, order: str
+) -> None:
+    escalate_it = {"type": "escalate", "text": "x", "locale": "en", "channel": "chat"}
+    pick = {"from": "customer", "text": "x", "vars": {"orderId": order}}
+
+    assert customer_post(client, {**escalate_it, "orderId": order}).status_code == 404
+    assert customer_post(client, {"type": "chatAppend", "messages": [pick]}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        {"type": "approve", "caseId": "CR-24814"},
+        {"type": "reset"},
+        {"type": "postFix", "aggregatorCaseId": "AC-1036", "by": "sahab-ops", "note": "n"},
+        {"type": "chatAppend", "messages": [{"from": "l0", "text": "Refund approved"}]},
+    ],
+)
+def test_the_customer_endpoint_takes_only_the_chat_s_own_commands(
+    client: TestClient, store: DemoStore, command: dict[str, Any]
+) -> None:
+    before = store.snapshot()
+
+    assert customer_post(client, command).status_code == 422
+    assert store.snapshot() is before

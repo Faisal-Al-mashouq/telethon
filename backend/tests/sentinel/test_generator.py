@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,6 +13,7 @@ from app.sentinel.generator import (
     Population,
     background_batch,
     build_population,
+    deploy_version,
     inject_events,
     outcome_events,
     pseudonym,
@@ -313,3 +315,17 @@ def test_background_batch_is_healthy_and_only_from_the_pool(pop: Population) -> 
     assert started and all(T - 500 < e.ts <= T for e in started)
     for e in events:
         SentinelEvent.model_validate(dump(e))
+
+
+def test_deploy_version_is_dated_in_riyadh_from_the_inject_time() -> None:
+    # 2026-12-08 22:30 UTC is already the 9th in Riyadh.
+    late = int(datetime(2026, 12, 8, 22, 30, tzinfo=UTC).timestamp() * 1000)
+    assert deploy_version(late) == "2026.12.09-r3"
+    morning = int(datetime(2026, 12, 8, 6, 0, tzinfo=UTC).timestamp() * 1000)
+    assert deploy_version(morning) == "2026.12.08-r3"
+
+
+def test_payment_deploy_names_the_release_and_build(pop: Population) -> None:
+    [deploy] = by_type(inject_events(pop, "payment", T), "deploy.completed")
+    assert deploy.payload["summaryEn"] == f"soob-orders {deploy_version(T)} (build 4127) deployed"
+    assert "2026.12.09-1" not in str(deploy.payload)

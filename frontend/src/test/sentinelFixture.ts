@@ -213,8 +213,8 @@ export const paymentIncident: SentinelIncident = {
     at: T - 22 * MIN,
     owner: "soob",
     summary: {
-      en: "soob-orders deployed version 2026.12.09-1",
-      ar: "نُشر الإصدار ⁦2026.12.09-1⁩ من ⁦soob-orders⁩",
+      en: "soob-orders 2026.12.09-r3 (build 4127) deployed",
+      ar: "نُشر ⁦soob-orders 2026.12.09-r3⁩ (البناء ⁦4127⁩)",
     },
     leadMs: 120000,
   },

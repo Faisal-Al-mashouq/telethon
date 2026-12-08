@@ -12,6 +12,7 @@ import hmac
 import random
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from functools import cache
 
 from app.domain.types import Locale
@@ -430,6 +431,16 @@ def _payments(
     return events
 
 
+RIYADH_OFFSET = timedelta(hours=3)  # Saudi Arabia keeps no DST
+DEPLOY_BUILD = 4127
+
+
+def deploy_version(t: int) -> str:
+    """The soob-orders release that day: "2026.12.08-r3", dated in Riyadh from the inject time."""
+    day = datetime.fromtimestamp(t / 1000, tz=UTC) + RIYADH_OFFSET
+    return f"{day:%Y.%m.%d}-r3"
+
+
 def _payment_inject(pop: Population, t: int) -> list[SentinelEvent]:
     rng = random.Random(f"{SEED}:payment")
     events = [
@@ -442,8 +453,8 @@ def _payment_inject(pop: Population, t: int) -> list[SentinelEvent]:
             component="soob-orders",
             scope_dim=DIM_PAYMENT_ROUTE,
             scope_value=ROUTE_B,
-            summary_en="soob-orders deployed version 2026.12.09-1",
-            summary_ar="نُشر الإصدار ⁦2026.12.09-1⁩ من ⁦soob-orders⁩",
+            summary_en=f"soob-orders {deploy_version(t)} (build {DEPLOY_BUILD}) deployed",
+            summary_ar=f"نُشر ⁦soob-orders {deploy_version(t)}⁩ (البناء ⁦{DEPLOY_BUILD}⁩)",
         )
     ]
     broken = pop.sets["payment_b"]

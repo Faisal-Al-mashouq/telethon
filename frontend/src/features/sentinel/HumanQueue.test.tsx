@@ -33,6 +33,18 @@ describe("HumanQueue", () => {
     expect(screen.getByText("+4 more")).toBeInTheDocument();
   });
 
+  it("counts everyone waiting, not just the newest the snapshot carries", () => {
+    renderIn(
+      "en",
+      <HumanQueue items={fullDemoSnapshot.humanQueue} total={312} />,
+    );
+    const header = screen.getByRole("heading", {
+      name: "Needs a person",
+    }).parentElement!;
+    expect(within(header).getByText("312")).toBeInTheDocument();
+    expect(screen.getByText("+306 more")).toBeInTheDocument();
+  });
+
   it("reads in Arabic", () => {
     renderIn("ar", <HumanQueue items={esimEscalated} />);
     expect(

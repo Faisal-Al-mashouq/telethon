@@ -106,7 +106,10 @@ export function SentinelScreen() {
             selectedId={selected?.id}
             onSelect={select}
           />
-          <HumanQueue items={snapshot.humanQueue} />
+          <HumanQueue
+            items={snapshot.humanQueue}
+            total={snapshot.counters.escalated}
+          />
         </div>
         {selected ? (
           <IncidentDetail

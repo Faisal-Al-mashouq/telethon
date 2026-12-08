@@ -8,11 +8,21 @@ import type { PreCaseSummary } from "./types";
 
 const SHOWN = 6;
 
-/** Pre-cases Sentinel couldn't close on its own: they wait here for a reviewer. */
-export function HumanQueue({ items }: { items: PreCaseSummary[] }) {
+/**
+ * Pre-cases Sentinel couldn't close on its own: they wait here for a reviewer. `items` is the
+ * newest few the snapshot carries; `total` is everyone waiting (counters.escalated).
+ */
+export function HumanQueue({
+  items,
+  total = items.length,
+}: {
+  items: PreCaseSummary[];
+  total?: number;
+}) {
   const t = useT("sentinel");
   if (items.length === 0) return null;
-  const rest = items.length - SHOWN;
+  const count = Math.max(total, items.length);
+  const rest = count - Math.min(items.length, SHOWN);
 
   return (
     <section
@@ -24,7 +34,7 @@ export function HumanQueue({ items }: { items: PreCaseSummary[] }) {
           {t("human.title")}
         </h2>
         <span className="tabular text-xs font-medium text-warning-fg">
-          {items.length}
+          {count}
         </span>
       </div>
       <p className="px-4 pt-2.5 text-xs text-fg-muted">{t("human.intro")}</p>

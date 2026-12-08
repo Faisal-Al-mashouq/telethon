@@ -402,3 +402,32 @@ found in the code and left for a later pass:
   the same thing, so the network is the host network (الشبكة المضيفة).
 - **A guard test** (`frontend/src/i18n/wording.test.ts`) fails if a message, the exported demo
   content or the agents' catalogue says "aggregator" or مجمّع again.
+
+## Product calls from the judge-question rounds (8 Dec 2026)
+
+The team went through the questions a judge is likely to ask. These are the calls that came out
+of it. The agreed answers are in `docs/JUDGE-QA.md`.
+
+- **The relay's new idea is the comparison across operators.** Soob sells for every operator, so
+  the others are a control group no single operator has. Ticket exchange between companies
+  (e-bonding, TMF621) and agents reading tickets over MCP already exist, so neither is pitched as
+  the invention.
+- **No listing pause.** #21 marked a failing product as paused on Soob after an approval, and
+  reopened it once an install confirmed the fix. Removed in #25: pausing a listing stops too much
+  for one fault.
+- **Soob pays, monthly; operators join free.** A fee on operators would give them a reason to
+  stay on email, and each operator that joins makes the product worth more to Soob.
+- **The clock times an SLA that already exists.** CaseRelay doesn't set one. We assume each
+  operator's agreement with Soob carries an SLA; the demo uses 4, 6 and 8 hours. Where there is
+  none, the scorecard is the record to negotiate from.
+- **A person stays at L2.** One approval names a partner as at fault and messages every affected
+  customer. The standing approval keeps that to one decision per fault.
+- **No webhook before the deadline.** It is the right next step for operators that won't watch a
+  portal, but it adds nothing a judge can see, so it is named as next and not built.
+- **The stage runs without a model key.** A wrong verdict on stage costs more than saying that L1
+  is scripted there. With a key the model chooses its own read-only checks; the case's verdict
+  stays the written one.
+- **Confidence is not accuracy.** The 92% is written into the demo case. The measure for a pilot
+  is how often the reviewer changes L1's verdict.
+- **Return to Soob and "Stop auto-join" stay out of the stage path.** Both are built and tested,
+  and kept for questions.

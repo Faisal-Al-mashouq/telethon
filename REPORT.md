@@ -161,7 +161,7 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 ## Click-path: Scenario 5 (eSIM, Nova)
 
 1. **`/ar/chat` at 390px.** The customer writes in Arabic that the eSIM won't download, enters their phone and OTP `482916`, and picks "5G unlimited eSIM". The case opens, and L0 promises updates in Arabic.
-2. **`/en/console`.** Open the new "eSIM profile download fails" case. L1 runs its five steps, then gives its verdict: Nova's SM-DP+ server, 92%, with trace, log and metric evidence.
+2. **`/en/console`.** Open the new "eSIM profile download fails" case. L1 runs its six steps, then gives its verdict: eSIM profiles ordered from Nova since 09:40 are not released, 92%, with trace, log and metric evidence. Under the verdict, the comparison across operators: Nova 0 of 23, Rawabi 27 of 28, Sahab 34 of 35.
 3. **Shift+D, then "Spawn 20 customers".** Twenty more customers report the same fault, and L1 groups all 21 into one incident.
 4. **Approve and send** (or press A twice). All 21 customers are told in their own language, and the case goes to Nova.
 5. **The incident page.** The SLA timer runs. Nova's agent (on auto) picks the case up over MCP and posts the fix. The timer stops, and every customer row shows Fixed.
@@ -198,18 +198,22 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 - **Standing approval.** A later report of the same fault goes to the owner on the incident's approval, with no second review. The console shows how many joined this way, and a reviewer can stop it (`stopAutoJoin`). After that, later reports join the incident and wait for review; approving one adds it to the case the owner already has.
 - **Return to Soob.** An operator can say a case isn't theirs, with a required reason (`returnCase`, `POST /api/aggregator/cases/{id}/return`, a folded form in the portal). Its clock, reminders and agent stop, every case it covered goes back to review with the reason on it, and no customer is told anything new. The reviewer sends it again, which opens a new case, or changes the owner. It is not an MCP tool yet.
 - **The scorecard says its 30-day history is sample data.**
+- **No listing pause.** #21 showed a failing product as paused on Soob after an approval. It was taken out in #25: pausing a listing stops too much for one fault.
+
+The reasons behind these rules, and the answers for judges, are in [docs/JUDGE-QA.md](docs/JUDGE-QA.md).
 
 ## Known gaps and open decisions
 
 **To decide as a team:**
-- **The AI model provider.** It blocks real L0 and L1. The seams to replace are:
-  - `l0Reply()` in `frontend/src/features/chat/conversation.ts`;
-  - the scripted steps in `frontend/src/data/scenarios.ts`;
-  - the backend's `tick`.
+- **Whether the reviewer sees the model's own verdict.** With a key, L1's model runs its own checks, but the case's verdict stays the written one. The stage runs without a key (runbook §1).
+- **Who pays, and the SLA.** The team's position is that Soob pays monthly, operators join free, and the clock times the SLA already in each operator's agreement with Soob. Nobody at Soob has confirmed either. See [PRODUCT.md](PRODUCT.md), "Business Model and Adoption".
 - **The deploy host**, and staff sign-in before any real data. Right now `/api/state`, `/api/commands` and `/api/stream` have no authentication, so keep the API on a private network.
 
 **Not built yet:**
 - The real MCP transport around the operator routes.
+- A webhook that sends an approved case into the operator's own ticket system. Today an operator sees a case by opening the portal, or when its agent asks the API.
+- A scenario for a fault no operator owns, such as a government-side check declining an activation.
+- The comparison across operators outside Scenario 5, and an L1 tool that computes it. It is written into the scenario.
 - HUMAIN voice: `startCall()` in `features/chat/voice.ts` would emit the same `TranscriptLine` events.
 - Logfire queries: `logfireUrl()` builds links, but the evidence comes from fixtures.
 - An SMS OTP provider.
@@ -227,6 +231,8 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 - Soob's brand is unknown. Its colours are placeholders, swapped in one place (`--color-accent*` in `globals.css`).
 
 **Not verified:**
+- L1's accuracy. The confidence on each verdict is written into its scenario, and no real case has been run;
+- any real figure from Soob: ticket volume, the share that are operator-side, days to close;
 - the six must-pass checks after the calm redesign (queue rows no longer show the confidence %; the verdict still does);
 - a real screen reader;
 - real phones and mid-range phone performance;
@@ -243,4 +249,7 @@ BASE=http://localhost:3100 OUT=../screenshots node scripts/screenshots.mjs  # ev
 | [PLAN.md](PLAN.md) | The original front-end build plan (historical) |
 | [backend/PLAN.md](backend/PLAN.md) | Backend design: API, parity, configuration, production |
 | [CLAUDE.md](CLAUDE.md) | Setup, commands, testing rules, CI and team workflow |
+| [docs/JUDGE-QA.md](docs/JUDGE-QA.md) | How the pitch is scored, and the agreed answer to each likely question about the relay |
+| [docs/GAPS.md](docs/GAPS.md) | The design-gap audit: what was fixed, and the answer for each gap left open |
+| [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md) | Starting the demo, the stage click path, resets and fallbacks |
 | `screenshots/` | Every screen in EN and AR, plus the Scenario 5 walk. Taken before the calm redesign; rerun the scripts above to refresh them |

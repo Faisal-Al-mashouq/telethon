@@ -2,8 +2,9 @@
 
 Confidential, team only. How to start the demo, what to click, what to say, how to reset, and what
 to do if something breaks on stage. Checked on 2026-12-08 against branch `ajlan/sentinel` (dev and
-production builds, no LLM key): the Sentinel script was run 9 times (EN and AR, a reset before each
-run) and the relay 4 times. The numbers were the same every time.
+production builds, no LLM key): the full Sentinel script 8 times (5 EN, 3 AR), the eSIM-only stage
+path 4 times, the relay end to end 4 times, a reset before each run. The numbers were the same every
+time.
 
 Source of truth for the Sentinel behaviour is [DESIGN.md](DESIGN.md) (§14 is the 70 s script). The
 pitch's own demo section is `telethon-pitch/PITCH-SCRIPT.md` (rev 3.1, "05 Demo").

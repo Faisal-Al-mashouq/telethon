@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDemo } from "@/store/demo";
+import { esimAwaitingSnapshot } from "@/test/sentinelFixture";
 import { nav, resetNav } from "@/test/navigation";
 import { renderIn } from "@/test/render";
 import { OverviewScreen } from "./OverviewScreen";
@@ -18,32 +19,31 @@ beforeEach(() => {
 });
 
 describe("OverviewScreen", () => {
-  it("greets the reviewer by first name and sums up the queue", () => {
+  it("greets the reviewer by first name and says what CaseRelay does", () => {
     renderIn("en", <OverviewScreen />);
     expect(
       screen.getByRole("heading", { level: 1, name: /, Layla$/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "6 cases are waiting for your review. One is past its SLA.",
+        /^CaseRelay relays every complaint to whoever owns the fault/,
       ),
     ).toBeInTheDocument();
   });
 
-  it("leaves Sentinel's tile out in local mode, where Sentinel can't run", () => {
+  it("leads with the relay, then what it achieved, then the reviewer's lists", () => {
     renderIn("en", <OverviewScreen />);
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+    expect(headings.slice(0, 4)).toEqual([
+      "The relay, live",
+      "What it achieved",
+      "Needs your review",
+      "SLA health",
+    ]);
     expect(
-      screen.queryByRole("link", { name: /Caught before anyone called/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("brings the tiles, lists, owner split and agents together", () => {
-    renderIn("en", <OverviewScreen />);
-    expect(
-      screen.getByRole("list", { name: "At a glance" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Needs your review" }),
+      screen.getByRole("list", { name: "The relay's five stages" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Open incidents" }),
@@ -51,26 +51,54 @@ describe("OverviewScreen", () => {
     expect(
       screen.getByRole("region", { name: "Where open cases sit" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "AI agents" }),
-    ).toBeInTheDocument();
-  });
-
-  it("adds the relay, SLA health and seven-day trends, from the live demo", () => {
-    renderIn("en", <OverviewScreen />);
-    expect(
-      screen.getByRole("img", {
-        name: /^Last 24 hours: 28 conversations with L0, 9 handed to L1/,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /AI agents/ })).toHaveAttribute(
+      "href",
+      "/en/agents",
+    );
     expect(
       screen.getByRole("img", {
         name: "Waiting for your review: 2 on track, 3 under 2 hours left, 1 past SLA",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("drops the old tiles, sparklines, funnel and agents strip", () => {
+    renderIn("en", <OverviewScreen />);
     expect(
-      screen.getAllByRole("img", { name: /^Last 7 days.*Today: 6\.$/ }),
-    ).toHaveLength(1);
+      screen.queryByRole("list", { name: "At a glance" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: /^Last 7 days/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves Sentinel out in local mode, where Sentinel can't run", () => {
+    renderIn("en", <OverviewScreen />);
+    expect(screen.queryByText(/Sentinel live/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Found before the call")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Open Sentinel/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("brings Sentinel in, polled, once the server answers", async () => {
+    const api = { state: vi.fn().mockResolvedValue(esimAwaitingSnapshot) };
+    renderIn("en", <OverviewScreen sentinelApi={api} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByText("Sentinel live · 12,000 lines watched"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: "Sentinel's lane" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Found before the call")).toBeInTheDocument();
+  });
+
+  it("names where its figures come from", () => {
+    renderIn("en", <OverviewScreen />);
+    expect(screen.getByText(/^Synthetic demo data\./)).toBeInTheDocument();
   });
 
   it("sits in the same centred column as Scorecard and Incidents", () => {
@@ -80,22 +108,13 @@ describe("OverviewScreen", () => {
     expect(h1.closest("[data-page-container]")).not.toBeNull();
   });
 
-  it("lines every row up on the tiles' four columns", () => {
+  it("lines the rows below the hero up on two equal columns", () => {
     renderIn("en", <OverviewScreen />);
-    const tiles = screen.getByRole("list", { name: "At a glance" });
-    const page = tiles.closest("[data-page-container]")!;
-    const agents = screen
-      .getByRole("region", { name: "AI agents" })
-      .querySelector(":scope > .grid")!;
-    const rows = [
-      ...[...page.querySelectorAll(":scope > .grid")].filter(
-        (el) => el !== tiles,
-      ),
-      agents,
-    ] as HTMLElement[];
-    expect(tiles).toHaveClass("grid-cols-4", "gap-4");
-    // Halves of a 4-column grid with the same gap land on the tiles' middle edge.
-    expect(rows).toHaveLength(3);
+    const page = screen
+      .getByRole("heading", { level: 1 })
+      .closest("[data-page-container]")!;
+    const rows = [...page.querySelectorAll(":scope > .grid")];
+    expect(rows).toHaveLength(2);
     for (const row of rows) expect(row).toHaveClass("grid-cols-2", "gap-4");
   });
 
@@ -135,6 +154,6 @@ describe("OverviewScreen", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /ليلى$/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/بانتظار مراجعتك\./)).toBeInTheDocument();
+    expect(screen.getByText(/^CaseRelay يوصل كل شكوى/)).toBeInTheDocument();
   });
 });

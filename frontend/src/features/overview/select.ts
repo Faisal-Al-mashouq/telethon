@@ -9,14 +9,13 @@ import {
   type QueueEntry,
 } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
-import {
-  l0ResolvedLast24h,
-  lastSevenDays,
-  tileHistory,
-  type TileKey,
-} from "@/data/overviewHistory";
+import { l0ResolvedLast24h } from "@/data/overviewHistory";
 import type { Case } from "@/data/types";
 import { incidentRows, type IncidentRow } from "@/features/incidents/select";
+import type {
+  SentinelOwner,
+  SentinelSnapshot,
+} from "@/features/sentinel/types";
 import { slaRisk } from "@/lib/sla";
 
 const DAY = 24 * 60 * 60_000;
@@ -191,15 +190,98 @@ export function slaHealth(d: DemoData, now: number): SlaLane[] {
   return [lane("review", review, now), lane("owners", owners, now)];
 }
 
-/** Each tile's last seven days: the mock past, then the live number it shows. */
-export function tileTrends(stats: OverviewStats): Record<TileKey, number[]> {
+/** Customers who got an update in the last 24 hours, once each, and the messages by kind. */
+export function customersUpdated(d: DemoData, now: number) {
+  const recent = d.notifications.filter((n) => within24h(n.at, now));
   return {
-    review: lastSevenDays(tileHistory.review, stats.review),
-    investigating: lastSevenDays(
-      tileHistory.investigating,
-      stats.investigating,
-    ),
-    withOwner: lastSevenDays(tileHistory.withOwner, stats.withOwner),
-    fixed: lastSevenDays(tileHistory.fixed, stats.fixed24h),
+    customers: new Set(recent.map((n) => n.customerId)).size,
+    ack: recent.filter((n) => n.kind === "ack").length,
+    fixed: recent.filter((n) => n.kind === "fixed").length,
+  };
+}
+
+/**
+ * How long every fix in this demo took, from the case opening to the owner's fix. Leads with the
+ * longest, because a median of two isn't a statistic; `count` says how many there are.
+ */
+export function fixTimes(
+  d: DemoData,
+): { count: 0 } | { count: number; longestMs: number; medianMs: number } {
+  const spans = Object.values(d.cases)
+    .filter((c) => c.stage === "fixed" && c.fixedAt !== undefined)
+    .map((c) => (c.fixedAt as number) - c.openedAt)
+    .sort((a, b) => a - b);
+  if (spans.length === 0) return { count: 0 };
+  const mid = Math.floor(spans.length / 2);
+  const medianMs =
+    spans.length % 2 ? spans[mid] : (spans[mid - 1] + spans[mid]) / 2;
+  return { count: spans.length, longestMs: spans.at(-1)!, medianMs };
+}
+
+/**
+ * Every case that left Soob for its owner, and how many carry a person's approval: approved
+ * directly, or covered by an approved incident. `without` should always read zero.
+ */
+export function approvalAudit(d: DemoData) {
+  const sent = Object.values(d.cases).filter(
+    (c) => c.stage === "with_owner" || c.stage === "fixed",
+  );
+  const approved = sent.filter((c) =>
+    c.actions.some((a) => a.kind === "approved" || a.kind === "covered"),
+  ).length;
+  return { sent: sent.length, approved, without: sent.length - approved };
+}
+
+export interface SentinelSummary {
+  /** Nothing caught yet: no incident and no pre-case. */
+  idle: boolean;
+  subscribers: number;
+  incidents: number;
+  affected: number;
+  detectionP50Ms?: number;
+  /** The newest incident: who Sentinel says owns it, and how sure it is. */
+  lead?: {
+    owner: SentinelOwner;
+    ownerAggregatorId?: string;
+    confidence: number;
+  };
+  /** Fixes held for a person (over the 200 cap, or on a partner's systems). */
+  awaiting: { count: number; customers: number };
+  /** Lines Sentinel couldn't close, handed to a person. */
+  toPerson: number;
+  fixing: number;
+  verified: number;
+  told: number;
+  called: number;
+}
+
+/** Sentinel's snapshot folded onto the relay's stages. Its own lane: never added to the cases. */
+export function sentinelSummary(s: SentinelSnapshot): SentinelSummary {
+  const waiting = s.incidents.filter(
+    (i) => i.remediation.state === "awaiting_approval",
+  );
+  const lead = s.incidents[0];
+  return {
+    idle: s.incidents.length === 0 && s.counters.precasesTotal === 0,
+    subscribers: s.live.subscribers,
+    incidents: s.incidents.length,
+    affected: s.metrics.affectedCustomers,
+    detectionP50Ms: s.metrics.detectionP50Ms ?? undefined,
+    lead: lead && {
+      owner: lead.owner,
+      ownerAggregatorId: lead.ownerAggregatorId,
+      confidence: lead.confidence,
+    },
+    awaiting: {
+      count: waiting.length,
+      customers: waiting.reduce((t, i) => t + i.blastRadius, 0),
+    },
+    toPerson: s.humanQueue.length,
+    fixing: s.incidents
+      .filter((i) => i.remediation.state === "running")
+      .reduce((t, i) => t + i.remediation.pending + i.remediation.verifying, 0),
+    verified: s.counters.verified,
+    told: s.counters.notificationsSent,
+    called: s.counters.inboundContacts,
   };
 }

@@ -1,18 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { createInitialData } from "@/data/engine";
 import type { DemoData } from "@/data/state";
-import { tileHistory } from "@/data/overviewHistory";
-import type { Case } from "@/data/types";
+import type { Case, CustomerNotification } from "@/data/types";
+import {
+  esimAwaitingSnapshot,
+  esimRunning,
+  fullDemoSnapshot,
+  openingSnapshot,
+} from "@/test/sentinelFixture";
 import {
   agentStats,
+  approvalAudit,
+  customersUpdated,
   dayPart,
+  fixTimes,
   needsReview,
   openIncidents,
   overviewStats,
   ownerSplit,
   relayFunnel,
+  sentinelSummary,
   slaHealth,
-  tileTrends,
 } from "./select";
 
 const NOW = Date.UTC(2026, 11, 7, 9, 0);
@@ -237,15 +245,132 @@ describe("slaHealth", () => {
   });
 });
 
-describe("tileTrends", () => {
-  it("ends each tile's week on today's live number", () => {
-    const stats = overviewStats(seeded(), NOW);
-    const trends = tileTrends(stats);
-    expect(trends.review).toEqual([...tileHistory.review, 6]);
-    expect(trends.investigating.at(-1)).toBe(stats.investigating);
-    expect(trends.withOwner.at(-1)).toBe(stats.withOwner);
-    expect(trends.fixed.at(-1)).toBe(stats.fixed24h);
-    for (const series of Object.values(trends)) expect(series).toHaveLength(7);
+describe("customersUpdated", () => {
+  const note = (
+    customerId: string,
+    kind: CustomerNotification["kind"],
+    at: number,
+  ): CustomerNotification => ({
+    id: `n-${customerId}-${kind}-${at}`,
+    caseId: "CR-24790",
+    customerId,
+    locale: "ar",
+    kind,
+    body: "…",
+    at,
+  });
+
+  it("reads zero on a fresh seed, where nobody has been told anything yet", () => {
+    expect(customersUpdated(seeded(), NOW)).toEqual({
+      customers: 0,
+      ack: 0,
+      fixed: 0,
+    });
+  });
+
+  it("counts each customer once, and each message by kind, within the last 24 hours", () => {
+    const d = {
+      ...seeded(),
+      notifications: [
+        note("c01", "ack", NOW - HOUR),
+        note("c01", "fixed", NOW - 10 * MIN),
+        note("c02", "ack", NOW - 2 * HOUR),
+        note("c03", "fixed", NOW - 30 * HOUR),
+      ],
+    };
+    expect(customersUpdated(d, NOW)).toEqual({
+      customers: 2,
+      ack: 2,
+      fixed: 1,
+    });
+  });
+});
+
+describe("fixTimes", () => {
+  it("measures every fix in the demo, open to fixed: the longest, the median and how many", () => {
+    // The seed's two fixes took 3h 52m (CR-24772) and 1h 54m (CR-24701).
+    expect(fixTimes(seeded())).toEqual({
+      count: 2,
+      longestMs: 232 * MIN,
+      medianMs: 173 * MIN,
+    });
+  });
+
+  it("has nothing to say before the first fix", () => {
+    const d = seeded();
+    const cases = Object.fromEntries(
+      Object.entries(d.cases).filter(([, c]) => c.stage !== "fixed"),
+    );
+    expect(fixTimes({ ...d, cases })).toEqual({ count: 0 });
+  });
+
+  it("takes the middle fix when there is an odd number", () => {
+    const d = withCase(seeded(), "CR-24790", {
+      stage: "fixed",
+      fixedAt: seeded().cases["CR-24790"].openedAt + 60 * MIN,
+    });
+    expect(fixTimes(d)).toMatchObject({ count: 3, medianMs: 114 * MIN });
+  });
+});
+
+describe("approvalAudit", () => {
+  it("checks that every case sent to an owner carries a person's approval", () => {
+    expect(approvalAudit(seeded())).toEqual({
+      sent: 3,
+      approved: 3,
+      without: 0,
+    });
+  });
+
+  it("counts a case that joined an approved incident as approved", () => {
+    const d = withCase(seeded(), "CR-24811", {
+      stage: "with_owner",
+      actions: [{ kind: "covered", by: "layla", at: NOW }],
+    });
+    expect(approvalAudit(d)).toEqual({ sent: 4, approved: 4, without: 0 });
+  });
+
+  it("would show a case that reached an owner without one", () => {
+    const d = withCase(seeded(), "CR-24811", { stage: "with_owner" });
+    expect(approvalAudit(d)).toEqual({ sent: 4, approved: 3, without: 1 });
+  });
+});
+
+describe("sentinelSummary", () => {
+  it("reads idle before anything is planted", () => {
+    const s = sentinelSummary(openingSnapshot);
+    expect(s.idle).toBe(true);
+    expect(s.subscribers).toBe(12_000);
+    expect(s.lead).toBeUndefined();
+    expect(s.awaiting).toEqual({ count: 0, customers: 0 });
+  });
+
+  it("puts a fix that waits for a person, and its customers, in the Approve stage", () => {
+    const s = sentinelSummary(esimAwaitingSnapshot);
+    expect(s.idle).toBe(false);
+    expect(s.awaiting).toEqual({ count: 1, customers: 312 });
+    expect(s.lead).toMatchObject({ owner: "aggregator", confidence: 0.9 });
+    expect(s.detectionP50Ms).toBe(380);
+    expect(s.told).toBe(esimAwaitingSnapshot.counters.notificationsSent);
+    expect(s.called).toBe(esimAwaitingSnapshot.counters.inboundContacts);
+  });
+
+  it("adds up the lines still being fixed across running incidents", () => {
+    const s = sentinelSummary({
+      ...esimAwaitingSnapshot,
+      incidents: [esimRunning],
+    });
+    expect(s.fixing).toBe(
+      esimRunning.remediation.pending + esimRunning.remediation.verifying,
+    );
+    expect(s.awaiting.count).toBe(0);
+  });
+
+  it("counts the lines handed to a person and those verified fixed", () => {
+    const s = sentinelSummary(fullDemoSnapshot);
+    expect(s.toPerson).toBe(fullDemoSnapshot.humanQueue.length);
+    expect(s.verified).toBe(fullDemoSnapshot.counters.verified);
+    expect(s.incidents).toBe(fullDemoSnapshot.incidents.length);
   });
 });
 

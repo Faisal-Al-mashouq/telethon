@@ -29,7 +29,9 @@ describe("IncidentsScreen", () => {
 
   it("lists each incident with its customers, owner, stage and clock", () => {
     renderIn("en", <IncidentsScreen />);
-    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    const rows = within(
+      screen.getByRole("table", { name: "Incidents" }),
+    ).getAllByRole("row");
     expect(rows).toHaveLength(2);
     const row = rows[1];
     expect(row).toHaveTextContent("Activation stuck at provisioning");
@@ -51,7 +53,9 @@ describe("IncidentsScreen", () => {
   it("puts a new, more urgent incident first and opens it from the row", async () => {
     useDemo.getState().spawn(20, 5);
     renderIn("en", <IncidentsScreen />);
-    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    const rows = within(
+      screen.getByRole("table", { name: "Incidents" }),
+    ).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(rows[1]).toHaveTextContent("Activation stuck at provisioning");
     expect(rows[2]).toHaveTextContent("eSIM");
@@ -87,7 +91,9 @@ describe("IncidentsScreen", () => {
       };
     });
     renderIn("en", <IncidentsScreen />);
-    const row = within(screen.getByRole("table")).getAllByRole("row")[1];
+    const row = within(
+      screen.getByRole("table", { name: "Incidents" }),
+    ).getAllByRole("row")[1];
     expect(within(row).getAllByRole("cell")[1]).toHaveTextContent(/^1,234$/);
   });
 
@@ -95,6 +101,47 @@ describe("IncidentsScreen", () => {
     useDemo.setState((s) => ({ data: { ...s.data, incidents: {} } }));
     renderIn("ar", <IncidentsScreen />);
     expect(screen.getByText("لا حوادث بعد")).toBeInTheDocument();
+  });
+
+  it("keeps the empty state to one line, with Sentinel's week still below it", () => {
+    useDemo.setState((s) => ({ data: { ...s.data, incidents: {} } }));
+    renderIn("en", <IncidentsScreen />);
+    expect(screen.getByRole("status")).toHaveTextContent("No incidents yet");
+    expect(
+      screen.getByRole("heading", { name: "Found by Sentinel · last 7 days" }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds what Sentinel found in the last seven days, apart from the relay incidents", () => {
+    renderIn("en", <IncidentsScreen />);
+    expect(
+      screen.getByRole("heading", { name: "Found by Sentinel · last 7 days" }),
+    ).toBeInTheDocument();
+    const sentinel = screen.getByRole("table", {
+      name: "Incidents Sentinel caught in the last 7 days, newest first",
+    });
+    expect(within(sentinel).getAllByRole("row")).toHaveLength(9);
+    expect(screen.getByRole("link", { name: "Open Sentinel" })).toHaveAttribute(
+      "href",
+      "/en/sentinel",
+    );
+    // The relay table still lists only the relay's own incident.
+    expect(
+      within(screen.getByRole("table", { name: "Incidents" })).getAllByRole(
+        "row",
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("shows the Sentinel section in Arabic", () => {
+    renderIn("ar", <IncidentsScreen />);
+    expect(
+      screen.getByRole("heading", { name: "لقطها الحارس · آخر 7 أيام" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "افتح الحارس" })).toHaveAttribute(
+      "href",
+      "/ar/sentinel",
+    );
   });
 
   it("shows loading and error states", () => {

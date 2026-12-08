@@ -50,6 +50,29 @@ describe("demo store", () => {
     expect(useDemo.getState().data.version).toBe(1);
   });
 
+  it("starts a fresh demo when the stored one is from an earlier day", async () => {
+    // Yesterday's rehearsal would open with every SLA long overdue.
+    const { createInitialData } = await import("@/data/engine");
+    const stale = createInitialData(T0 - 13 * 60 * 60_000);
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { data: stale }, version: 1 }),
+    );
+    await hydrateDemo();
+    expect(useDemo.getState().data.demoStartedAt).toBe(T0);
+  });
+
+  it("keeps a demo stored earlier today", async () => {
+    const { createInitialData } = await import("@/data/engine");
+    const recent = createInitialData(T0 - 2 * 60 * 60_000);
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { data: recent }, version: 1 }),
+    );
+    await hydrateDemo();
+    expect(useDemo.getState().data.demoStartedAt).toBe(recent.demoStartedAt);
+  });
+
   it("applies an action at once, so feedback after it runs straight away", async () => {
     await hydrateDemo();
     const applied = vi.fn();

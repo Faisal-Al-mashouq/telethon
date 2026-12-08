@@ -4,6 +4,7 @@ POST /api/commands accepts the same JSON the front end's store dispatches. `tick
 command: only the server's clock calls it.
 """
 
+import re
 from typing import Annotated, Literal, assert_never
 
 from pydantic import AfterValidator, Field, TypeAdapter
@@ -15,12 +16,14 @@ from app.domain.types import (
     Channel,
     ChatMessageInput,
     ChatStep,
+    ChatWidget,
     DemoData,
     Locale,
     Localized,
     OwnerKind,
     ScenarioId,
 )
+from app.privacy import DOT
 
 # The front end's "Spawn" button sends 20; this leaves room without letting one call flood the demo.
 MAX_SPAWN = 50
@@ -31,6 +34,50 @@ MAX_CASES = 500
 MAX_TEXT = 2000
 # The most chat messages one chatAppend carries. A scripted chat turn sends at most a few.
 MAX_CHAT_MESSAGES = 20
+# The most messages the chat holds, so snapshots and L0's prompt stay small. Start over to clear it.
+MAX_CHAT_TOTAL = 200
+# The lines L0 may say through chatAppend: its scripted turns, by key, each with the widget it
+# shows and the vars its text takes. Anything L0 says in its own words comes from the server's L0
+# route, never from a client, so no one can speak in its voice: not in `text`, not in a var.
+L0_SCRIPTED_LINES: dict[str, tuple[ChatWidget | None, frozenset[str]]] = {
+    "l0.greeting": (None, frozenset()),
+    "l0.askPhone": ("phone", frozenset()),
+    "l0.codeSent": ("code", frozenset({"phone"})),
+    "l0.verified": (None, frozenset()),
+    "l0.foundOne": ("orders", frozenset()),
+    "l0.notSure": ("orders", frozenset()),
+    "l0.escalatedEn": ("tracker", frozenset()),
+    "l0.escalatedAr": ("tracker", frozenset()),
+    "l0.noted": (None, frozenset()),
+    "l0.fromCall": ("tracker", frozenset()),
+}
+_SAUDI_MOBILE = re.compile(r"5[0-9]{8}")
+# A number as the customer's masked view of the chat shows it: "+966 5• ••• ••31".
+_MASKED_MOBILE = re.compile(rf"\+966 5{DOT} {DOT * 3} {DOT * 2}[0-9]{{2}}")
+
+
+def is_saudi_mobile(text: str) -> bool:
+    """True for a Saudi mobile number, as normalizePhone in the chat takes it ("+966 55 214 7731",
+    "0552147731", "552147731"), or as the customer's masked view shows it."""
+    if _MASKED_MOBILE.fullmatch(text):
+        return True
+    compact = re.sub(r"[\s()-]", "", text)
+    if not re.fullmatch(r"\+?[0-9]+", compact):
+        return False
+    local = re.sub(r"^0(?=5)", "", re.sub(r"^\+?966", "", compact))
+    return _SAUDI_MOBILE.fullmatch(local) is not None
+
+
+def _is_scripted(m: ChatMessageInput) -> bool:
+    """True if `m` is one of L0's scripted lines, with only its own widget and vars."""
+    line = L0_SCRIPTED_LINES.get(m.text_key or "")
+    if m.text is not None or line is None:
+        return False
+    widget, var_names = line
+    variables = m.vars or {}
+    if m.widget not in (None, widget) or not variables.keys() <= var_names:
+        return False
+    return all(is_saudi_mobile(v) for k, v in variables.items() if k == "phone")
 
 
 def _not_blank(value: str) -> str:
@@ -165,6 +212,11 @@ class ChatInput(ChatMessageInput):
 class ChatAppendCommand(CamelModel):
     type: Literal["chatAppend"] = "chatAppend"
     messages: Annotated[list[ChatInput], Field(max_length=MAX_CHAT_MESSAGES)]
+    # L0's turn answers one customer message: if the chat has moved past it (another tab, or the
+    # server's L0, answered first) the turn is dropped, so L0 never answers twice.
+    reply_to: str | None = None
+    # The step the chat moves to with this turn, in the same change.
+    step: ChatStep | None = None
 
 
 class ChatStepCommand(CamelModel):
@@ -255,7 +307,10 @@ def run_command(data: DemoData, cmd: Command, now: int) -> DemoData:
                 return data
             return data.model_copy(update={"agent_auto": cmd.on}, deep=True)
         case ChatAppendCommand():
-            return engine.chat_append(data, cmd.messages, now)
+            if cmd.reply_to is not None and not _ends_with(data, cmd.reply_to):
+                return data
+            after = engine.chat_append(data, cmd.messages, now)
+            return engine.chat_set_step(after, cmd.step) if cmd.step else after
         case ChatStepCommand():
             return engine.chat_set_step(data, cmd.step)
         case ChatResetCommand():
@@ -264,6 +319,11 @@ def run_command(data: DemoData, cmd: Command, now: int) -> DemoData:
             return engine.create_initial_data(now)
         case _:
             assert_never(cmd)
+
+
+def _ends_with(data: DemoData, message_id: str) -> bool:
+    last = data.chat.messages[-1] if data.chat.messages else None
+    return last is not None and last.id == message_id
 
 
 def unknown_reference(data: DemoData, cmd: Command) -> str | None:
@@ -297,12 +357,28 @@ def invalid_in(data: DemoData, cmd: Command) -> str | None:
     """Explains a command that is well formed but can't apply to this state: the API answers 422.
 
     An edit that routes a case to "aggregator" must leave it naming one, or the case could never
-    be approved."""
+    be approved. Only an aggregator's own ops person posts a fix on, or returns, its case. The chat
+    escalates only the chat customer's own orders. L0 speaks through a client only in its scripted
+    lines. These checks are the API's: the engines (and the golden story) don't make them."""
     match cmd:
         case EditCommand(patch=VerdictPatch(owner="aggregator", aggregator_id=None)) if (
             data.cases[cmd.case_id].verdict.aggregator_id is None
         ):
             return f"Case {cmd.case_id} has no aggregator; name one with aggregatorId"
+        case PostFixCommand() | ReturnCaseCommand():
+            owner = data.aggregator_cases[cmd.aggregator_case_id].aggregator_id
+            if cmd.by != f"{owner}-ops":
+                return f"Aggregator case {cmd.aggregator_case_id} belongs to {owner}, not {cmd.by}"
+            return None
+        case EscalateCommand() if (
+            data.orders[cmd.order_id].customer_id != content().chat_customer.id
+        ):
+            return f"Order {cmd.order_id} is not the chat customer's"
+        case ChatAppendCommand():
+            for m in cmd.messages:
+                if m.from_ == "l0" and not _is_scripted(m):
+                    return "L0's own words come from the server; a client sends only its script"
+            return None
         case _:
             return None
 
@@ -311,6 +387,10 @@ def over_capacity(before: DemoData, after: DemoData) -> str | None:
     """Refuses a command that would take the demo past MAX_CASES cases: the API answers 409."""
     if len(after.cases) > MAX_CASES and len(after.cases) > len(before.cases):
         return f"The demo holds at most {MAX_CASES} cases; reset it to start again"
+    if len(after.chat.messages) > MAX_CHAT_TOTAL and len(after.chat.messages) > len(
+        before.chat.messages
+    ):
+        return f"The chat holds at most {MAX_CHAT_TOTAL} messages; start over to begin again"
     return None
 
 

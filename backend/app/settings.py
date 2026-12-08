@@ -35,7 +35,8 @@ LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 @dataclass(frozen=True)
 class Settings:
-    # The one browser origin allowed to call the API (CORS).
+    # The browser origins allowed to call the API (CORS), separated by commas: the same front end
+    # opened as localhost, 127.0.0.1 or the laptop's LAN address (a phone on the same network).
     frontend_origin: str = "http://localhost:3100"
     # Bearer token -> the aggregator it acts as. Empty: the aggregator routes reject every call.
     aggregator_tokens: Mapping[str, str] = field(default_factory=dict)
@@ -59,6 +60,10 @@ class Settings:
         if self.environment == "production":
             _check_production(self)
 
+    @property
+    def frontend_origins(self) -> tuple[str, ...]:
+        return tuple(o for o in (e.strip() for e in self.frontend_origin.split(",")) if o)
+
 
 def _check_production(s: Settings) -> None:
     """Refuses settings that are fine on a laptop but unsafe on a server. Never echoes a token."""
@@ -78,20 +83,23 @@ def _check_production(s: Settings) -> None:
                 f"AGGREGATOR_TOKENS: {aggregator_id}'s token is shorter than "
                 f"{MIN_PRODUCTION_TOKEN} characters"
             )
-    origin = urlsplit(s.frontend_origin)
-    if origin.scheme != "https" and not (
-        origin.scheme == "http" and origin.hostname in LOOPBACK_HOSTS
-    ):
-        raise SettingsError(
-            "FRONTEND_ORIGIN must be https in production (plain http only for localhost)"
-        )
+    for raw in s.frontend_origins:
+        origin = urlsplit(raw)
+        if origin.scheme != "https" and not (
+            origin.scheme == "http" and origin.hostname in LOOPBACK_HOSTS
+        ):
+            raise SettingsError(
+                "FRONTEND_ORIGIN must be https in production (plain http only for localhost)"
+            )
 
 
 def _origin(raw: str) -> str:
-    origin = raw.strip().rstrip("/")
-    if not origin.startswith(("http://", "https://")):
-        raise SettingsError("FRONTEND_ORIGIN must start with http:// or https://")
-    return origin
+    """One origin, or several separated by commas, each without a trailing slash."""
+    origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    for origin in origins:
+        if not origin.startswith(("http://", "https://")):
+            raise SettingsError("FRONTEND_ORIGIN must start with http:// or https://")
+    return ",".join(origins)
 
 
 def _aggregator_tokens(raw: str) -> dict[str, str]:

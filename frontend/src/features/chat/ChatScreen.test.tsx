@@ -15,6 +15,7 @@ import { nav, resetNav } from "@/test/navigation";
 import { pendingBackend } from "@/test/pendingBackend";
 import { renderIn } from "@/test/render";
 import { ChatScreen } from "./ChatScreen";
+import type { L0Turn } from "./conversation";
 import { modelAvailable, remoteL0Turn } from "./l0Remote";
 
 // input-otp looks for password-manager badges with elementFromPoint, which jsdom lacks.
@@ -307,6 +308,54 @@ describe("ChatScreen, against the backend", () => {
     expect(log()).toHaveTextContent("passed it to our specialist team");
   });
 
+  it("sends the phone number once, however often it is submitted while the server answers", async () => {
+    const s = useDemo.getState();
+    s.chatAppend([{ from: "customer", text: "My eSIM won't activate" }]);
+    s.chatAppend([{ from: "l0", textKey: "l0.askPhone", widget: "phone" }]);
+    s.chatStep("phone");
+    configureDemoBackend(server.api);
+    renderIn("en", <ChatScreen replyDelayMs={0} />);
+
+    const field = screen.getByRole("textbox", { name: "Mobile number" });
+    await userEvent.type(field, "552147731{Enter}");
+    await userEvent.type(field, "{Enter}");
+
+    expect(server.sent).toEqual([
+      {
+        type: "chatAppend",
+        messages: [{ from: "customer", text: "+966 55 214 7731" }],
+      },
+    ]);
+  });
+
+  it("moves the chat to its order step before a call opens the case, as the server requires", async () => {
+    vi.useFakeTimers();
+    try {
+      nav.search = "view=call";
+      configureDemoBackend(server.api);
+      renderIn("en", <ChatScreen replyDelayMs={0} />);
+      // The scripted call plays out on its own: the caller is verified by their number and
+      // confirms the order.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+
+      expect(server.sent).toEqual([{ type: "chatStep", step: "order" }]);
+      await server.confirm();
+      expect(server.sent[1]).toMatchObject({
+        type: "escalate",
+        orderId: "ORD-77812",
+        channel: "voice",
+      });
+      await server.confirm();
+      expect(server.sent[2]).toMatchObject({ type: "chatAppend" });
+      await server.confirm();
+      expect(useDemo.getState().data.chat.step).toBe("escalated");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says so in Arabic", async () => {
     nav.pathname = "/ar/chat";
     configureDemoBackend(server.api);
@@ -334,8 +383,17 @@ describe("ChatScreen with the backend's model", () => {
     vi.mocked(remoteL0Turn).mockReset().mockResolvedValue(null);
   });
 
-  it("lets the model answer a question and keeps the chat open", async () => {
-    vi.mocked(remoteL0Turn).mockResolvedValueOnce({
+  /** The server's L0: writes its turn into the chat itself, then returns it. */
+  function serverAnswers(turn: L0Turn) {
+    vi.mocked(remoteL0Turn).mockImplementationOnce(async () => {
+      const s = useDemo.getState();
+      s.chatAppend(turn.messages, { step: turn.step });
+      return turn;
+    });
+  }
+
+  it("lets the model answer a question, once, and keeps the chat open", async () => {
+    serverAnswers({
       messages: [{ from: "l0", text: "It takes up to 15 minutes." }],
     });
     renderIn("en", <ChatScreen replyDelayMs={0} />);
@@ -348,7 +406,11 @@ describe("ChatScreen with the backend's model", () => {
     expect(
       await within(log()).findByText("It takes up to 15 minutes."),
     ).toBeInTheDocument();
-    expect(remoteL0Turn).toHaveBeenCalledWith("en");
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(
+      within(log()).getAllByText("It takes up to 15 minutes."),
+    ).toHaveLength(1);
+    expect(remoteL0Turn).toHaveBeenCalledWith("en", { delayMs: 0 });
     expect(
       screen.getByRole("textbox", { name: "Message" }),
     ).toBeInTheDocument();
@@ -356,7 +418,7 @@ describe("ChatScreen with the backend's model", () => {
   });
 
   it("moves to the phone step when the model asks to verify", async () => {
-    vi.mocked(remoteL0Turn).mockResolvedValueOnce({
+    serverAnswers({
       messages: [{ from: "l0", text: "Sorry! Your number?", widget: "phone" }],
       step: "phone",
     });

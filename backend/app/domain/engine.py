@@ -51,7 +51,9 @@ AGENT_CONFIDENCE_CONFIRM = 0.96
 AGENT_CONFIDENCE_FIX = 0.94
 
 # Which scenario a chat order leads to when the customer reports a fault with it.
-CHAT_ORDER_SCENARIO: dict[str, ScenarioId] = {"ORD-77812": 5}
+# Which fault a chat order points to: the eSIM is Nova's eSIM fault, the top-up that never arrived
+# is Soob's payment fault, the add-on that never applied is the bundle fault.
+CHAT_ORDER_SCENARIO: dict[str, ScenarioId] = {"ORD-77812": 5, "ORD-77544": 1, "ORD-76102": 3}
 
 Actor = Literal["human", "ai", "system", "agent"]
 

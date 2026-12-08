@@ -20,7 +20,10 @@ describe("AgentOverview", () => {
       screen.getByRole("heading", { level: 2, name: "L1 investigator" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Online")).toBeInTheDocument();
-    expect(screen.getByText("relay-investigator · v2.7")).toBeInTheDocument();
+    // The model the backend actually calls, not an invented product version.
+    expect(
+      screen.getByText("gpt-oss-120b · OpenAI-compatible API"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/proposes who owns the fault/)).toBeInTheDocument();
   });
 

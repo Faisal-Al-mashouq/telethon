@@ -483,8 +483,8 @@ describe("standing approval", () => {
   });
 
   it("leaves a report alone when the aggregator or the product differs", () => {
-    // Two Nova eSIM reports are grouped and approved. Then Hana reports her Sahab top-up, which
-    // L1 files under the same failure state: it must not ride on the Nova approval.
+    // Two Nova eSIM reports are grouped and approved. Then Hana reports her Sahab top-up: it is
+    // a different fault on a different aggregator's order and must not ride on the Nova approval.
     let d = triggerScenario(createInitialData(T0), 5, T0);
     d = triggerScenario(d, 5, T0 + SEC);
     d = tick(d, T0 + 30 * SEC);
@@ -788,4 +788,22 @@ describe("tick", () => {
     expect(d.aggregatorCases["AC-1036"].thread.at(-1)?.kind).toBe("reminder");
     expect(d.mcpLog.filter((m) => m.tool === "reminder")).toHaveLength(0);
   });
+});
+
+describe("escalateFromChat", () => {
+  it.each([
+    ["ORD-77812", 5],
+    ["ORD-77544", 1],
+    ["ORD-76102", 3],
+  ] as const)(
+    "opens the fault order %s points to (scenario %i)",
+    (orderId, scenarioId) => {
+      const d = escalateFromChat(
+        createInitialData(T0),
+        { orderId, text: "It isn't working", locale: "en", channel: "chat" },
+        T0,
+      );
+      expect(d.cases[d.chat.caseId!].scenarioId).toBe(scenarioId);
+    },
+  );
 });

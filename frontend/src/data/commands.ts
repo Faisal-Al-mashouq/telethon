@@ -51,7 +51,17 @@ export type Command =
     }
   | { type: "stopAutoJoin"; incidentId: string }
   | { type: "setAgentAuto"; on: boolean }
-  | { type: "chatAppend"; messages: Omit<ChatMessage, "id" | "at">[] }
+  | {
+      type: "chatAppend";
+      messages: Omit<ChatMessage, "id" | "at">[];
+      /**
+       * The customer message this turn answers. If the chat has moved past it (another tab, or the
+       * server's L0, answered first) the turn changes nothing, so L0 never answers twice.
+       */
+      replyTo?: string;
+      /** The step the chat moves to with this turn, in the same change. */
+      step?: ChatSession["step"];
+    }
   | { type: "chatStep"; step: ChatSession["step"] }
   | { type: "chatReset" }
   | { type: "reset" };
@@ -136,8 +146,15 @@ export function runCommand(
       return engine.stopAutoJoin(data, cmd.incidentId, me, now);
     case "setAgentAuto":
       return data.agentAuto === cmd.on ? data : { ...data, agentAuto: cmd.on };
-    case "chatAppend":
-      return engine.chatAppend(data, cmd.messages, now);
+    case "chatAppend": {
+      if (
+        cmd.replyTo !== undefined &&
+        data.chat.messages.at(-1)?.id !== cmd.replyTo
+      )
+        return data;
+      const after = engine.chatAppend(data, cmd.messages, now);
+      return cmd.step ? engine.chatSetStep(after, cmd.step) : after;
+    }
     case "chatStep":
       return engine.chatSetStep(data, cmd.step);
     case "chatReset":

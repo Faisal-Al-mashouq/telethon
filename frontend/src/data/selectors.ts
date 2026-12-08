@@ -317,8 +317,12 @@ export function scorecard(d: DemoData, now: number) {
   const decided = Object.values(d.cases).filter((c) =>
     c.actions.some((a) => a.kind === "approved" || a.kind === "rejected"),
   );
+  // Kept: the reviewer didn't change or reject it, and the owner it named didn't send it back.
   const kept = decided.filter(
-    (c) => !c.verdictEditedBy && c.stage !== "rejected",
+    (c) =>
+      !c.verdictEditedBy &&
+      c.stage !== "rejected" &&
+      !c.actions.some((a) => a.kind === "returned"),
   );
   const l1Accuracy =
     (aiHistory.l1VerdictsKept + kept.length) /

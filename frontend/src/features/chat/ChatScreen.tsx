@@ -21,7 +21,6 @@ import {
   l0Reply,
   problemText,
   rankOrders,
-  type L0Turn,
   type NewMessage,
 } from "./conversation";
 import { modelAvailable, remoteL0Turn, usesModel } from "./l0Remote";
@@ -47,8 +46,15 @@ const suggestions: {
   { id: "bundle", scenario: 3 },
 ];
 
-/** Run a store action, then `then` once it has taken effect. */
-type Attempt = (action: () => ActionResult, then?: () => void) => void;
+/**
+ * Run a store action, then `then` once it has taken effect, or `failed` if it didn't (the step can
+ * then be retried).
+ */
+type Attempt = (
+  action: () => ActionResult,
+  then?: () => void,
+  failed?: () => void,
+) => void;
 
 /**
  * Keeps the chat honest when the server doesn't take a step: the step that failed (and nothing
@@ -56,14 +62,17 @@ type Attempt = (action: () => ActionResult, then?: () => void) => void;
  */
 function useAttempt() {
   const [retryFailed, setRetryFailed] = useState<(() => void) | null>(null);
-  const attempt: Attempt = useCallback(function run(action, then) {
+  const attempt: Attempt = useCallback(function run(action, then, failed) {
     whenApplied(
       action(),
       () => {
         setRetryFailed(null);
         then?.();
       },
-      () => setRetryFailed(() => () => run(action, then)),
+      () => {
+        failed?.();
+        setRetryFailed(() => () => run(action, then, failed));
+      },
     );
   }, []);
   return { attempt, retryFailed };
@@ -192,40 +201,37 @@ function Conversation({
 
   // L0 answers the customer's latest message after a short, human pause. Driven by the stored
   // conversation, so a reload mid-wait still gets its reply.
-  // With a backend, the open turns go to its model first, asked at once so the pause hides the
-  // wait; no answer, or a bad one, falls back to the rules.
+  // With a backend, the open turns go to its model, asked at once: the server writes L0's answer
+  // into the chat itself (no browser can speak in L0's voice), no sooner than the pause. No answer
+  // falls back to the rules. A rule turn names the message it answers, so when two tabs (or the
+  // server) answer the same message, only the first lands.
   useEffect(() => {
     if (!awaiting || !lastId) return;
     let cancelled = false;
-    const asked =
-      modelAvailable() && usesModel(useDemo.getState().data.chat.step)
-        ? remoteL0Turn(locale)
-        : undefined;
-    const answer = (remote: L0Turn | null) => {
+    const pause = searching ? replyDelayMs * 1.6 : replyDelayMs;
+    const answer = () => {
       if (cancelled) return;
       const store = useDemo.getState();
       const { chat } = store.data;
       if (chat.messages.at(-1)?.id !== lastId) return;
-      const turn = remote ?? l0Reply(chat, customerOrders(store.data), locale);
+      const turn = l0Reply(chat, customerOrders(store.data), locale);
       if (!turn) return;
       const { escalate, step } = turn;
-      // Each step waits for the one before, so L0 never says the case was passed on when it wasn't.
-      const setStep = step
-        ? () => attempt(() => store.chatStep(step))
-        : undefined;
+      // The reply waits for the escalation, so L0 never says the case was passed on when it wasn't.
       const reply = () =>
-        attempt(() => store.chatAppend(turn.messages), setStep);
+        attempt(() =>
+          store.chatAppend(turn.messages, { replyTo: lastId, step }),
+        );
       if (escalate)
         attempt(() => store.escalate({ ...escalate, channel: "chat" }), reply);
       else reply();
     };
-    const timer = setTimeout(
-      () => {
-        if (asked) void asked.then(answer);
-        else answer(null);
-      },
-      searching ? replyDelayMs * 1.6 : replyDelayMs,
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (modelAvailable() && usesModel(useDemo.getState().data.chat.step)) {
+      void remoteL0Turn(locale, { delayMs: pause }).then((said) => {
+        if (!said) answer();
+      });
+    } else timer = setTimeout(answer, pause);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -238,11 +244,19 @@ function Conversation({
     if (el) el.scrollTop = el.scrollHeight;
   }, [items.length, awaiting]);
 
+  // One message at a time: a double tap on an order or the phone's submit sends it once, even
+  // while the server has yet to answer and the widget is still on screen.
+  const sending = useRef(false);
   const send = (message: NewMessage) => {
+    if (sending.current) return;
+    sending.current = true;
+    const done = () => {
+      sending.current = false;
+    };
     const store = useDemo.getState();
-    const post = () => attempt(() => store.chatAppend([message]));
+    const post = () => attempt(() => store.chatAppend([message]), done, done);
     if (fresh) {
-      attempt(() => store.chatReset(), post);
+      attempt(() => store.chatReset(), post, done);
       onLeaveFresh();
     } else post();
   };
@@ -430,22 +444,26 @@ function CallPane({
     if (context.mode !== "report" || store.data.chat.caseId) return;
     const order = rankOrders(statement, orders).best?.order ?? orders[0];
     if (!order) return;
-    attempt(
-      () =>
-        store.escalate({
-          orderId: order.id,
-          text: statement,
-          locale: detectLocale(statement, locale),
-          channel: "voice",
-        }),
-      () =>
-        attempt(() =>
-          store.chatAppend([
-            { from: "customer", text: statement },
-            { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
-          ]),
-        ),
-    );
+    const escalate = () =>
+      attempt(
+        () =>
+          store.escalate({
+            orderId: order.id,
+            text: statement,
+            locale: detectLocale(statement, locale),
+            channel: "voice",
+          }),
+        () =>
+          attempt(() =>
+            store.chatAppend([
+              { from: "customer", text: statement },
+              { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
+            ]),
+          ),
+      );
+    // The call verified the caller by their number and they confirmed the order: the chat's order
+    // step, which the server requires before it opens a case for a customer.
+    attempt(() => store.chatStep("order"), escalate);
   };
 
   return <CallView context={context} onEnd={onEnd} onBack={onClose} />;

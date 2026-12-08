@@ -35,6 +35,8 @@ from app.domain.types import DemoData
 logger = logging.getLogger(__name__)
 
 Clock = Callable[[], int]
+# A caller's extra rule for one command: the reason it can't apply to this state, or None.
+Guard = Callable[[DemoData], str | None]
 
 
 def wall_clock_ms() -> int:
@@ -145,14 +147,16 @@ class DemoStore:
                     self._on_change(state)
             return result, Versioned(self._data, self._revision)
 
-    def execute(self, cmd: Command) -> Versioned:
+    def execute(self, cmd: Command, guard: Guard | None = None) -> Versioned:
         """Applies a person's command as the demo's reviewer, at the server's time. Returns the
-        state it leaves, with its revision (unchanged when the command changed nothing)."""
+        state it leaves, with its revision (unchanged when the command changed nothing).
+        `guard(data)` is the caller's own rule: a reason refuses the command as invalid. It runs
+        under the lock, against the very state the command would apply to."""
 
         def step(d: DemoData, now: int) -> tuple[DemoData, None]:
             if missing := unknown_reference(d, cmd):
                 raise UnknownReference(missing)
-            if invalid := invalid_in(d, cmd):
+            if invalid := invalid_in(d, cmd) or (guard(d) if guard else None):
                 raise InvalidCommand(invalid)
             after = run_command(d, cmd, now)
             if after is d and (unchanged := why_unchanged(d, cmd, now)):

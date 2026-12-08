@@ -410,7 +410,7 @@ revision). 404 unknown id. Mid-run effects: §6 policy 5.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/api/sentinel/demo/inject` | `{"defect": "payment" \| "esim" \| "silent" \| "control"}` | 202 `{"defect", "events": 194, "at": 1765267200000}`; 409 `code: "already_injected"` (each defect once per reset, so the numbers stay exact); 422 unknown defect |
+| POST | `/api/sentinel/demo/inject` | `{"defect": "payment" \| "esim" \| "silent" \| "control"}` | 202 `{"defect", "events": 278, "at": 1765267200000}` (the payment inject); 409 `code: "already_injected"` (each defect once per reset, so the numbers stay exact); 422 unknown defect |
 | POST | `/api/sentinel/demo/reset` | none | 200 `SentinelSnapshot` (fresh seeded population, all state cleared, **every playbook enabled** (no kill switch thrown), revision keeps increasing) |
 
 ### 3.7 SSE: `GET /api/sentinel/stream`
@@ -1535,7 +1535,7 @@ Before:
 
 | t | Action | On screen | Say |
 |---|---|---|---|
-| 0:00 | none | Ticker running ~20 events/s; tiles all 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "This is every payment, order, eSIM and data session on Soob, live. Nothing is wrong, so Sentinel shows nothing." |
+| 0:00 | none | Ticker running, a steady live feed (~12–15 events/s right after a reset); tiles all 0; "All clear. 12,000 subscribers watched, 0 pre-cases." | "This is every payment, order, eSIM and data session on Soob, live. Nothing is wrong, so Sentinel shows nothing." |
 | 0:08 | **1 Payment** | < 1 s: incident "Payments captured on gateway route B, no order", Soob, 37 customers, "detected … after it became detectable" (well under a second: tenths of a second, or milliseconds below 0.1 s, never "0.0 s"), linked deploy soob-orders 2 min before the first failure. ~2 s later "Fixing automatically", then 37 verified, 37 messages sent. | "37 people paid and got no order. Sentinel grouped them into one incident, traced it to our own deploy, replayed the orders and checked each one before telling the customer. No one called." |
 | 0:22 | **2 eSIM** | Incident Nova Mobile, 312 customers. Triangulation: Cell normal · Cohort 18% vs 2% · Line normal → Row 2 → Nova. Linked config change 5 min before the first failure. "312 is over the 200 cap and runs on Nova's systems, needs your approval." | "Same symptom could be the network, the phone, or the line. The table says cohort: only Pixel 9a on this firmware with vendor B profiles, right after Nova's config change." |
 | 0:38 | **Approve and fix 312** | Progress bar fills: 309 verified, 3 to a person; AR/EN messages preview, sent counts. | "Big actions, and anything on a partner's systems, wait for a human. One click, 312 profiles re-sent, each verified. Three didn't verify, so they go to a person with an honest ETA. We never say fixed until it is." |

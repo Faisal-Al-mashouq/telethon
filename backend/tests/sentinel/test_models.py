@@ -170,9 +170,32 @@ def test_subscriber_id_and_eid_must_be_16_lowercase_hex(value: str) -> None:
         SentinelEvent.model_validate(event(eid=value))
 
 
-def test_masked_msisdn_with_four_digits_in_a_row_is_refused() -> None:
+@pytest.mark.parametrize(
+    "value",
+    [
+        "+966 5512 ••31",  # 4 digits in a row
+        "+966 55 123 45 67",  # a full number with spaces
+        "05-512-345-67",  # a full number with dashes
+        "+966 55•12•345•67",  # every digit shown, bullets only between them
+        "+966 551 234 567",  # no mask character at all
+        "+966 5• ••• •731",  # 7 digits shown: too many to be masked
+    ],
+)
+def test_masked_msisdn_must_hide_the_number(value: str) -> None:
     with pytest.raises(ValidationError):
-        SentinelEvent.model_validate(event(msisdnMasked="+966 5512 ••31"))
+        SentinelEvent.model_validate(event(msisdnMasked=value))
+
+
+@pytest.mark.parametrize("value", ["+966 5• ••• ••31", "+966 5* *** **31", "05xx xxx x31"])
+def test_masked_msisdn_in_the_masked_shape_is_accepted(value: str) -> None:
+    assert SentinelEvent.model_validate(event(msisdnMasked=value)).msisdn_masked == value
+
+
+def test_event_id_must_not_be_a_phone_number() -> None:
+    with pytest.raises(ValidationError):
+        SentinelEvent.model_validate(event(eventId="0551234567"))
+    with pytest.raises(ValidationError):
+        SentinelEvent.model_validate(event(eventId="ev-055 123 4567"))
 
 
 def test_ingest_takes_1_to_200_events() -> None:

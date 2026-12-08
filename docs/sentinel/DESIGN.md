@@ -1344,8 +1344,11 @@ Enforced (each has a test in `test_models.py` or `tests/routes/test_sentinel.py`
   bracket between them** (`\d(?:[\s\-+()]?\d){6,}`: `0551234567`, `055 123 4567`,
   `+966-55-123-4567`; dots don't join, so `2026.12.09-1` passes); a `cellId` that is not a cell id
   (`^[A-Z]{3}-\d{2,4}$`, e.g. `RUH-07`; coordinates are refused); `subscriberId`/`eid` that are not 16 lowercase hex;
-  `msisdnMasked` that contains 4+ consecutive digits; payloads over 16 keys. (Generator order ids and
-  payload strings stay under 7 digits: `SB-88213`, `2026.12.09-1`; `eventId` is not checked.) `test_models.py` covers the `ref`
+  `msisdnMasked` that is not masked (4+ digits in a row, the 7-digit run above, no mask character
+  `•`/`*`/`x`, or more than 6 digits in all: `+966 55 123 45 67` and `05-512-345-67` are refused,
+  `+966 5• ••• ••31` passes); an `eventId` with the 7-digit run; payloads over 16 keys. (Generator
+  order ids, event ids and payload strings stay under 7 digits: `SB-88213`, `bg-000007-f00s`,
+  `2026.12.09-1`.) `test_models.py` covers the `ref`
   case.
 - Keyed-hash (HMAC-SHA256) pseudonymous subscriber IDs only; raw MSISDNs are never stored (the
   generator hashes and masks, then drops the raw number).

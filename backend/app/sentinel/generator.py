@@ -581,7 +581,7 @@ def background_batch(pop: Population, n: int, now: int, flows: int) -> list[Sent
     for j in range(flows):
         sub = pop.subscriber(rng.choice(pool))
         start = now - rng.randint(0, 499)
-        prefix = f"bg-{n:06d}-{j:02d}"
+        prefix = f"bg-{n:06d}-f{j:02d}"  # the "f" keeps the id under 7 digits in a row
         order_id = f"BG-{(n * 64 + j) % 1_000_000:06d}"
         kind = rng.random()
         if kind < 0.55:

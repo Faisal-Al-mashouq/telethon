@@ -97,6 +97,10 @@ _DIGIT_RUN = re.compile(r"\d(?:[\s\-+()]?\d){6,}")
 # A network cell id such as "RUH-07"; never coordinates or free text (DESIGN §11).
 _CELL_ID = re.compile(r"^[A-Z]{3}-\d{2,4}$")
 _MASK_DIGIT_RUN = re.compile(r"\d{4,}")
+# A masked number hides part of the line ("+966 5• ••• ••31" shows 6 digits: country code, the
+# first and the last two), so it needs a mask character and at most 6 digits in all.
+_MASK_CHARS = re.compile(r"[•*xX]")
+_MASK_MAX_DIGITS = 6
 _HASHED_ID = re.compile(r"^[0-9a-f]{16}$")
 
 PayloadValue = str | int | float | bool
@@ -133,11 +137,24 @@ class SentinelEvent(CamelModel):
             raise ValueError("must be a 16 lowercase hex keyed hash")
         return value
 
+    @field_validator("event_id")
+    @classmethod
+    def _event_id(cls, value: str) -> str:
+        _refuse_digit_run(value, "eventId")
+        return value
+
     @field_validator("msisdn_masked")
     @classmethod
     def _masked(cls, value: str | None) -> str | None:
-        if value is not None and _MASK_DIGIT_RUN.search(value):
+        if value is None:
+            return value
+        if _MASK_DIGIT_RUN.search(value):
             raise ValueError("must already be masked (no 4 digits in a row)")
+        _refuse_digit_run(value, "msisdnMasked")
+        if not _MASK_CHARS.search(value):
+            raise ValueError("must already be masked (needs a mask character: • * x)")
+        if sum(c.isdigit() for c in value) > _MASK_MAX_DIGITS:
+            raise ValueError(f"must already be masked (at most {_MASK_MAX_DIGITS} digits shown)")
         return value
 
     @field_validator(

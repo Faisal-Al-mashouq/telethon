@@ -121,6 +121,11 @@ describe("IncidentsScreen", () => {
       name: "Incidents Sentinel caught in the last 7 days, newest first",
     });
     expect(within(sentinel).getAllByRole("row")).toHaveLength(9);
+    // Without Sentinel to ask, the value uses the deck's SAR 6.59 per contact, as the backend does.
+    const value = screen.getByText("Value protected", { selector: "dt" });
+    expect(value.parentElement!.querySelector("dd")).toHaveTextContent(
+      "SAR 1,298",
+    );
     expect(screen.getByRole("link", { name: "Open Sentinel" })).toHaveAttribute(
       "href",
       "/en/sentinel",

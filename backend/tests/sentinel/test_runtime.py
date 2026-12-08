@@ -62,7 +62,7 @@ def test_reset_keeps_counting_and_turns_every_playbook_back_on(runtime: Sentinel
 
 
 def test_the_cost_assumption_defaults_to_the_business_case(clock: FakeClock) -> None:
-    assert SentinelRuntime(now=clock, background=False).cost_per_contact_sar == 11.0
+    assert SentinelRuntime(now=clock, background=False).cost_per_contact_sar == 6.59
 
 
 def test_the_cost_assumption_reaches_the_metrics(clock: FakeClock) -> None:

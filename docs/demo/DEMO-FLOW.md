@@ -23,7 +23,7 @@ Read first (context, not to edit): [../sentinel/DEMO-RUNBOOK.md](../sentinel/DEM
 
 1. **Beats that must still land, click for click** (the pitch and the old 4-tab path keep working):
    - Sentinel: reset → **2 eSIM** → Nova Mobile · 312 · 18.0 % vs 2.0 % (n = 1,733) → over the 200 cap →
-     a person approves → **309 verified + 3 to a person** → tiles **312 · 0 · 0 · 309** (· SAR 3,399 at SAR 11).
+     a person approves → **309 verified + 3 to a person** → tiles **312 · 0 · 0 · 309** (· SAR 2,036 at SAR 6.59).
    - Relay: Hana chats about her 5G eSIM in Arabic → L1 investigates (92 %, Nova 0 of 23 · Rawabi 27 of 28 ·
      Sahab 34 of 35) → L2 approves with **A A** → Nova's agent fixes over MCP (~17 s) → Hana is told in Arabic.
 2. **No engine or scenario data changes.** Don't touch `frontend/src/data/{engine,engineStory,scenarios,fixtures,
@@ -143,7 +143,7 @@ Times are the target pace for a ~105 s slot (step 0 and 8 can overlap the slides
 | 0 | Watching (5 s) | – | Big "All clear", a live ticker strip of the last 8 event labels (`snapshot.ticker`, LTR tokens), a slow pulse | Number panel: **12,000** pilot lines · events/s | "Sentinel watches every service event, before anyone calls." / «سنتينل يراقب كل حدث في الخدمة قبل أن يتصل أحد.» | `12,000 pilot lines · {eps} events/s` / `12,000 خط ضمن التجربة · {eps} حدث/ث` | `snapshot.live.subscribers`, `eventsPerSecond` (one decimal) → 12,000 · 14.2 |
 | 1 | Detect (12 s) | entering: `inject("esim")` | **Dot grid 24 × 13 = 312** fills in detection order (1.2 s ease-out) in danger colour. Above it: owner chip **Nova Mobile**, cohort line `Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B` (whatever the live incident's cohort label is), bar pair **18.0 % vs 2.0 %** (n = 1,733), "Detected in 0.4 s", linked change "5 min before the first failure" | Triangulation: Cell **Normal** · Cohort **High** · Line **Normal** → **Nova Mobile** | "One group fails, right after Nova changed its eSIM template." / «مجموعة واحدة تتعطل، مباشرة بعد تغيير نوفا لقالب الشريحة.» | `312 customers · 18.0% vs 2.0%` / `312 عميلًا · 18.0% مقابل 2.0%` | snapshot incident (`count`, `cohortComparison`, `triangulation`, `linkedChange.leadMs`, `detectionLatencyMs`) → staged constants |
 | 2 | Guardrail (8 s) | **approve** the incident (`api.approve`) and go to 3 | The approval box, large: a bar of 312 against a marked **200 cap** line; three reason chips "Over the 200 cap", "Runs on Nova Mobile's systems", "Changes a partner's system"; a person card **Layla Al-Qahtani · L2** with the button **Approve and fix 312** (Next presses it, the button shows pressed) | Guardrail list (4 lines from `features/sentinel/Guardrails` wording): person approves anything big, risky or outside Soob; never "fixed" before verified; kill switch; privacy | "312 is over our 200 cap and runs on Nova's systems, so a person approves." / «312 فوق حدّنا البالغ 200 ويعمل على أنظمة نوفا، لذلك يوافق شخص.» | `312 > 200` | `remediation.needsApproval`, `approvalReasons` → staged |
-| 3 | Fix at scale (12 s) | – | The same dot grid: dots turn **green** as `remediation.verified` rises (to **309**), **3 amber** ("to a person", masked lines `+966 5• ••• ••31` style from `humanQueue`). Below: the six tiles row, **0.4 s · 312 · 0 · 0 · 309 · SAR 3,399** (labels as the Sentinel page: "Customers affected", "Customer contacts", "Tickets", "Contacts avoided", "Value protected · assumes SAR 11 per avoided contact") | `PhoneFrame` with an SMS notification sliding in: sender "NovaMobile", body = `incident.notifications.fixed[locale]` (the real message, masked line); under the phone "Sent to 309 · AR 217 · EN 92" | "A fix counts only when the download completes. 309 verified, 3 go to a person." / «لا يُحتسب الإصلاح إلا بعد اكتمال التنزيل: 309 تم التحقق منها، و3 إلى موظف.» | `312 · 0 calls · 0 tickets · 309 fixed` / `312 · 0 اتصال · 0 تذكرة · 309 أُصلحت` | snapshot (`remediation`, `metrics`, `counters`, `notifications`) → staged 8 s curve |
+| 3 | Fix at scale (12 s) | – | The same dot grid: dots turn **green** as `remediation.verified` rises (to **309**), **3 amber** ("to a person", masked lines `+966 5• ••• ••31` style from `humanQueue`). Below: the six tiles row, **0.4 s · 312 · 0 · 0 · 309 · SAR 2,036** (labels as the Sentinel page: "Customers affected", "Customer contacts", "Tickets", "Contacts avoided", "Value protected · assumes SAR 6.59 per avoided contact") | `PhoneFrame` with an SMS notification sliding in: sender "NovaMobile", body = `incident.notifications.fixed[locale]` (the real message, masked line); under the phone "Sent to 309 · AR 217 · EN 92" | "A fix counts only when the download completes. 309 verified, 3 go to a person." / «لا يُحتسب الإصلاح إلا بعد اكتمال التنزيل: 309 تم التحقق منها، و3 إلى موظف.» | `312 · 0 calls · 0 tickets · 309 fixed` / `312 · 0 اتصال · 0 تذكرة · 309 أُصلحت` | snapshot (`remediation`, `metrics`, `counters`, `notifications`) → staged 8 s curve |
 | 4 | A customer still writes in (12 s) | – | Left: what L0 did, as 4 ticks appearing with the chat: "Understood Arabic", "Verified by SMS code", "Found the order from a description, no order number", "Opened a case with everything L1 needs" | `PhoneFrame` (caption "Customer's phone"): Hana's conversation replays (§2.6) and ends on the 4-step tracker at step 1 | "Some faults start with a customer. Hana writes in Arabic about her 5G eSIM." / «بعض الأعطال تبدأ من العميل: هناء تكتب بالعربية عن شريحتها 5G.» | `0 order numbers asked` / `بلا رقم طلب` | case from the prepare step (`data.chat.caseId`) → staged replay only (the replay is always scripted; see §2.6) |
 | 5 | L1 investigates (15 s) | entering: `spawn(20, 5)` (flag, default on) | The 7 tool calls tick in one by one (one every ~1.2 s on screen, whatever the real `atMs` was, because the run finished during prepare): mono tool name, short args, the finding, a signal dot. Then the verdict card: **L1 verdict · 92 %**, owner **Nova Mobile**, and the comparison bars **Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35** | Counter: "21 customers · 1 incident" grows from 1 as the 20 spawned cases group | "L1 checks like an engineer: seven checks, each with its evidence." / «L1 يفحص كمهندس: سبعة فحوصات، لكل منها دليلها.» | `7 checks · 92% · Nova 0 of 23` / `7 فحوصات · 92% · نوفا 0 من 23` | `useL1Run(caseId)` calls + verdict; case verdict for the comparison → staged copy of the Scenario 5 plan and findings |
 | 6 | L2 approves (6 s) | **Next or A A**: `approve(caseId)` | The L2 decision card at console scale: the verdict sentence, owner, "21 customers", the **Approve and send** button with a large **A** key cap; first A arms ("Press A again"), second approves; then "Approved and sent · With Nova Mobile" stamp with Layla's name and time | Number panel: "1 approval → 21 customers told" | "A person approves the diagnosis: two key presses." / «شخص يوافق على التشخيص: ضغطتان.» | `A A · 1 approval → 21 customers` / `A A · موافقة واحدة ← 21 عميلًا` | `approve` result; if L1 isn't done yet, queue the approve and send it the moment the case reaches review (show "Approving as soon as L1 finishes") → staged stamp |
@@ -312,7 +312,7 @@ auto; anything on a partner's systems → a person approves; the SAR 20 credit i
 Lone pre-cases fixed on their own, oldest first (Tue → Mon): **21, 18, 24, 11, 19, 27, 23** (143).
 
 Totals the tests pin: **8 incidents · 210 affected · 204 verified · 6 to a person · 7 contacts before a fix ·
-197 contacts avoided · SAR 2,167 at SAR 11** (follows `assumptions.costPerContactSar`; at 6.59 it is SAR 1,298) ·
+197 contacts avoided · SAR 1,298 at SAR 6.59** (follows `assumptions.costPerContactSar`; at SAR 11 it is SAR 2,167) ·
 median detection **0.5 s** (median of the 8 latencies: (470 + 510) / 2 = 490 ms) · customers found per day (oldest first)
 **33, 32, 55, 11, 36, 108, 78** (353). Arabic titles: write them in the engine's own phrasing
 (`backend/app/sentinel/incidents.py` lines 220–247, after S-6/S-7) so history and live read alike. Products and
@@ -326,7 +326,7 @@ At 1440 × 900, idle, everything below is above the fold except the playbooks ro
 ```
 Sentinel                                         [Synthetic replay]  12,000 pilot lines watched  ● Live · 13.4 events/s
 TODAY · LIVE
-[ 0.x s ][ 312 ][ 0 ][ 0 ][ 309 ][ SAR 3,399 ]          (CounterTiles unchanged, one eyebrow added)
+[ 0.x s ][ 312 ][ 0 ][ 0 ][ 309 ][ SAR 2,036 ]          (CounterTiles unchanged, one eyebrow added)
 ┌ Live events ───────────┐ ┌ ✓ All clear today · 0 pre-cases open ··················· compact, 56 px ┐
 │ ticker                 │ ├ CAUGHT AND FIXED EARLIER · LAST 7 DAYS [Sample] ───────────────────────┤
 │                        │ │ 8 incidents · 210 customers · 204 verified · 6 to a person · median 0.5 s │
@@ -352,7 +352,7 @@ Playbooks …                                     Guardrails …
 - **`CounterTiles`**: add the eyebrow "Today · live" / «اليوم · مباشر» above the tiles. Values, order and
   labels unchanged.
 - **Local mode** (no backend): keep the "Sentinel runs on the CaseRelay server" panel but compact, and show the
-  `HistoryPanel` under it with `now = Date.now()` and cost SAR 11, so the page is never empty.
+  `HistoryPanel` under it with `now = Date.now()` and cost SAR 6.59, so the page is never empty.
 
 ### 3.4 Incidents page
 
@@ -385,7 +385,7 @@ B also updates `docs/sentinel/DEMO-RUNBOOK.md` §4 with the new on-screen words 
 ### 3.6 Constants the stage's staged fallback uses (A copies them; B must not change their values)
 
 312 affected · n = 1,733 · 18.0 % vs 2.0 % · cap 200 · 309 verified · 3 to a person · fix ~8 s · detection
-"0.4 s" (the Overview wireframe's rehearsed value) · lead 5 min · SAR 11 per avoided contact → SAR 3,399 ·
+"0.4 s" (the Overview wireframe's rehearsed value) · lead 5 min · SAR 6.59 per avoided contact → SAR 2,036 ·
 SMS AR 217 · EN 92 · 12,000 pilot lines · L1 92 % · Nova 0 of 23 · Rawabi 27 of 28 · Sahab 34 of 35 · 7 checks ·
 Nova fix 17 s · 21 customers with spawn. The cohort label in the fallback is the **post-S-2** text
 `Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B` and the linked change the post-S-3 text; if B's S-2/S-3 are not
@@ -413,8 +413,8 @@ integration commit (§7).
 | `/chat` on a laptop or projector | full-height column | the chat inside a phone, "Customer's phone" caption | DEMO-RUNBOOK §2 (no DevTools device mode needed any more) |
 | New | – | `/en/demo`, `/ar/demo` stage (9 frames) | new STAGE-RUNBOOK.md; PITCH-SCRIPT 05 Demo if the team switches to the stage |
 
-**Unchanged:** 312, 309, 3, 1,733, 18.0 % vs 2.0 %, 200 cap, 0 contacts, 0 tickets, SAR 3,399 (at SAR 11),
-37, 412, 405, 7, 761, 751, SAR 8,261, 92 %, Nova 0 of 23, A A, ~17 s Nova fix, every money number.
+**Unchanged:** 312, 309, 3, 1,733, 18.0 % vs 2.0 %, 200 cap, 0 contacts, 0 tickets, SAR 2,036 (at SAR 6.59),
+37, 412, 405, 7, 761, 751, SAR 4,949, 92 %, Nova 0 of 23, A A, ~17 s Nova fix, every money number.
 
 ---
 
@@ -576,7 +576,7 @@ Run uvicorn without `--reload`. Never use the reserved ports listed in §0.
 1. `/en/demo` and `/ar/demo` at 1920 × 1080 and 1366 × 768 (Playwright `stage-walk.mjs`, screenshot per step):
    no scrollbars, nothing clipped, smallest text ≥ 15 px at 1366, RTL mirrored, digits Western.
 2. Live run (backend 8710), from `R R`: step 1 shows 312 and 18.0 % vs 2.0 %; step 3 ends at 309 green + 3 amber
-   and tiles 312 · 0 · 0 · 309 · SAR 3,399; step 6 approve is accepted; step 7 shows Nova's fix within 30 s and
+   and tiles 312 · 0 · 0 · 309 · SAR 2,036; step 6 approve is accepted; step 7 shows Nova's fix within 30 s and
    two Arabic updates in the phone. Then `/en/sentinel` shows the same incident fixed (it was real).
 3. Backend stopped mid-run, and a run with no API URL at all: every step still plays, same numbers, no error
    toast, no spinner longer than the timeout; the presenter-only dot turns grey.
@@ -590,8 +590,8 @@ Run uvicorn without `--reload`. Never use the reserved ports listed in §0.
 
 1. Fresh reset, `/en/sentinel` at 1440 × 900: tiles at their zero state with "Today · live"; compact all-clear;
    "Caught and fixed earlier · last 7 days" with the totals of §3.2 and at least 4 rows visible above the fold.
-2. 2 eSIM → Approve and fix 312: tiles **312 · 0 · 0 · 309 · SAR 3,399**, Fixed · 3 with a person; the history
-   totals don't change; the full Q&A script still reads 761 · 0 · 0 · 751 · SAR 8,261.
+2. 2 eSIM → Approve and fix 312: tiles **312 · 0 · 0 · 309 · SAR 2,036**, Fixed · 3 with a person; the history
+   totals don't change; the full Q&A script still reads 761 · 0 · 0 · 751 · SAR 4,949.
 3. `/en/incidents` shows the Sentinel section; Arabic pages read naturally (S-6), RTL correct.
 4. Local mode `/en/sentinel` shows the history under the compact server notice.
 5. `uv run pytest` (whole backend) green, including `test_engine.py` 309/3 and the T6 zero-pre-case test.

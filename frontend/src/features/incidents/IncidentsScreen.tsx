@@ -130,7 +130,7 @@ export function IncidentsScreen() {
 /** Asks Sentinel's state rarely: only the cost per contact is needed, to match its page. */
 const SENTINEL_POLL_MS = 30_000;
 /** SENTINEL_COST_PER_CONTACT_SAR's default, when Sentinel isn't there to ask. */
-const DEFAULT_COST_PER_CONTACT_SAR = 11;
+const DEFAULT_COST_PER_CONTACT_SAR = 6.59;
 
 /**
  * What Sentinel found before anyone called, from its own sample week. Kept apart from the relay

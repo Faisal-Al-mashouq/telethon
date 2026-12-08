@@ -3,8 +3,8 @@
 Confidential, team only. Branch `ajlan/demo-ready`, builder B commits `1cfbdf3`…(see `git log`).
 For the pitch-script owner: what now reads differently on screen, where the old words are quoted,
 and the line to use instead. **No number in the pitch moves**: 312, 1,733, 18.0 % vs 2.0 %, the
-200 cap, 309 verified + 3 to a person, tiles **312 · 0 · 0 · 309 · SAR 3,399** (SAR 11), the full
-script's 761 · 0 · 0 · 751 · SAR 8,261, 37, 412, 405, 7, 92 %, Nova 0 of 23, A A, ~17 s Nova fix.
+200 cap, 309 verified + 3 to a person, tiles **312 · 0 · 0 · 309 · SAR 2,036** (SAR 6.59, the deck value and the backend default), the full
+script's 761 · 0 · 0 · 751 · SAR 4,949, 37, 412, 405, 7, 92 %, Nova 0 of 23, A A, ~17 s Nova fix.
 
 ## 1. On-screen labels that changed
 

@@ -2,10 +2,20 @@ import type { Locale } from "@/data/types";
 import { formatDuration, formatNumber, intlLocale } from "@/lib/format";
 
 const secondUnit: Record<Locale, string> = { en: "s", ar: "ث" };
+const msUnit: Record<Locale, string> = { en: "ms", ar: "ملي ث" };
 
-/** Detection latency: "0.4 s" under ten seconds, "12 s" under a minute, "2m" beyond. */
+/**
+ * Detection latency: "36 ms" under a tenth of a second (never "0.0 s"), "0.4 s" under ten
+ * seconds, "12 s" under a minute, "2m" beyond.
+ */
 export function formatLatency(ms: number, locale: Locale): string {
   if (ms >= 60_000) return formatDuration(ms, locale);
+  if (ms < 100) {
+    const value = formatNumber(Math.max(1, Math.round(ms)), locale, {
+      maximumFractionDigits: 0,
+    });
+    return `${value} ${msUnit[locale]}`;
+  }
   const seconds = ms / 1000;
   const digits = seconds < 10 ? 1 : 0;
   const value = formatNumber(seconds, locale, {

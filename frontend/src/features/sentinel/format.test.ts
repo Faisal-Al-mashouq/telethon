@@ -13,6 +13,14 @@ describe("formatLatency", () => {
     expect(formatLatency(620, "ar")).toBe("0.6 ث");
   });
 
+  it("shows milliseconds under a tenth of a second, never 0.0 s", () => {
+    expect(formatLatency(36, "en")).toBe("36 ms");
+    expect(formatLatency(36, "ar")).toBe("36 ملي ث");
+    expect(formatLatency(99, "en")).toBe("99 ms");
+    expect(formatLatency(0, "en")).toBe("1 ms");
+    expect(formatLatency(100, "en")).toBe("0.1 s");
+  });
+
   it("keeps one decimal under ten seconds and drops it above", () => {
     expect(formatLatency(1250, "en")).toBe("1.3 s");
     expect(formatLatency(12_400, "en")).toBe("12 s");

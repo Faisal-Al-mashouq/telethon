@@ -38,7 +38,7 @@ frontend (Next.js)                         backend (FastAPI)
 │   data ← SSE snapshot    │  SSE          │ store.py  DemoStore (lock, ticker,   │
 └──────────────────────────┘               │           subscribers)               │
                                            │   └ domain/commands.py run_command() │
-aggregator agent / portal ── bearer ──────►│ routes/aggregator.py (MCP tool set)  │
+operator agent / portal ── bearer ────────►│ routes/aggregator.py (MCP tool set)  │
 customer chat ─────────────────────────────►│ routes/customer.py (no order IDs)    │
                                            │ domain/engine.py  (port of engine.ts)│
                                            │ domain/content.py ← seed/content.json│
@@ -53,7 +53,7 @@ There is one **seam** on each side, and both use the same `Command` union:
 
 Two things could drift between TypeScript and Python. Generated files stop both from drifting.
 
-1. **Content:** the scenarios, fixtures, people, aggregators, seed cases and customer message templates.
+1. **Content:** the scenarios, fixtures, people, operators, seed cases and customer message templates.
    - It stays authored in TypeScript, next to the UI.
    - `frontend/src/data/contentExport.ts` builds one JSON document from it.
    - That document is committed as `backend/app/seed/content.json`.
@@ -65,7 +65,7 @@ Two things could drift between TypeScript and Python. Generated files stop both 
    - approve, edit, reject and reassign
    - reveal
    - SLA reminders at 50/75/90%
-   - the aggregator agent's MCP steps and its fix
+   - the operator agent's MCP steps and its fix
    - manual fixes
    - chat escalation
    - reset
@@ -83,8 +83,8 @@ This is the main correctness check: the Python engine is right exactly when it r
 | **Nothing leaves Soob without a human's approval** | Only `approve` creates an `AggregatorCase`. Customer notifications only go to cases an approval covers: the approval itself, a late case joining an incident that is already approved, and a fix on an approved case. The parity story asserts the first rule, and a dedicated test will assert the second. |
 | Approve, edit, reject with a reason, reassign | Commands with Pydantic validation (non-empty reason, known assignee, valid owner). |
 | Human actions show who and when | The server stamps `by` (the demo reviewer from content) and `at` (server clock). The client can't forge either. |
-| Aggregator portal and MCP, with an SLA timer, reminders at 50/75/90% and a scorecard | `routes/aggregator.py` exposes the MCP tool contract `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`. A bearer token per aggregator (`AGGREGATOR_TOKENS`) limits it to that aggregator's cases. Reminders and agent steps run in `tick`. |
-| Staff views mask personal data by default | Aggregator responses mask names and phones (`privacy.py`, a port of `lib/mask.ts`). The staff snapshot stays whole, because the console masks on screen and logs a reveal as a `revealed` action. That matches the current UI. |
+| Operator portal and MCP, with an SLA timer, reminders at 50/75/90% and a scorecard | `routes/aggregator.py` exposes the MCP tool contract `list_open_cases`, `get_case`, `get_evidence`, `update_status` and `post_fix`. A bearer token per operator (`AGGREGATOR_TOKENS`) limits it to that operator's cases. Reminders and agent steps run in `tick`. |
+| Staff views mask personal data by default | Operator responses mask names and phones (`privacy.py`, a port of `lib/mask.ts`). The staff snapshot stays whole, because the console masks on screen and logs a reveal as a `revealed` action. That matches the current UI. |
 | Customers never see order IDs | Enforced in `routes/customer.py` and covered by its test. |
 | Every customer gets an update in their own language | `notifications` are written by `approve` and `postFix` from the same templates as `customerMessages.ts`. |
 
@@ -108,7 +108,7 @@ This is the main correctness check: the Python engine is right exactly when it r
 | Scenarios | `trigger`, `spawn` |
 | Chat | `escalate`, `chatAppend`, `chatStep`, `chatReset` |
 | Case decisions | `approve`, `edit`, `reject`, `reassign`, `reveal`, `markFixed` |
-| Aggregator and demo | `postFix`, `setAgentAuto`, `reset` |
+| Operator and demo | `postFix`, `setAgentAuto`, `reset` |
 
 `tick` is not a command. Only the server's clock calls it.
 
@@ -120,7 +120,7 @@ This is the main correctness check: the Python engine is right exactly when it r
 | GET | `/api/state` | The full `DemoData` snapshot, with its revision in `X-State-Revision`. |
 | POST | `/api/commands` | Body: one `Command` (discriminated on `type`). Applies it and returns the new snapshot, with its revision in `X-State-Revision`. Refusals below. |
 | GET | `/api/stream` | SSE. Sends a `snapshot` event on connect and after every change, each with its revision as `id`, plus a keep-alive comment. The first event carries `retry: 2000`. The stream ends after `STREAM_MAX_SECONDS` and the browser reconnects. |
-| GET | `/api/aggregator/cases` | MCP `list_open_cases`, using the bearer token's aggregator. |
+| GET | `/api/aggregator/cases` | MCP `list_open_cases`, using the bearer token's operator. |
 | GET | `/api/aggregator/cases/{id}` | `get_case`, with masked customer data. |
 | GET | `/api/aggregator/cases/{id}/evidence` | `get_evidence`. |
 | POST | `/api/aggregator/cases/{id}/status` | `update_status`: acknowledged or fixing. |
@@ -139,7 +139,7 @@ bounded by the case ceiling.
 
 | Status | When |
 |---|---|
-| 404 | The command names a case, aggregator case or order the demo doesn't have. |
+| 404 | The command names a case, operator case or order the demo doesn't have. |
 | 422 | Invalid input (FastAPI's list of errors), or an `edit` that routes a case to `aggregator` without naming one when the case has none (it could never be approved). |
 | 409 | A decision the case has moved past, so the engine changed nothing: `approve`, `edit` or `reject` on a case not in review (or `approve` with no owner to send it to), `markFixed` on a case not with Soob or the customer, `postFix` on a fixed case. Also any command that would take the demo past 500 cases: that body adds `"code": "demo_full"`, since only a reset helps. |
 
@@ -150,7 +150,7 @@ stay a 200 that keeps the revision.
 **Input limits.** Free text (`escalate` text, reject reason, edit description, fix note in either
 language, chat message text) is at most 2000 characters, and the escalation text, reject reason and
 fix notes must not be blank. A `chatAppend` carries at most 20 messages; a `spawn` at most 50 cases.
-`postFix.by` must be an aggregator's ops person (`<aggregator>-ops`).
+`postFix.by` must be an operator's ops person (`<aggregator>-ops`).
 
 **State revision.** The store counts its states: 1 for the state the server started from, one more
 for every change (any command or tick that changes the data, `reset` included). A command that
@@ -199,7 +199,7 @@ Ctrl+C waits for that tab. With it, both finish in about a second and a half.
    - `types.py`
    - `content.py`
    - `engine.py` and `commands.py`, slice by slice, until `story.json` replays exactly
-3. **Service (back end):** `privacy.py`, `settings.py`, `store.py` (lock, ticker, subscribers), the routes for demo, aggregator and customer, then `main.py` (`create_app`, lifespan, CORS).
+3. **Service (back end):** `privacy.py`, `settings.py`, `store.py` (lock, ticker, subscribers), the routes for demo, operator and customer, then `main.py` (`create_app`, lifespan, CORS).
 4. **Remote mode (front end):** `api.ts` (`send` and `subscribe`, using injected `fetch` and `EventSource`), then `store/demo.ts` dispatching through the local or remote adapter, then `hydrateDemo` in remote mode.
 5. **End to end:** run both. Replay `scripts/scenario5-walk.mjs` against remote mode, with two tabs open and no race.
 
@@ -218,7 +218,7 @@ Ctrl+C waits for that tab. With it, both finish in about a second and a half.
 - [x] Front end: `npm test`, `lint`, `format:check` and `typecheck` are all clean.
 - [x] `scripts/check_component_tests.py` reports OK.
 - [x] `story.json` replays exactly in Python.
-- [x] No response from the customer routes contains an order ID. Aggregator routes only return that aggregator's cases, with masked PII.
+- [x] No response from the customer routes contains an order ID. Operator routes only return that operator's cases, with masked PII.
 - [x] With `NEXT_PUBLIC_CASERELAY_API_URL` set, the Scenario 5 walk passes against the backend.
 - [x] An isolated reviewer has rerun everything and its findings are fixed.
 - [x] CLAUDE.md's stack table and commands are updated, and `.env.example` lists the new variables.
@@ -258,7 +258,7 @@ that, and the browser reconnects to the next instance. Streams also end on their
 
 **Production rules** (`ENVIRONMENT=production`; the app refuses to start otherwise):
 
-- `AGGREGATOR_TOKENS` must name at least one aggregator. Every token must be at least 24
+- `AGGREGATOR_TOKENS` must name at least one operator. Every token must be at least 24
   characters and must not contain `change-me`.
 - `FRONTEND_ORIGIN` must be set: the development default is never right for a deployed front end.
   It must be `https://...`. Plain `http` is allowed only when it is set explicitly to an exact
@@ -269,7 +269,7 @@ that, and the browser reconnects to the next instance. Streams also end on their
 
 **Bounded state.** Nothing a client can do grows the state without limit: the demo holds at most
 500 cases (about 1.75KB each in a snapshot, so under 1MB per stream event), and a command that
-would pass that is a 409 until someone resets. Repeated aggregator reads are coalesced and the API's
+would pass that is a 409 until someone resets. Repeated operator reads are coalesced and the API's
 MCP log entries are capped at 200 (§6). Text inputs and `chatAppend` batches are bounded. Chat
 messages and customer notifications still grow with each command a person sends, by at most one
 batch each; a reset clears them.
@@ -280,7 +280,7 @@ must not buffer `/api/stream` (the app sends `X-Accel-Buffering: no` for nginx) 
 reads longer than the 15-second keep-alive. Terminate TLS at the proxy.
 
 **Logs.** One `key=value` line per record on stderr, uvicorn's included. Each command logs its type,
-ids and new revision. Each aggregator call logs the aggregator, tool, case id and outcome. Refused
+ids and new revision. Each operator call logs the operator, tool, case id and outcome. Refused
 requests log at info, failures as errors with a single-line traceback. Names, phones, notes and chat
 text are never logged, and a test replays the whole story to check that.
 
@@ -293,6 +293,6 @@ text are never logged, and a test replays the whole story to check that.
   stream) before real data goes anywhere near it. Until then, keep the API on a private network or
   behind an authenticating proxy.
 - **Single instance.** See above. There is no failover.
-- **Rate limiting.** There is none on any route, including the aggregator tokens. Add it at the proxy.
-- **Token rotation.** Aggregator tokens are static and read at startup. Changing one needs a restart.
+- **Rate limiting.** There is none on any route, including the operator tokens. Add it at the proxy.
+- **Token rotation.** Operator tokens are static and read at startup. Changing one needs a restart.
 - **A command finishing during a forced shutdown** (after the graceful timeout) may not be saved.

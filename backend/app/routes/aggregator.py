@@ -38,7 +38,7 @@ from app.store import StoreDep
 
 logger = logging.getLogger(__name__)
 
-_bearer = HTTPBearer(auto_error=False, description="An aggregator token from AGGREGATOR_TOKENS")
+_bearer = HTTPBearer(auto_error=False, description="An operator token from AGGREGATOR_TOKENS")
 
 
 def aggregator_id(
@@ -111,7 +111,7 @@ class Tally(CamelModel):
 
 
 class PackPeers(CamelModel):
-    """The owner's own orders against every other aggregator's as one total."""
+    """The owner's own orders against every other operator's as one total."""
 
     label: Localized
     own: Tally
@@ -226,7 +226,7 @@ def _own_case(d: DemoData, owner: str, aggregator_case_id: str) -> AggregatorCas
     ac = d.aggregator_cases.get(aggregator_case_id)
     if ac is None or ac.aggregator_id != owner:
         raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail=f"Unknown aggregator case {aggregator_case_id}"
+            status.HTTP_404_NOT_FOUND, detail=f"Unknown operator case {aggregator_case_id}"
         )
     return ac
 
@@ -399,7 +399,7 @@ def post_fix(case_id: str, body: FixRequest, store: StoreDep, owner: AggregatorD
 def return_case(
     case_id: str, body: ReturnRequest, store: StoreDep, owner: AggregatorDep
 ) -> CaseDetail:
-    """The fault isn't this aggregator's: the case goes back to Soob's reviewer with the reason,
+    """The fault isn't this operator's: the case goes back to Soob's reviewer with the reason,
     and its SLA clock stops. No customer is told."""
 
     def step(d: DemoData, now: int) -> tuple[DemoData, CaseDetail]:

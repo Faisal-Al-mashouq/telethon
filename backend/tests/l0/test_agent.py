@@ -8,6 +8,7 @@ from app.l0.agent import (
     L0Context,
     build_messages,
     customer_language,
+    faq,
     l0_answer,
     parse_answer,
 )
@@ -142,3 +143,8 @@ def test_sends_the_model_only_the_latest_turns() -> None:
     assert sent[0]["role"] == "system"
     assert len(sent) == MAX_PROMPT_TURNS + 1
     assert sent[-1]["content"] == f"message {MAX_PROMPT_TURNS + 24}"
+
+
+def test_the_faq_calls_nova_sahab_and_rawabi_operators() -> None:
+    assert "aggregator" not in faq().lower()
+    assert "operators" in faq()

@@ -252,7 +252,7 @@ def test_keeps_the_reject_reason_as_written() -> None:
         ({"type": "markFixed", "caseId": "CR-missing"}, "Unknown case CR-missing"),
         (
             {"type": "postFix", "aggregatorCaseId": "AC-missing", "by": "nova-ops", "note": "x"},
-            "Unknown aggregator case AC-missing",
+            "Unknown operator case AC-missing",
         ),
         (
             {
@@ -310,7 +310,7 @@ def test_only_the_owning_aggregator_acts_on_its_case(kind: str) -> None:
         return {"type": kind, "aggregatorCaseId": sahab_case, "by": by, **text}
 
     assert invalid_in(d, _cmd(raw("nova-ops"))) == (
-        f"Aggregator case {sahab_case} belongs to sahab, not nova-ops"
+        f"Operator case {sahab_case} belongs to sahab, not nova-ops"
     )
     assert invalid_in(d, _cmd(raw("sahab-ops"))) is None
 

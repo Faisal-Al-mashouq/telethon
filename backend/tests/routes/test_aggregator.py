@@ -185,8 +185,8 @@ def test_another_aggregators_case_looks_like_a_missing_one(
     missing = client.get(f"/api/aggregator/cases/AC-9999{path}", headers=bearer(NOVA))
 
     assert theirs.status_code == missing.status_code == 404
-    assert theirs.json() == {"detail": f"Unknown aggregator case {rawabi_case}"}
-    assert missing.json() == {"detail": "Unknown aggregator case AC-9999"}
+    assert theirs.json() == {"detail": f"Unknown operator case {rawabi_case}"}
+    assert missing.json() == {"detail": "Unknown operator case AC-9999"}
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderIn } from "@/test/render";
 import { stagedRelay } from "../stagedRelay";
-import { BEAT_MS, L1_CHECKS } from "../steps";
+import { CHECK_BEAT_MS, L1_CHECKS } from "../steps";
 import { InvestigateStep, callsShown } from "./InvestigateStep";
 
 const done = stagedRelay({ preparedAt: 0, spawnedAt: 20_000 }, 30_000);
@@ -10,8 +10,8 @@ const done = stagedRelay({ preparedAt: 0, spawnedAt: 20_000 }, 30_000);
 describe("callsShown", () => {
   it("puts one check up per beat, the first at once, all once settled", () => {
     expect(callsShown(0, 7)).toBe(1);
-    expect(callsShown(BEAT_MS, 7)).toBe(2);
-    expect(callsShown(100 * BEAT_MS, 7)).toBe(7);
+    expect(callsShown(CHECK_BEAT_MS, 7)).toBe(2);
+    expect(callsShown(100 * CHECK_BEAT_MS, 7)).toBe(7);
     expect(callsShown(Infinity, 7)).toBe(7);
     expect(callsShown(0, 0)).toBe(0);
   });
@@ -27,6 +27,14 @@ describe("InvestigateStep", () => {
     expect(container.querySelector("[data-verdict]")).toHaveAttribute(
       "aria-hidden",
       "true",
+    );
+    // All seven checks and the verdict are up 4.2 s in: the frame never drags.
+    rerender(
+      <InvestigateStep relay={done} reveal={L1_CHECKS * CHECK_BEAT_MS} />,
+    );
+    expect(container.querySelector("[data-verdict]")).toHaveAttribute(
+      "aria-hidden",
+      "false",
     );
     rerender(<InvestigateStep relay={done} reveal={Infinity} />);
     expect(container.querySelectorAll("[data-calls] li")).toHaveLength(

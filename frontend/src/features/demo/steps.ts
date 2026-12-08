@@ -18,8 +18,10 @@ export type StepContext = "sentinel" | "relay" | "scale";
 export interface StepDef {
   id: StepId;
   context: StepContext;
-  /** Presses of Next the frame takes before the next frame; only the scale frame has more than one. */
+  /** Variants of the frame (only the scale frame has several: the operator sizes, keys 1-3). */
   builds: number;
+  /** The variant the frame opens on, from any route in (the scale frame: the national operator). */
+  entryBuild?: number;
   /**
    * How long the frame's own reveal runs (dots filling, checks ticking in, the chat replay). A Next
    * press inside it settles the frame (shows its end state) instead of moving on.
@@ -27,12 +29,26 @@ export interface StepDef {
   revealMs: number;
 }
 
-/** One L0 bubble or one L1 check every this many ms on screen. */
-export const BEAT_MS = 1200;
+/** One L0 bubble every this many ms on the phone (StagePhoneChat's script). */
+export const CHAT_BEAT_MS = 700;
+/** One of L1's checks every this many ms. */
+export const CHECK_BEAT_MS = 600;
 /** Checks L1 runs on the eSIM case (backend/app/l1/seed.json, scenario 5). */
 export const L1_CHECKS = 7;
-/** The chat replay's length: the last bubble lands at 10.2 s (StagePhoneChat's script). */
-export const CHAT_REPLAY_MS = 10_800;
+/** How long a verdict or result card takes to fade in. */
+export const VERDICT_FADE_MS = 500;
+/** The chat replay's length: the last bubble lands at 8.5 beats, plus a moment to see it. */
+export const CHAT_REPLAY_MS = Math.round(8.5 * CHAT_BEAT_MS) + 500;
+/**
+ * Frame 7's own pace, from the frame's start: Nova Assist picks the case up, confirms, posts the
+ * fix, and Hana's second update arrives with it. The engine's agent takes ~17 s
+ * (AGENT_STEP_SECONDS); the stage replays its steps at this pace whatever the live one is doing.
+ */
+export const PARTNER_PACE = {
+  ackMs: 800,
+  statusMs: 2000,
+  fixMs: 3200,
+} as const;
 
 export const STEPS: readonly StepDef[] = [
   { id: "watching", context: "sentinel", builds: 1, revealMs: 0 },
@@ -44,11 +60,16 @@ export const STEPS: readonly StepDef[] = [
     id: "investigate",
     context: "relay",
     builds: 1,
-    revealMs: L1_CHECKS * BEAT_MS + 1000,
+    revealMs: L1_CHECKS * CHECK_BEAT_MS + VERDICT_FADE_MS,
   },
   { id: "approve", context: "relay", builds: 1, revealMs: 0 },
-  { id: "partner", context: "relay", builds: 1, revealMs: 17_000 },
-  { id: "scale", context: "scale", builds: 3, revealMs: 600 },
+  {
+    id: "partner",
+    context: "relay",
+    builds: 1,
+    revealMs: PARTNER_PACE.fixMs + VERDICT_FADE_MS,
+  },
+  { id: "scale", context: "scale", builds: 3, entryBuild: 2, revealMs: 600 },
 ];
 
 export const LAST_STEP = STEPS.length - 1;

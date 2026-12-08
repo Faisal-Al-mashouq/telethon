@@ -25,6 +25,7 @@ import {
 } from "./lanes";
 import {
   STAGED_SENTINEL,
+  completeFix,
   stagedSentinel,
   type SentinelMarks,
   type SentinelView,
@@ -119,7 +120,10 @@ export interface SentinelDriver {
   ensureInjected(): void;
   /** Approve the 312 fix as the signed-in reviewer (frame 2's press). Idempotent within a run. */
   ensureApproved(): void;
-  /** Bring the staged timeline to the end of what has started (a Next press during a reveal). */
+  /**
+   * Bring the fix to the end of what has started (a Next press during a reveal): the staged
+   * timeline jumps ahead; a live fix still verifying shows its end state until the stream has it.
+   */
   settle(): void;
 }
 
@@ -147,6 +151,8 @@ export function useSentinelDriver({
   const [snapshot, setSnapshot] = useState<SentinelSnapshot>();
   const [lane, setLane] = useState<LaneState>(() => initialLane(api !== null));
   const [marks, setMarks] = useState<SentinelMarks>({});
+  // A Next press landed the fix before the live run finished: show its end state meanwhile.
+  const [fixSettled, setFixSettled] = useState(false);
   const latest = useRef<{
     snapshot?: SentinelSnapshot;
     lane: LaneState;
@@ -199,6 +205,7 @@ export function useSentinelDriver({
     const fresh = initialLane(api !== null);
     latest.current.lane = fresh;
     setLane(fresh);
+    setFixSettled(false);
     updateMarks({ injectedAt: undefined, approvedAt: undefined });
     if (!api) return;
     try {
@@ -285,6 +292,7 @@ export function useSentinelDriver({
 
   const settle = useCallback(() => {
     const { approvedAt } = latest.current.marks;
+    if (approvedAt !== undefined) setFixSettled(true);
     if (approvedAt !== undefined)
       updateMarks({
         approvedAt: Math.min(approvedAt, Date.now() - STAGED_SENTINEL.fixMs),
@@ -294,9 +302,11 @@ export function useSentinelDriver({
   const view = useMemo(
     () =>
       lane.mode === "live" && snapshot
-        ? adaptSentinel(snapshot)
+        ? fixSettled
+          ? completeFix(adaptSentinel(snapshot))
+          : adaptSentinel(snapshot)
         : stagedSentinel(marks, now),
-    [lane.mode, snapshot, marks, now],
+    [lane.mode, snapshot, marks, now, fixSettled],
   );
 
   return {

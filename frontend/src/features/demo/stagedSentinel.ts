@@ -249,3 +249,36 @@ export function stagedSentinel(
     },
   };
 }
+
+/**
+ * A fix still running, landed on its end state: what a Next press during frame 3 shows when the
+ * lane is live and the backend is still verifying. The end state is the engine's own (every one of
+ * the 312 verified but the 3 it hands to a person, the SMS split AR 217 · EN 92), valued at the
+ * run's own cost per contact, so when the stream catches up the numbers don't move.
+ */
+export function completeFix(view: SentinelView): SentinelView {
+  const inc = view.incident;
+  if (!inc || inc.remediation.state !== "running") return view;
+  const S = STAGED_SENTINEL;
+  const escalated = Math.max(inc.remediation.escalated, S.escalated);
+  const verified = inc.count - escalated;
+  const ar = Math.round((S.smsAr * verified) / S.verified);
+  const queue = [...inc.humanQueue];
+  for (const line of S.humanQueue)
+    if (queue.length < escalated && !queue.includes(line)) queue.push(line);
+  return {
+    ...view,
+    incident: {
+      ...inc,
+      remediation: { ...inc.remediation, state: "done", verified, escalated },
+      humanQueue: queue,
+      sentByLanguage: { ar, en: verified - ar },
+    },
+    tiles: {
+      ...view.tiles,
+      affected: inc.count,
+      avoided: verified,
+      valueSar: verified * view.tiles.costPerContactSar,
+    },
+  };
+}

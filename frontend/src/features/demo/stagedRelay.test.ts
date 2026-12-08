@@ -4,8 +4,11 @@ import {
   STAGED_CALLS,
   STAGED_RELAY,
   formatArgs,
+  pacedPartner,
   stagedRelay,
+  type RelayView,
 } from "./stagedRelay";
+import { PARTNER_PACE } from "./steps";
 
 describe("STAGED_RELAY", () => {
   it("runs at the engine's pace: L1 in 12 s, Nova's fix 17 s after approval", () => {
@@ -119,5 +122,65 @@ describe("stagedRelay", () => {
       approvedAt + 20_000,
     );
     for (const u of done.updates) expect(u.body).not.toMatch(/ORD-|CR-/);
+  });
+});
+
+describe("pacedPartner", () => {
+  // Live, 1 s after the approval: Nova's agent hasn't even picked the case up yet.
+  const justSent: RelayView = stagedRelay(
+    { preparedAt: 0, spawnedAt: 20_000, approvedAt: 30_000 },
+    31_000,
+  );
+  const enteredAt = 31_000;
+
+  it("replays Nova Assist's three steps in under 6 s, whatever the live agent is doing", () => {
+    const at = (reveal: number) => pacedPartner(justSent, reveal, enteredAt);
+    expect(at(0).partner.steps).toHaveLength(0);
+    expect(at(PARTNER_PACE.ackMs).partner.steps.map((s) => s.kind)).toEqual([
+      "acknowledged",
+    ]);
+    expect(at(PARTNER_PACE.statusMs).partner.status).toBe("fixing");
+    const done = at(PARTNER_PACE.fixMs);
+    expect(done.partner.steps.map((s) => s.kind)).toEqual([
+      "acknowledged",
+      "status",
+      "fix",
+    ]);
+    expect(done.partner.status).toBe("fixed");
+    expect(PARTNER_PACE.fixMs).toBeLessThan(6000);
+  });
+
+  it("says the engine's own fix time and tells all 21, once the fix lands", () => {
+    const before = pacedPartner(justSent, PARTNER_PACE.fixMs - 1, enteredAt);
+    expect(before.partner.fixedInMs).toBeUndefined();
+    expect(before.told).toBe(0);
+    const done = pacedPartner(justSent, Infinity, enteredAt);
+    expect(done.partner.fixedInMs).toBe(STAGED_RELAY.fixMs);
+    expect(done.told).toBe(21);
+    // The steps keep the engine's own clock: picked up 5 s, fixed 17 s after it was sent.
+    expect(done.partner.steps.map((s) => s.at - 30_000)).toEqual([
+      5_000, 10_000, 17_000,
+    ]);
+  });
+
+  it("puts both Arabic updates on Hana's phone: the ack at once, the fix with the fix", () => {
+    const first = pacedPartner(justSent, 0, enteredAt);
+    expect(first.updates.map((u) => u.kind)).toEqual(["ack"]);
+    const done = pacedPartner(justSent, PARTNER_PACE.fixMs, enteredAt);
+    expect(done.updates.map((u) => [u.kind, u.locale])).toEqual([
+      ["ack", "ar"],
+      ["fixed", "ar"],
+    ]);
+    expect(done.updates[0].body).toBe(justSent.updates[0].body);
+    expect(done.updates[1].body).toMatch(/[؀-ۿ]/);
+  });
+
+  it("works before the approval has reached the case (queued behind L1)", () => {
+    const queued = stagedRelay({ preparedAt: 0, spawnedAt: 20_000 }, 25_000);
+    const done = pacedPartner(queued, Infinity, 25_000);
+    expect(done.approval.state).toBe("approved");
+    expect(done.partner.sentAt).toBe(25_000);
+    expect(done.updates).toHaveLength(2);
+    expect(done.told).toBe(21);
   });
 });

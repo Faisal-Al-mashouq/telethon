@@ -6,7 +6,7 @@ import { LAST_STEP, STEPS } from "./steps";
 
 export interface StageState {
   step: number;
-  /** Press of Next within the frame (only the scale frame has more than one). */
+  /** The frame's variant (only the scale frame has several: the operator size). */
   build: number;
   /** When the current build started, ms. */
   startedAt: number;
@@ -31,6 +31,7 @@ export function initialStage(now: number): StageState {
 
 const clampStep = (step: number) =>
   Math.min(LAST_STEP, Math.max(0, Math.trunc(step)));
+const entryBuild = (step: number) => STEPS[step].entryBuild ?? 0;
 
 /** The frame's own reveal (dots filling, checks ticking in) is still running at `now`. */
 export function revealing(s: StageState, now: number): boolean {
@@ -45,15 +46,14 @@ export function revealElapsed(s: StageState, now: number): number {
 export function stageReducer(s: StageState, a: StageAction): StageState {
   switch (a.type) {
     case "next": {
-      // The first press during a reveal settles it; the next one moves on.
+      // The first press during a reveal settles it; the next one moves on. On the last frame
+      // Next only lands the figures: the sizes are picked with 1-3, never cycled by the clicker.
       if (revealing(s, a.now)) return { ...s, settled: true };
-      if (s.build < STEPS[s.step].builds - 1)
-        return { ...s, build: s.build + 1, startedAt: a.now, settled: false };
       if (s.step >= LAST_STEP) return s;
       return {
         ...s,
         step: s.step + 1,
-        build: 0,
+        build: entryBuild(s.step + 1),
         startedAt: a.now,
         settled: false,
       };
@@ -65,7 +65,7 @@ export function stageReducer(s: StageState, a: StageAction): StageState {
       return {
         ...s,
         step,
-        build: STEPS[step].builds - 1,
+        build: entryBuild(step),
         startedAt: a.now,
         settled: true,
       };
@@ -74,7 +74,7 @@ export function stageReducer(s: StageState, a: StageAction): StageState {
       return {
         ...s,
         step: clampStep(a.step),
-        build: 0,
+        build: entryBuild(clampStep(a.step)),
         startedAt: a.now,
         settled: false,
         blank: false,

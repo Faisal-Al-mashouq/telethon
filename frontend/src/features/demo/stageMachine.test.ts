@@ -47,14 +47,22 @@ describe("stageReducer", () => {
     expect(stageReducer(detect, { type: "next", now: after }).step).toBe(2);
   });
 
-  it("cycles the scale frame's three sizes, then stays on the last one", () => {
-    let s = at(LAST_STEP, { startedAt: 0 });
-    const later = (n: number) => n * 10_000;
-    s = stageReducer(s, { type: "next", now: later(1) });
-    expect(s).toMatchObject({ step: LAST_STEP, build: 1 });
-    s = stageReducer(s, { type: "next", now: later(2) });
-    expect(s).toMatchObject({ step: LAST_STEP, build: 2 });
-    expect(stageReducer(s, { type: "next", now: later(3) })).toBe(s);
+  it("opens the scale frame on its entry size, and Next there does nothing once it has counted up", () => {
+    const seven = at(LAST_STEP - 1, { startedAt: 0, settled: true });
+    const s = stageReducer(seven, { type: "next", now: 10_000 });
+    expect(s).toMatchObject({ step: LAST_STEP, build: 2, settled: false });
+    // A press while the figures count up lands them; after that Next is a no-op.
+    const landed = stageReducer(s, { type: "next", now: 10_100 });
+    expect(landed).toMatchObject({ step: LAST_STEP, build: 2, settled: true });
+    expect(stageReducer(landed, { type: "next", now: 20_000 })).toBe(landed);
+    // Another size picked with 1-3: Next still stays put.
+    const small = stageReducer(landed, {
+      type: "build",
+      build: 0,
+      now: 30_000,
+    });
+    expect(small.build).toBe(0);
+    expect(stageReducer(small, { type: "next", now: 40_000 })).toBe(small);
   });
 
   it("goes back to the frame before, settled, with no reveal to replay", () => {
@@ -63,6 +71,7 @@ describe("stageReducer", () => {
     expect(revealElapsed(s, 60)).toBe(Infinity);
     const toScale = stageReducer(at(LAST_STEP), { type: "back", now: 0 });
     expect(toScale.step).toBe(LAST_STEP - 1);
+    expect(stageReducer(at(LAST_STEP), { type: "back", now: 0 }).build).toBe(0);
     expect(stageReducer(at(0), { type: "back", now: 0 }).step).toBe(0);
   });
 
@@ -70,9 +79,9 @@ describe("stageReducer", () => {
     expect(
       stageReducer(at(0), { type: "jump", step: 6, now: 9 }),
     ).toMatchObject({ step: 6, startedAt: 9, settled: false });
-    expect(stageReducer(at(0), { type: "jump", step: 42, now: 0 }).step).toBe(
-      LAST_STEP,
-    );
+    expect(
+      stageReducer(at(0), { type: "jump", step: 42, now: 0 }),
+    ).toMatchObject({ step: LAST_STEP, build: 2 });
     expect(stageReducer(at(3), { type: "jump", step: -1, now: 0 }).step).toBe(
       0,
     );

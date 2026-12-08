@@ -17,15 +17,15 @@ import { I18nProvider, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { HANA } from "../relayDriver";
 import type { UpdateView } from "../stagedRelay";
-import { BEAT_MS } from "../steps";
+import { CHAT_BEAT_MS } from "../steps";
 
 /** Hana's number as the stage shows it: masked, never in full. */
 export const MASKED_PHONE = "05• ••• ••31";
 const ORDER = chatOrders.find((o) => o.id === HANA.orderId)!;
-const TYPING_MS = 600;
+const TYPING_MS = 400;
 /** The OTP boxes fill one every this many ms, starting this long after the code is sent. */
-const OTP_STEP_MS = 100;
-const OTP_START_MS = 300;
+const OTP_STEP_MS = 60;
+const OTP_START_MS = 150;
 
 type Widget = "otp" | "orders" | "tracker";
 interface Line {
@@ -39,13 +39,13 @@ const line = (
   message: Omit<ChatMessage, "id" | "at">,
   widget?: Widget,
 ): Line => ({
-  at: i * BEAT_MS,
+  at: i * CHAT_BEAT_MS,
   message: { ...message, id: `stage-${i}`, at: 0 },
   widget,
 });
 
 /**
- * The scripted conversation (DEMO-FLOW.md §2.6), one beat (1.2 s) apart: Hana writes in Arabic,
+ * The scripted conversation (DEMO-FLOW.md §2.6), one beat (0.7 s) apart: Hana writes in Arabic,
  * L0 asks for her number, verifies her by SMS code, finds the order from her description and
  * opens the case. Her number is masked and the order is named only as she would name it.
  */

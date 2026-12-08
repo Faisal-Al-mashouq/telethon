@@ -237,4 +237,32 @@ describe("useSentinelDriver", () => {
       escalated: 3,
     });
   });
+
+  it("settles a live fix that is still running: the end state at once, the stream catches up", async () => {
+    const f = fakeApi();
+    const { result, rerender } = renderHook(
+      ({ now }) => useSentinelDriver({ now, api: f.api }),
+      { initialProps: { now: Date.now() } },
+    );
+    f.push(nextSnapshot(awaiting, { incidents: [esimRunning] }));
+    act(() => {
+      result.current.ensureInjected();
+      result.current.ensureApproved();
+    });
+    rerender({ now: Date.now() });
+    expect(result.current.view.incident?.remediation.state).toBe("running");
+    act(() => result.current.settle());
+    rerender({ now: Date.now() });
+    expect(result.current.lane.mode).toBe("live");
+    expect(result.current.view.incident?.remediation).toMatchObject({
+      state: "done",
+      verified: 309,
+      escalated: 3,
+    });
+    expect(result.current.view.tiles.avoided).toBe(309);
+    // The real end state arrives and is shown as it is.
+    f.push(done);
+    rerender({ now: Date.now() });
+    expect(result.current.view.tiles.valueSar).toBe(3399);
+  });
 });

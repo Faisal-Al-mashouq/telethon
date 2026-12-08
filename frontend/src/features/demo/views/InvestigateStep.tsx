@@ -5,14 +5,14 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { aggregatorName, formatConfidence } from "../format";
 import type { RelayView } from "../stagedRelay";
-import { BEAT_MS } from "../steps";
+import { CHECK_BEAT_MS } from "../steps";
 import { OwnerTag } from "./DetectStep";
 import { Eyebrow, Figure, LiveRegion, SideRegion } from "./StagePanel";
 
 /** How many of L1's checks are on screen `reveal` ms into the frame: one per beat, the first at once. */
 export function callsShown(reveal: number, total: number): number {
   if (!Number.isFinite(reveal)) return total;
-  return Math.min(total, Math.floor(Math.max(0, reveal) / BEAT_MS) + 1);
+  return Math.min(total, Math.floor(Math.max(0, reveal) / CHECK_BEAT_MS) + 1);
 }
 
 /**
@@ -37,7 +37,7 @@ export function InvestigateStep({
     relay.reviewable &&
     relay.calls.length > 0 &&
     shown === relay.calls.length &&
-    reveal >= relay.calls.length * BEAT_MS;
+    reveal >= relay.calls.length * CHECK_BEAT_MS;
   const owner = relay.verdict.ownerAggregatorId;
   const peers = [...relay.peers].sort(
     (a, b) => a.ok / a.total - b.ok / b.total,

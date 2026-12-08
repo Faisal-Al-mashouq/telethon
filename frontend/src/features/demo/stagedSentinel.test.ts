@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   STAGED_SENTINEL,
   TICKER_STEP_MS,
+  completeFix,
   stagedSentinel,
 } from "./stagedSentinel";
 
@@ -125,5 +126,46 @@ describe("stagedSentinel", () => {
     const b = stagedSentinel({}, TICKER_STEP_MS);
     expect(b.ticker[1]).toEqual(a.ticker[0]);
     expect(b.ticker[0].id).not.toBe(a.ticker[0].id);
+  });
+});
+
+describe("completeFix", () => {
+  const S = STAGED_SENTINEL;
+  const running = stagedSentinel({ injectedAt: 0, approvedAt: 1000 }, 3000);
+
+  it("lands a fix that is still running on the engine's end state at once", () => {
+    expect(running.incident?.remediation.state).toBe("running");
+    const done = completeFix(running);
+    expect(done.incident?.remediation).toMatchObject({
+      state: "done",
+      verified: 309,
+      escalated: 3,
+    });
+    expect(done.incident?.humanQueue).toHaveLength(3);
+    expect(done.incident?.sentByLanguage).toEqual({ ar: 217, en: 92 });
+    expect(done.tiles).toMatchObject({
+      affected: 312,
+      contacts: 0,
+      tickets: 0,
+      avoided: 309,
+      valueSar: 309 * S.costPerContactSar,
+    });
+  });
+
+  it("keeps the live run's own cost per contact for the value", () => {
+    const live = {
+      ...running,
+      tiles: { ...running.tiles, costPerContactSar: 6.59 },
+    };
+    expect(completeFix(live).tiles.valueSar).toBeCloseTo(309 * 6.59);
+  });
+
+  it("leaves a finished fix, or one not approved, as it is", () => {
+    const finished = stagedSentinel({ injectedAt: 0, approvedAt: 0 }, 60_000);
+    expect(completeFix(finished)).toBe(finished);
+    const waiting = stagedSentinel({ injectedAt: 0 }, 1000);
+    expect(completeFix(waiting)).toBe(waiting);
+    const clear = stagedSentinel({}, 1000);
+    expect(completeFix(clear)).toBe(clear);
   });
 });

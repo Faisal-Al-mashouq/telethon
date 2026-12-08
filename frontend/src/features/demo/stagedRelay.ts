@@ -5,6 +5,7 @@
 
 import { AGENT_STEP_SECONDS } from "@/data/engine";
 import { investigationSeconds, scenarios } from "@/data/scenarios";
+import { PARTNER_PACE } from "./steps";
 import type {
   AggregatorCaseStatus,
   Locale,
@@ -280,5 +281,81 @@ export function stagedRelay(marks: RelayMarks, now: number): RelayView {
     },
     updates,
     told: fixed ? customers : 0,
+  };
+}
+
+/**
+ * Frame 7 at the stage's own pace (PARTNER_PACE): Nova Assist's three steps and Hana's two
+ * Arabic updates land within ~3 s of the frame starting, whatever the live agent is doing (it
+ * takes ~17 s and finishes in the background). Words and numbers are the engine's own, so the
+ * replay reads the same as the live run: the steps carry the engine's timestamps, "Fixed in 17 s",
+ * all the grouped customers told. `reveal` is ms into the frame, Infinity once settled.
+ */
+export function pacedPartner(
+  view: RelayView,
+  reveal: number,
+  enteredAt: number,
+): RelayView {
+  const R = STAGED_RELAY;
+  const P = PARTNER_PACE;
+  const sentAt = view.partner.sentAt ?? view.approval.at ?? enteredAt;
+  const steps: PartnerStepView[] = [];
+  const kinds = [
+    ["acknowledged", P.ackMs, R.pickUpMs],
+    ["status", P.statusMs, R.confirmMs],
+    ["fix", P.fixMs, R.fixMs],
+  ] as const;
+  for (const [kind, paceMs, engineMs] of kinds)
+    if (reveal >= paceMs)
+      steps.push({
+        id: `paced-${kind}`,
+        kind,
+        body: AGENT_STEPS[kind],
+        at: sentAt + engineMs,
+      });
+  const fixed = reveal >= P.fixMs;
+  const status: AggregatorCaseStatus = fixed
+    ? "fixed"
+    : reveal >= P.statusMs
+      ? "fixing"
+      : reveal >= P.ackMs
+        ? "acknowledged"
+        : "new";
+  const live = (kind: UpdateView["kind"]) =>
+    view.updates.find((u) => u.kind === kind);
+  const updates: UpdateView[] = [
+    live("ack") ?? {
+      id: "paced-update-ack",
+      kind: "ack",
+      body: S5.customerAck[R.locale],
+      locale: R.locale,
+      at: sentAt,
+    },
+  ];
+  if (fixed)
+    updates.push(
+      live("fixed") ?? {
+        id: "paced-update-fixed",
+        kind: "fixed",
+        body: S5.customerUpdate[R.locale],
+        locale: R.locale,
+        at: sentAt + R.fixMs,
+      },
+    );
+  return {
+    ...view,
+    approval:
+      view.approval.state === "approved"
+        ? view.approval
+        : { state: "approved", by: "layla", at: sentAt },
+    partner: {
+      status,
+      sentAt,
+      slaDueAt: view.partner.slaDueAt ?? sentAt + R.slaMs,
+      steps,
+      fixedInMs: fixed ? R.fixMs : undefined,
+    },
+    updates,
+    told: fixed ? view.customers : 0,
   };
 }

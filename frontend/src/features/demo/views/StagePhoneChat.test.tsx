@@ -37,10 +37,15 @@ describe("StagePhoneChat", () => {
     expect(
       screen.getByRole("status", { name: "المساعد يكتب" }),
     ).toBeInTheDocument();
-    rerender(<StagePhoneChat reveal={codeAt + 650} />);
-    const boxes = container.querySelectorAll("[data-otp] > span");
-    expect(boxes).toHaveLength(6);
-    expect([...boxes].filter((b) => b.textContent === "•")).toHaveLength(3);
+    rerender(<StagePhoneChat reveal={codeAt + 340} />);
+    const boxes = () => container.querySelectorAll("[data-otp] > span");
+    const filled = () =>
+      [...boxes()].filter((b) => b.textContent === "•").length;
+    expect(boxes()).toHaveLength(6);
+    expect(filled()).toBe(3);
+    // All six are in before her next line comes up.
+    rerender(<StagePhoneChat reveal={SCRIPT[5].at - 1} />);
+    expect(filled()).toBe(6);
   });
 
   it("finds the order from her words, by its plain name, and opens the case", () => {

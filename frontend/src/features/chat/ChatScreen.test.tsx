@@ -328,6 +328,34 @@ describe("ChatScreen, against the backend", () => {
     ]);
   });
 
+  it("moves the chat to its order step before a call opens the case, as the server requires", async () => {
+    vi.useFakeTimers();
+    try {
+      nav.search = "view=call";
+      configureDemoBackend(server.api);
+      renderIn("en", <ChatScreen replyDelayMs={0} />);
+      // The scripted call plays out on its own: the caller is verified by their number and
+      // confirms the order.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+
+      expect(server.sent).toEqual([{ type: "chatStep", step: "order" }]);
+      await server.confirm();
+      expect(server.sent[1]).toMatchObject({
+        type: "escalate",
+        orderId: "ORD-77812",
+        channel: "voice",
+      });
+      await server.confirm();
+      expect(server.sent[2]).toMatchObject({ type: "chatAppend" });
+      await server.confirm();
+      expect(useDemo.getState().data.chat.step).toBe("escalated");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says so in Arabic", async () => {
     nav.pathname = "/ar/chat";
     configureDemoBackend(server.api);

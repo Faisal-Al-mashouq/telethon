@@ -19,6 +19,7 @@ from app.l1.runs import InvestigationRuns
 from app.logs import configure_logging
 from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
 from app.persistence import StateFile, StateWriter
+from app.rate_limit import TokenBucket
 from app.routes import aggregator, customer, demo, investigations
 from app.settings import Settings, get_settings
 from app.store import DemoStore, run_ticker
@@ -51,6 +52,11 @@ def open_store(settings: Settings) -> tuple[DemoStore, StateWriter | None]:
 # Model calls the customer chat may make a minute, across every visitor. Past it, L0 answers by its
 # rules until the minute rolls over: a busy demo stays up and the provider's quota lasts.
 L0_CALLS_PER_MINUTE = 30
+# Every visitor's chat commands share one bucket. A whole chat walk with two tabs open takes about
+# 33 tokens (an escalation costs 10), so two visitors back to back fit the burst. A scripted flood
+# (chatReset, chatStep, escalate: 12 tokens a case) opens at most 5 cases a minute after it.
+CUSTOMER_COMMANDS_BURST = 80
+CUSTOMER_COMMANDS_PER_MINUTE = 60
 
 
 def l0_model(settings: Settings) -> Complete | None:
@@ -65,9 +71,11 @@ def create_app(
     store: DemoStore | None = None,
     l0: Complete | None = None,
     l1: Complete | None = None,
+    customer_commands: TokenBucket | None = None,
 ) -> FastAPI:
     """The API. A given `store` is used as is, without STATE_FILE (tests drive their own).
-    A given `l0` or `l1` replaces the model from the settings. L1 shares L0's model settings."""
+    A given `l0` or `l1` replaces the model from the settings. L1 shares L0's model settings.
+    A given `customer_commands` bucket replaces the default limit on POST /api/customer/commands."""
     settings = settings or get_settings()
     writer: StateWriter | None = None
     if store is None:
@@ -115,6 +123,9 @@ def create_app(
         l0
         if l0 is not None
         else (CallBudget(customer_l0, L0_CALLS_PER_MINUTE) if customer_l0 else None)
+    )
+    app.state.customer_commands = customer_commands or TokenBucket(
+        CUSTOMER_COMMANDS_BURST, CUSTOMER_COMMANDS_PER_MINUTE
     )
     l1_complete = l1 if l1 is not None else l0_model(settings)
     app.state.l1_runs = InvestigationRuns(

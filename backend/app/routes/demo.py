@@ -19,6 +19,7 @@ from app.store import (
     CommandConflict,
     DemoFull,
     DemoStore,
+    Guard,
     InvalidCommand,
     StoreDep,
     UnknownReference,
@@ -59,14 +60,16 @@ def _log_command(cmd: Command, revision: int) -> None:
     logger.info("command", extra=fields(type=cmd.type, **ids, revision=revision))
 
 
-def apply_command(store: DemoStore, cmd: Command) -> Versioned | JSONResponse:
+def apply_command(
+    store: DemoStore, cmd: Command, guard: Guard | None = None
+) -> Versioned | JSONResponse:
     """Runs one command and logs it, or raises the HTTP error that says why it can't run.
 
     404: it names a case, aggregator case or order the demo doesn't have. 422: it can't apply to
     the case as it stands. 409: a decision the case has moved past, or the demo is full (with
     `"code": "demo_full"`, since only a reset helps)."""
     try:
-        state = store.execute(cmd)
+        state = store.execute(cmd, guard)
     except UnknownReference as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(e)) from None
     except InvalidCommand as e:

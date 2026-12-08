@@ -444,22 +444,26 @@ function CallPane({
     if (context.mode !== "report" || store.data.chat.caseId) return;
     const order = rankOrders(statement, orders).best?.order ?? orders[0];
     if (!order) return;
-    attempt(
-      () =>
-        store.escalate({
-          orderId: order.id,
-          text: statement,
-          locale: detectLocale(statement, locale),
-          channel: "voice",
-        }),
-      () =>
-        attempt(() =>
-          store.chatAppend([
-            { from: "customer", text: statement },
-            { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
-          ]),
-        ),
-    );
+    const escalate = () =>
+      attempt(
+        () =>
+          store.escalate({
+            orderId: order.id,
+            text: statement,
+            locale: detectLocale(statement, locale),
+            channel: "voice",
+          }),
+        () =>
+          attempt(() =>
+            store.chatAppend([
+              { from: "customer", text: statement },
+              { from: "l0", textKey: "l0.fromCall", widget: "tracker" },
+            ]),
+          ),
+      );
+    // The call verified the caller by their number and they confirmed the order: the chat's order
+    // step, which the server requires before it opens a case for a customer.
+    attempt(() => store.chatStep("order"), escalate);
   };
 
   return <CallView context={context} onEnd={onEnd} onBack={onClose} />;

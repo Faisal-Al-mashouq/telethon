@@ -306,9 +306,25 @@ def customer_post(client: TestClient, command: dict[str, Any]) -> Any:
     return client.post("/api/customer/commands", json=command)
 
 
+def reach_the_order_step(client: TestClient) -> None:
+    """The chat as the customer's browser leaves it once they are verified: picking an order."""
+    response = customer_post(client, {"type": "chatStep", "step": "order"})
+    assert response.status_code == 200, response.text
+
+
+ESCALATE_ORDER_1 = {
+    "type": "escalate",
+    "orderId": "order-1",
+    "text": "My eSIM won't activate",
+    "locale": "en",
+    "channel": "chat",
+}
+
+
 def test_the_customer_escalates_their_own_order_by_its_handle(
     client: TestClient, store: DemoStore
 ) -> None:
+    reach_the_order_step(client)
     pick = {"from": "customer", "text": "5G unlimited eSIM", "vars": {"orderId": "order-1"}}
     assert customer_post(client, {"type": "chatAppend", "messages": [pick]}).status_code == 200
     response = customer_post(
@@ -316,15 +332,18 @@ def test_the_customer_escalates_their_own_order_by_its_handle(
         {
             "type": "escalate",
             "orderId": "order-1",
-            "text": "My eSIM won't activate",
+            "text": "My eSIM won't activate, call me on 0552147731",
             "locale": "en",
             "channel": "chat",
         },
     )
 
     assert response.status_code == 200
-    assert response.headers["X-State-Revision"] == "3"
+    assert response.headers["X-State-Revision"] == "4"
     assert_customer_safe(response.text)
+    assert "0552147731" not in response.text
+    statement = response.json()["cases"]["your-case"]["statement"]
+    assert statement["text"] == "My eSIM won't activate, call me on +966 5• ••• ••31"
     assert response.json()["chat"]["caseId"] == "your-case"
     d = store.snapshot()
     assert d.chat.case_id is not None
@@ -397,3 +416,187 @@ def test_l0_tells_the_customer_where_the_code_went_with_the_number_their_view_sh
     chat = append({**code_sent, "vars": {"phone": shown["text"]}})["chat"]
 
     assert chat["messages"][-1]["vars"] == {"phone": "+966 5• ••• ••31"}
+
+
+@pytest.mark.parametrize("step", ["describe", "phone", "code"])
+@pytest.mark.parametrize("channel", ["chat", "voice"])
+def test_the_customer_cannot_escalate_before_the_chat_reaches_the_order_step(
+    client: TestClient, store: DemoStore, step: str, channel: str
+) -> None:
+    assert customer_post(client, {"type": "chatStep", "step": step}).status_code == 200
+    before = store.current()
+
+    response = customer_post(client, {**ESCALATE_ORDER_1, "channel": channel})
+
+    assert response.status_code == 422
+    assert "order" in response.json()["detail"]
+    assert store.current() == before
+
+
+def test_resetting_and_escalating_in_a_loop_opens_no_cases(
+    client: TestClient, store: DemoStore
+) -> None:
+    """The flood an auditor found: {chatReset, escalate} until the demo answered demo_full."""
+    cases = len(store.snapshot().cases)
+
+    for _ in range(5):
+        assert customer_post(client, {"type": "chatReset"}).status_code == 200
+        assert customer_post(client, ESCALATE_ORDER_1).status_code == 422
+
+    assert len(store.snapshot().cases) == cases
+
+
+def test_the_staff_api_still_escalates_from_any_step(client: TestClient, store: DemoStore) -> None:
+    """The presenter and the golden story open chat cases directly; only the customer is gated."""
+    escalate(client)
+
+    assert store.snapshot().chat.step == "escalated"
+
+
+def test_an_escalation_the_chat_already_made_is_still_a_quiet_no_op(
+    client: TestClient, store: DemoStore
+) -> None:
+    """Two tabs both answer the order pick: the second escalation changes nothing, as before."""
+    reach_the_order_step(client)
+    assert customer_post(client, ESCALATE_ORDER_1).status_code == 200
+    after = store.current()
+
+    response = customer_post(client, ESCALATE_ORDER_1)
+
+    assert response.status_code == 200
+    assert store.current() == after
+
+
+# ---------------------------------------------------------------- the customer's rate limit
+
+
+class SecondsClock:
+    def __init__(self) -> None:
+        self.t = 0.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def limited_client(store: DemoStore, clock: SecondsClock, capacity: int) -> TestClient:
+    from app.main import create_app
+    from app.rate_limit import TokenBucket
+    from app.settings import Settings
+
+    bucket = TokenBucket(capacity=capacity, per_minute=60, clock=clock)
+    return TestClient(create_app(settings=Settings(), store=store, customer_commands=bucket))
+
+
+def test_the_customer_s_commands_share_one_small_bucket(store: DemoStore) -> None:
+    clock = SecondsClock()
+    client = limited_client(store, clock, capacity=3)
+    say = {"type": "chatAppend", "messages": [{"from": "customer", "text": "hello"}]}
+
+    assert [customer_post(client, say).status_code for _ in range(3)] == [200, 200, 200]
+    before = store.current()
+    refused = customer_post(client, say)
+
+    assert refused.status_code == 429
+    assert refused.headers["Retry-After"] == "1"
+    assert "detail" in refused.json()
+    assert store.current() == before
+    clock.t += 1
+    assert customer_post(client, say).status_code == 200
+
+
+def test_an_escalation_costs_more_of_the_bucket_than_a_message(store: DemoStore) -> None:
+    from app.routes.customer import ESCALATE_COST
+
+    clock = SecondsClock()
+    client = limited_client(store, clock, capacity=ESCALATE_COST)
+    assert customer_post(client, {"type": "chatStep", "step": "order"}).status_code == 200
+
+    refused = customer_post(client, ESCALATE_ORDER_1)
+
+    assert refused.status_code == 429
+    assert refused.headers["Retry-After"] == "1"
+    clock.t += 1
+    assert customer_post(client, ESCALATE_ORDER_1).status_code == 200
+
+
+def test_the_staff_api_is_not_counted_against_the_customer_s_bucket(store: DemoStore) -> None:
+    client = limited_client(store, SecondsClock(), capacity=1)
+
+    for _ in range(3):
+        assert client.post("/api/commands", json={"type": "chatReset"}).status_code == 200
+    assert customer_post(client, {"type": "chatReset"}).status_code == 200
+
+
+def test_two_tabs_walking_the_whole_chat_fit_the_default_bucket(client: TestClient) -> None:
+    """The real chat, answered by the rules in two open tabs (each tab sends L0's turn and the
+    escalation; the second changes nothing), for two visitors back to back, never meets it."""
+
+    def ok(command: dict[str, Any], tabs: int = 1) -> None:
+        for _tab in range(tabs):
+            response = customer_post(client, command)
+            assert response.status_code == 200, response.text
+
+    def customer(**message: Any) -> None:
+        ok({"type": "chatAppend", "messages": [{"from": "customer", **message}]})
+
+    def l0(*messages: dict[str, Any], step: str | None = None) -> None:
+        lines = [{"from": "l0", **m} for m in messages]
+        ok({"type": "chatAppend", "messages": lines, **({"step": step} if step else {})}, tabs=2)
+
+    for _visitor in range(2):
+        ok({"type": "chatReset"})
+        customer(text="My eSIM won't activate")
+        l0({"textKey": "l0.askPhone", "widget": "phone"}, step="phone")
+        customer(text="+966 55 214 7731")
+        l0({"textKey": "l0.codeSent", "widget": "code"}, step="code")
+        customer(textKey="customer.codeEntered")
+        l0({"textKey": "l0.verified"}, {"textKey": "l0.foundOne", "widget": "orders"}, step="order")
+        customer(text="5G unlimited eSIM", vars={"orderId": "order-1"})
+        ok(ESCALATE_ORDER_1, tabs=2)
+        l0({"textKey": "l0.escalatedEn", "widget": "tracker"})
+
+
+# ---------------------------------------------------------------- L0's scripted lines
+
+
+def test_the_server_names_the_number_the_customer_gave_in_l0_s_code_sent_line(
+    client: TestClient, store: DemoStore
+) -> None:
+    """The client's `phone` var is replaced by the chat's own: no browser picks the number L0
+    says it sent the code to."""
+    customer_post(client, {"type": "chatReset"})
+    for message in (
+        {"from": "customer", "text": "My eSIM won't activate"},
+        {"from": "customer", "text": "+966 55 214 7731"},
+    ):
+        assert (
+            customer_post(client, {"type": "chatAppend", "messages": [message]}).status_code == 200
+        )
+
+    code_sent = {"from": "l0", "textKey": "l0.codeSent", "widget": "code"}
+    response = customer_post(
+        client,
+        {"type": "chatAppend", "messages": [{**code_sent, "vars": {"phone": "0501234567"}}]},
+    )
+
+    assert response.status_code == 200, response.text
+    assert store.snapshot().chat.messages[-1].vars == {"phone": "+966 55 214 7731"}
+    assert response.json()["chat"]["messages"][-1]["vars"] == {"phone": "+966 5• ••• ••31"}
+
+
+def test_l0_cannot_say_it_sent_a_code_before_the_customer_gave_a_number(
+    client: TestClient, store: DemoStore
+) -> None:
+    customer_post(client, {"type": "chatReset"})
+    say = {"from": "customer", "text": "My eSIM won't activate"}
+    assert customer_post(client, {"type": "chatAppend", "messages": [say]}).status_code == 200
+    before = store.current()
+
+    code_sent = {"from": "l0", "textKey": "l0.codeSent", "widget": "code"}
+    response = customer_post(
+        client,
+        {"type": "chatAppend", "messages": [{**code_sent, "vars": {"phone": "0552147731"}}]},
+    )
+
+    assert response.status_code == 422
+    assert store.current() == before

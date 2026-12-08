@@ -1,9 +1,10 @@
 # Design gaps: audit and fixes (branch `ajlan/design-gaps`)
 
 Confidential: team only. Four auditors reviewed `origin/main` at `293dbc8`. Their findings overlap,
-so they are merged here into 39 gaps. Each gap is **fixed**, **partly fixed**, **deferred** (with
+so they are merged here into 39 gaps. An adversarial verifier then checked the fixes and found three
+more on the new customer surface (40 to 42). Each gap is **fixed**, **partly fixed**, **deferred** (with
 the answer to give if a judge asks) or **rejected**. Every fix was written test-first. Backend: ruff, format,
-ty and pytest (589) are green. Frontend: lint, typecheck and vitest are green, except the two tests
+ty and pytest (611) are green. Frontend: lint, typecheck and vitest are green, except the two tests
 that fail only on Windows because of CRLF line endings (`contentExport`, `engineStory`). Regenerating both
 fixtures changes no content, so the golden story is unchanged. `scripts/check_component_tests.py` passes.
 
@@ -17,6 +18,12 @@ The fixes were checked in a running app on ports 3700 and 8700, in both modes:
   `/api/customer/*`, and no response it got held an `ORD-` or `CR-` ID or a raw phone number. Then
   the probe opened the presenter bar on `/ar/chat`, went from there to the Arabic console (the full
   stream came back) and posted Sahab's fix.
+- **Gaps 40 to 42**, rechecked the same way on 3700 and 8700: the Arabic walk passes in both modes,
+  and an English chat followed by a voice call opens a chat case and then a voice case, with no
+  refused request, in both modes. Against the live backend, ten `{chatReset, escalate}` pairs opened
+  no case (422, then 429 once the bucket ran dry); ten `{chatReset, chatStep, escalate}` triples
+  opened three cases before the bucket answered 429; the customer's copy of a statement holding
+  `0552147731` read `+966 5• ••• ••31`.
 - **Local mode** (no backend): the same walk passes. Picking the "5 GB add-on" in the English chat
   opens Scenario 3, and the reviewer sees the customer's later message under the statement.
 
@@ -44,14 +51,17 @@ The fixes were checked in a running app on ports 3700 and 8700, in both modes:
 | 18 | P2 | Unauthenticated customers can drain the model quota through `/l0/reply`. | The customer L0 model runs on a `CallBudget` of 30 calls a minute across all visitors. Past it, L0 answers by its rules until the minute rolls over. |
 | 19 | P3 | L1 polling started a new request every second, with no check for one already in flight. | `useL1Run` waits for each answer before asking again. |
 | 20 | P3 | The agents page named invented models ("relay-investigator v2.7"). | It shows `gpt-oss-120b · OpenAI-compatible API`, the backend's default. |
+| 40 | P2 | The customer view copied the escalated case's `statement.text` unmasked, so a phone number typed into the complaint reached the customer stream, and the next visitor of the one shared chat. | `customer_view` masks phone numbers in the statement the same way as in the chat messages (`mask_phones`). The tracker reads only the statement's locale, so the shape is unchanged. Tested with the chat customer's own number in the complaint, in the view and through `POST /api/customer/commands`. |
+| 41 | P2 | Anyone could flood the staff queue through the customer API: repeating `{chatReset, escalate}` on `/api/customer/commands` opened a case each time, until the demo answered 409 `demo_full`. | Two limits. (a) The customer endpoint accepts `escalate` only when the chat is at its `order` step, that is after verification and an order pick (422 before; `escalated` stays allowed so a second tab's escalation is the same no-op as before). The check runs under the store lock, against the state the command applies to. The staff API is unchanged, so the presenter and the golden story still escalate directly. The voice call moves the chat to `order` before it escalates, since the call verifies the caller by their number and they confirm the order. (b) Every `POST /api/customer/commands` takes tokens from one global `TokenBucket` (`app/rate_limit.py`): a burst of 80, refilled at 60 a minute. An escalation costs 10, any other command 1. Past it: 429 with `Retry-After`, and nothing changes. A whole chat with two tabs open costs about 33, so two visitors back to back fit. **Honest limit:** the step is still the client's claim (`chatStep` can set it, see 23), so a scripted flood that sends `chatReset, chatStep, escalate` is bounded by the bucket, not stopped: about 6 cases in the first burst, then at most 5 a minute. The bucket is global, so a flood also slows real customers until it stops. |
+| 42 | P3 | The client chose the number in L0's `l0.codeSent` line ("we sent a code to {phone}"). | On the customer endpoint the server fills `{phone}` with the last Saudi mobile number the customer typed into the chat, whatever the client sent. With no number in the chat yet, the line is refused (422). |
 | 21 | P3 | The front end sent no security headers. | Every page now sends `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. **Not done:** `frame-ancestors` / `X-Frame-Options`, left open on purpose in case the pitch embeds a live screen. Add `frame-ancestors 'self'` after the demo. |
 
 ## Deferred (with the answer to give)
 
 | # | Sev | Gap | Why not now / answer if asked |
 |---|-----|-----|-----------------------------|
-| 22 | P1 | **Staff and demo APIs have no authentication.** Anyone who can reach `/api/state`, `/api/commands` or `/api/stream` can read everything, approve, reset or spawn. Every approval is stamped with `CURRENT_REVIEWER`. | Too large to build safely before the demo. **Today:** run the backend on localhost or a private network. The customer surface is now fully separate under `/api/customer/*`, so a public phone demo can put a reverse proxy in front that exposes only that prefix. **Roadmap:** staff SSO (OIDC, e.g. Keycloak or Entra) with reviewer, lead and presenter roles; the actor taken from the verified token, never from config; reset, trigger and spawn limited to the presenter role; rate limits on the model-backed routes. |
-| 23 | P2 | Customer identity is checked in the browser only. The OTP is a constant in the JS bundle and `chatStep` can skip verification. | The escalation itself is now held to the chat customer's own orders (8). **Roadmap:** issue and verify the OTP on the server through a Saudi SMS gateway (Unifonic or Taqnyat), or use Nafath for high-risk actions. Issue a short-lived customer session that scopes chat, tracker and orders, and refuse a step past `code` until verified. Call the demo code a mock in Q&A. |
+| 22 | P1 | **Staff and demo APIs have no authentication. This is the main open item.** Anyone who can reach the backend can call `/api/state`, `/api/stream` and `/api/commands`: read every customer's name, phone, order and case, approve, reject, reset the demo or spawn cases. The customer-side fixes (3, 40 to 42) do nothing for these routes. Every approval is stamped with `CURRENT_REVIEWER`. | Too large to build safely before the demo. **Demo day:** keep the backend on localhost, on the presenter's machine. If judges use the chat on their own phones, put a reverse proxy in front that forwards only `/api/customer/*` (and `/api/health`), never `/api/state`, `/api/stream` or `/api/commands`. The customer surface is fully separate under that prefix, so the chat works through such a proxy. Don't call the staff side secured in Q&A. **Roadmap:** staff SSO (OIDC, e.g. Keycloak or Entra) with reviewer, lead and presenter roles; the actor taken from the verified token, never from config; reset, trigger and spawn limited to the presenter role; rate limits on the model-backed routes. |
+| 23 | P2 | Customer identity is checked in the browser only. The OTP is a constant in the JS bundle and `chatStep` can skip verification. | The escalation itself is now held to the chat customer's own orders (8), needs the chat at its order step, and is rate limited (41). The step is still the client's claim. **Roadmap:** issue and verify the OTP on the server through a Saudi SMS gateway (Unifonic or Taqnyat), or use Nafath for high-risk actions. Issue a short-lived customer session that scopes chat, tracker and orders, and refuse a step past `code` until verified. Call the demo code a mock in Q&A. |
 | 24 | P1 | **The Nova portal has no tenancy.** It reads the full stream, Rawabi's and Sahab's cases included, and posts through `/api/commands`. | Cross-tenant *writes* are now refused (4). **Answer:** the portal page stands in for the partner's own system. The real partner contract is the token-scoped API, `/api/aggregator/*`: scoped to one aggregator, with customers masked. Show it. **Roadmap:** the portal reads and writes only through that API, with its token, through a per-aggregator stream. |
 | 25 | P2 | Staff masking is only in the UI: raw phones reach every staff tab, so "reveal is logged" is cosmetic. | **Roadmap:** staff projections masked on the server; reveal becomes a server call that returns the clear value and writes the audit entry. The customer side is now masked on the server (3). |
 | 26 | P2 | One shared chat session for everyone. The state lives in one process, and every change sends the whole snapshot to every tab. | Inherent in the demo design. **Roadmap:** an event-sourced case log in Postgres (each command is an event, and that log is also the audit trail), projections per tenant and per case, chat sessions keyed to a verified customer, and deltas over Redis or NATS pub/sub so API workers scale out without state. The engine is pure and every change is a Command, which already fits event sourcing. |
@@ -83,11 +93,15 @@ The fixes were checked in a running app on ports 3700 and 8700, in both modes:
 1. Run the backend without `--reload` and with a state file:
    `cd backend && STATE_FILE=./var/state.json FRONTEND_ORIGIN=http://localhost:3100,http://127.0.0.1:3100 uv run --env-file ../.env uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1`.
    For a phone on the LAN, add `http://<laptop-ip>:3100` to `FRONTEND_ORIGIN` and build the front end with
-   `NEXT_PUBLIC_CASERELAY_API_URL=http://<laptop-ip>:8000`.
+   `NEXT_PUBLIC_CASERELAY_API_URL=http://<laptop-ip>:8000`. That opens the staff API to everyone on
+   that network (see 4): on a shared venue network, use the proxy instead.
 2. **Reset the demo within 5 minutes of going on stage.** The seeded SLA clocks run from the moment the
    demo was seeded, and a persisted state keeps its old timestamps.
 3. Keep at most 5 app windows *visible* at the same time. Hidden tabs no longer hold a connection.
-4. Keep the backend on localhost or a private network. If judges use the chat on their own phones,
-   expose only `/api/customer/*` through a proxy.
+4. Keep the backend on localhost, on the presenter's machine. The staff API (`/api/state`,
+   `/api/stream`, `/api/commands`) has no authentication (22). If judges use the chat on their own
+   phones, expose only `/api/customer/*` through a proxy.
 5. With a model key set, L0 makes at most 30 model calls a minute. Past that, the rule-based L0
    answers, and it now handles every seeded complaint in both languages.
+6. The customer commands share one bucket (41). If a chat shows "Something didn't go through" after
+   heavy rehearsal clicking, wait a few seconds and press "Try again".

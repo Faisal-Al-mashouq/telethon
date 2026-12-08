@@ -3,6 +3,7 @@ the tracker and L0. Never an order ID: they found their order by phone, and an I
 to them. Nothing here reads or changes another customer's records."""
 
 import logging
+import math
 from collections.abc import AsyncIterable
 from typing import Annotated, Literal
 
@@ -22,6 +23,7 @@ from app.domain.commands import (
     ChatStepCommand,
     EscalateCommand,
     NonBlankText,
+    is_saudi_mobile,
 )
 from app.domain.content import content
 from app.domain.engine import TrackerStatus
@@ -36,6 +38,7 @@ from app.domain.types import (
 from app.l0.agent import L0Answer, L0Context, l0_answer
 from app.l0.llm import Complete, LLMError
 from app.l0.rigged import rigged_answer
+from app.rate_limit import TokenBucket
 from app.routes.demo import REVISION_HEADER, apply_command, snapshot_events
 from app.settings import SettingsDep
 from app.store import StoreDep, Versioned
@@ -111,14 +114,47 @@ CustomerCommand = Annotated[
 ]
 
 
+# An escalation opens a case in the staff queue, so it takes this many of the bucket's tokens
+# where any other customer command takes one.
+ESCALATE_COST = 10
+
+
 def _unknown_order(handle: str) -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Unknown order {handle}")
+
+
+def _last_phone(d: DemoData) -> str | None:
+    """The last number the customer typed into the chat, as they typed it."""
+    said = (m.text for m in reversed(d.chat.messages) if m.from_ == "customer" and m.text)
+    return next((t for t in said if is_saudi_mobile(t)), None)
+
+
+def _with_their_phone(d: DemoData, m: ChatInput) -> ChatInput:
+    """L0's codeSent line names the number the customer gave, never one the client picked."""
+    if m.from_ != "l0" or m.text_key != "l0.codeSent":
+        return m
+    phone = _last_phone(d)
+    if phone is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="L0 sends a code only after the customer gives their number",
+        )
+    return m.model_copy(update={"vars": {**(m.vars or {}), "phone": phone}})
+
+
+def _verified(d: DemoData) -> str | None:
+    """The customer opens a case only once the chat has verified them and they picked an order.
+    "escalated" stays allowed so a second tab's escalation is the same quiet no-op as before."""
+    if d.chat.step in ("order", "escalated"):
+        return None
+    return "The chat escalates only after verification, once the customer picks an order"
 
 
 def _with_order_ids(
     d: DemoData, cmd: CustomerCommand
 ) -> ChatAppendCommand | ChatStepCommand | ChatResetCommand | EscalateCommand:
-    """The command with the customer's order handles swapped for the orders they stand for."""
+    """The command with the customer's order handles swapped for the orders they stand for, and
+    L0's codeSent line given the chat's own number."""
     match cmd:
         case CustomerEscalateCommand():
             order_id = order_for_handle(d, cmd.order_id)
@@ -129,6 +165,7 @@ def _with_order_ids(
         case ChatAppendCommand():
             messages: list[ChatInput] = []
             for m in cmd.messages:
+                m = _with_their_phone(d, m)
                 handle = (m.vars or {}).get("orderId")
                 if handle is not None:
                     order_id = order_for_handle(d, handle)
@@ -141,14 +178,29 @@ def _with_order_ids(
             return cmd
 
 
-@router.post("/commands", response_model=CustomerView, response_model_exclude_none=True)
+@router.post(
+    "/commands",
+    response_model=CustomerView,
+    response_model_exclude_none=True,
+    responses={429: {"description": "Too many customer commands; see Retry-After"}},
+)
 def run_customer_command(
-    cmd: Annotated[CustomerCommand, Body()], store: StoreDep, response: Response
+    cmd: Annotated[CustomerCommand, Body()], request: Request, store: StoreDep, response: Response
 ) -> CustomerView | JSONResponse:
     """The chat's own commands: chatAppend, chatStep, chatReset and escalate, with orders named by
     their handles. Any other command is a 422. Answers with the customer's view, and refuses what
-    POST /api/commands refuses, with the same codes."""
-    applied = apply_command(store, store.read(lambda d, _now: _with_order_ids(d, cmd)))
+    POST /api/commands refuses, with the same codes. An escalation needs the chat at its order
+    step (422 before). Every visitor shares one token bucket: past it, 429 with Retry-After."""
+    bucket: TokenBucket = request.app.state.customer_commands
+    wait = bucket.take(ESCALATE_COST if isinstance(cmd, CustomerEscalateCommand) else 1)
+    if wait is not None:
+        return JSONResponse(
+            {"detail": "Too many requests from customers; try again shortly"},
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Retry-After": str(max(1, math.ceil(wait)))},
+        )
+    guard = _verified if isinstance(cmd, CustomerEscalateCommand) else None
+    applied = apply_command(store, store.read(lambda d, _now: _with_order_ids(d, cmd)), guard)
     if isinstance(applied, JSONResponse):
         return applied
     return _with_revision(response, applied)

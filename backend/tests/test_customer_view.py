@@ -115,3 +115,27 @@ def test_masks_phone_numbers_but_not_short_numbers() -> None:
     assert mask_phones("call +966 55 214 7731 now") == "call +966 5• ••• ••31 now"
     assert mask_phones("0552147731") == "+966 5• ••• ••31"
     assert mask_phones("I paid 50 riyals for 5 GB") == "I paid 50 riyals for 5 GB"
+
+
+def test_masks_a_phone_the_customer_typed_into_their_complaint() -> None:
+    """The statement is the customer's own words, and the next visitor shares this one chat."""
+    d = engine.create_initial_data(T0)
+    for raw in (
+        {"type": "chatStep", "step": "order"},
+        {
+            "type": "escalate",
+            "orderId": "ORD-77812",
+            "text": "My eSIM is broken, call me on 0552147731",
+            "locale": "en",
+            "channel": "chat",
+        },
+    ):
+        d = run_command(d, CommandAdapter.validate_python(raw), T0)
+
+    view = customer_view(d)
+
+    assert "0552147731" not in text_of(d)
+    assert (
+        view.cases[CASE_HANDLE].statement.text == "My eSIM is broken, call me on +966 5• ••• ••31"
+    )
+    assert view.cases[CASE_HANDLE].statement.locale == "en"

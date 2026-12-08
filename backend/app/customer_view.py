@@ -4,7 +4,8 @@ The staff stream carries everything: every customer, phone number, order and cas
 chat follows this projection instead. It keeps the shape of the demo snapshot so the chat screens
 read it the same way, but every other record is left out, and no internal ID is left in:
 orders go by an opaque handle (`order-1`, ...), the case by `CASE_HANDLE`. Phone numbers in the
-chat are masked, since the demo has one shared chat and the next visitor would see them.
+chat and in the case's statement are masked, since the demo has one shared chat and the next
+visitor would see them.
 """
 
 import re
@@ -113,6 +114,9 @@ def customer_view(d: DemoData) -> CustomerView:
                 **case.model_dump(include=set(CustomerCase.model_fields)),
                 "id": CASE_HANDLE,
                 "orderId": handles.get(case.order_id, ""),
+                "statement": case.statement.model_copy(
+                    update={"text": mask_phones(case.statement.text)}
+                ),
             }
         )
         notifications = [

@@ -6,6 +6,15 @@ production builds, no LLM key): the full Sentinel script 8 times (5 EN, 3 AR), t
 path 4 times, the relay end to end 4 times, a reset before each run. The numbers were the same every
 time.
 
+`ajlan/sentinel` now also carries the design-gap fixes from `ajlan/design-gaps` (audit and answers
+in [../GAPS.md](../GAPS.md)): the customer chat follows its own scoped view under `/api/customer/*`,
+the server writes L0's lines, escalations are rate limited, a partner's fix can't be posted as another
+partner, and `FRONTEND_ORIGIN` takes several origins. Rechecked on the merged branch (production
+build, backend 8600, front end 3600, no LLM key): the full Sentinel script and the stage path in EN
+and AR, the relay end to end (Arabic chat, English console, Nova's agent), and
+`frontend/scripts/scenario5-walk.mjs`. Same numbers as below; the chat page called only
+`/api/customer/*`, and none of its replies held an `ORD-` or `CR-` ID or the raw phone number.
+
 Source of truth for the Sentinel behaviour is [DESIGN.md](DESIGN.md) (§14 is the 70 s script). The
 pitch's own demo section is `telethon-pitch/PITCH-SCRIPT.md` (rev 3.1, "05 Demo").
 
@@ -23,8 +32,19 @@ Stage settings, and why:
 | Variable | Value | Why |
 |---|---|---|
 | `STREAM_MAX_SECONDS` | `1800` | The live stream doesn't roll over in the middle of the demo (the default is 300 s) |
-| `FRONTEND_ORIGIN` | `http://localhost:3100` | CORS: must be exactly the address in the browser bar |
+| `FRONTEND_ORIGIN` | `http://localhost:3100,http://127.0.0.1:3100` | CORS: must include the exact address in the browser bar. Several origins are allowed, comma-separated |
 | `L0_API_KEY` | not set | Keyless is the safe stage default: rule-based L0 and a scripted L1. The server reads only its own environment. Pass `--env-file ../.env` only if you have rehearsed with the live model |
+
+**Keep the backend on localhost, on the presenter's machine.** The staff API (`/api/state`,
+`/api/stream`, `/api/commands`, `/api/sentinel/*`) has no authentication (GAPS #22): anyone who can
+reach it can read every customer and approve, reset or spawn. Don't open it to the venue network. If
+judges must use the chat on their own phones, put a reverse proxy in front that forwards only
+`/api/customer/*` and `/api/health`, add the phone's origin to `FRONTEND_ORIGIN`, and build the front
+end with that proxy's address. Don't call the staff side secured in Q&A.
+
+Run the backend without `--reload` (a file save would restart it and wipe the demo). Optional:
+`STATE_FILE=./var/state.json` keeps the relay demo across a backend crash (Sentinel always starts
+fresh). A saved state keeps its old SLA clocks, so reset the relay within 5 minutes of going on stage.
 
 Needs Node ≥ 20.19 (this PC: `C:\Users\ajlan\tools\node22`) and `uv`. Fresh worktree: `npm ci` in
 `frontend/`, `uv sync` in `backend/`.
@@ -34,7 +54,7 @@ Needs Node ≥ 20.19 (this PC: `C:\Users\ajlan\tools\node22`) and `uv`. Fresh wo
 ```bash
 # Terminal 1: backend
 cd backend
-STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:3100 \
+STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:3100,http://127.0.0.1:3100 \
   uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
 
 # Terminal 2: front end, production build (recommended on stage: no compile pauses, no dev badge)
@@ -52,7 +72,7 @@ NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:8000 npm run dev -- -p 3100
 ```powershell
 # Window 1: backend
 cd backend
-$env:STREAM_MAX_SECONDS = "1800"; $env:FRONTEND_ORIGIN = "http://localhost:3100"
+$env:STREAM_MAX_SECONDS = "1800"; $env:FRONTEND_ORIGIN = "http://localhost:3100,http://127.0.0.1:3100"
 uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
 
 # Window 2: front end
@@ -90,7 +110,12 @@ the incident appears 0.3–1 s after the click).
 **Keep it to these four tabs.** The browser allows 6 open connections to the backend. The
 Sentinel tab uses 2 live streams and the others 1 each, so 4 tabs fit (tested: the approval
 landed in 50–100 ms). A fifth or a duplicate tab can make the Approve click hang silently. Close
-`/docs` and any old tabs.
+`/docs` and any old tabs. A hidden relay tab (chat, console, Nova) now closes its stream and
+reopens it when shown, but the Sentinel tab keeps its two, so keep to four anyway.
+
+The chat tab follows only the customer's own view (`/api/customer/state`, `/stream`,
+`/commands`): it never sees other customers, order IDs or case IDs, and the server writes L0's
+replies. Staff tabs are unchanged.
 
 Presenter controls: **Shift+D** shows and hides the bar. It is hidden again on every page load.
 
@@ -99,7 +124,8 @@ Presenter controls: **Shift+D** shows and hides the bar. It is hidden again on e
 ## 3. Before going on stage (2 minutes)
 
 1. Servers running with the settings in §1.
-2. **Reset the relay demo**: Shift+D → **Reset demo** → click again. This also clears the
+2. **Reset the relay demo** (within 5 minutes of going on stage: the seeded SLA clocks start at
+   the reset): Shift+D → **Reset demo** → click again. This also clears the
    customer chat, which lives on the server (a chat left from a rehearsal won't start a new case),
    and turns Nova's agent back to Auto.
 3. **Reset Sentinel**: on tab 1, Shift+D → **Reset Sentinel** → click again ("All clear" comes back
@@ -144,6 +170,9 @@ page under **Customer messages**: scroll only if there is time.
 | 1:22 | 4 Nova | none | The case arrives with its timer; Nova's agent (Auto) picks it up over MCP and posts the fix in ~20 s. `/ar/nova/mcp` shows the tool calls |
 | 1:40 | 2 chat | none | Two Arabic updates (the cause, then the fix); the tracker reads تم الإصلاح |
 
+The chat opens the case for the order the customer picks: the 5G unlimited eSIM is Scenario 5
+(Nova). The SAR 50 top-up opens Scenario 1 (Soob) and the 5 GB add-on Scenario 3, so pick the eSIM.
+
 Optional, if time: Shift+D → **Spawn 20 customers** before approving, so one approval tells 21
 customers (the incident page then shows the 21 masked rows).
 
@@ -161,6 +190,17 @@ Same start as 4.1, then:
 | 1:08 | tiles, then scroll to **Guardrails** | **761 · 0 · 0 · 751 · SAR 8,261**; "Auto-fix success 100 % · False positives 0 %" |
 
 Each inject button greys out once used; the numbers are exact on every run after a reset.
+
+On the Sentinel page the presenter bar swaps the relay's scenario buttons, **Spawn 20 customers**
+and **Partner fix** for Sentinel's inject buttons and **Reset Sentinel**. They come back on every
+other page.
+
+### 4.4a Closing Rawabi's and Sahab's cases (booth, Q&A)
+
+Rawabi and Sahab have no portal or agent in the demo, so their cases (Scenarios 4 and 6) can't be
+fixed from a screen. On any relay page: Shift+D → **Partner fix** (the wrench) posts the scenario's fix
+as that partner's ops on the newest such open case, and its customers are told. It greys out when
+there is none.
 
 ### 4.4 Numbers to expect (all synthetic, say "in our demo")
 
@@ -202,6 +242,8 @@ Rule: don't debug on stage. Say "this is the recording of the same run" and swit
 | Sentinel page says "Sentinel runs on the CaseRelay server" | The front end was built or started without `NEXT_PUBLIC_CASERELAY_API_URL`. Restart it with the variable (rebuild for `npm start`) |
 | Badge says reconnecting / page frozen | Backend down or restarted: start it, reload the tab, Reset Sentinel |
 | Chat doesn't ask for the phone number | The relay wasn't reset after a rehearsal. Reset demo ×2, reload the chat tab, paste the message again |
+| Chat says "Something didn't go through" | The customer commands share one rate limit (a burst of 80, 60 a minute). After heavy rehearsal clicking, wait a few seconds and send it again |
+| Chat won't open a case | A case opens only from the order step (after the phone, the code and an order pick). Reset demo ×2, reload the chat tab, start again |
 | L1 seems stuck | It takes 7–12 s. Keep talking about the comparison bar; if it passes 30 s, use the recording |
 | Sentinel not demoable at all | PITCH-SCRIPT fallback: skip to the relay, use the spare time on Spawn 20 customers → one approval tells 21 |
 | Everything is down | Screenshots in `telethon-pitch/screenshots/` (`sentinel-en-stage-*` match the stage path) |
@@ -229,6 +271,11 @@ Rule: don't debug on stage. Say "this is the recording of the same run" and swit
   is labelled as an assumption (SAR 11 per contact).
 - **Regulation.** Built to SAMA and CST expectations and the PDPL; pilot path through the CST
   sandbox. Say "built to", not "compliant".
+- **What is not secured (say so if asked).** The customer chat is scoped on the server: its own
+  view, masked numbers, no IDs, L0's lines written by the server, escalations only for its own
+  orders and rate limited. The staff and demo APIs have no login yet (roadmap: staff SSO with
+  roles); the OTP is a demo mock (roadmap: server-side OTP via an SMS gateway or Nafath). Answers
+  for every open gap are in [../GAPS.md](../GAPS.md).
 - **Honesty line.** All data is synthetic and the demo is deterministic; the detection, grouping,
   approval and verification are real code with tests.
 

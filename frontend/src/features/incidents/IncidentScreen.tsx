@@ -17,7 +17,6 @@ import { AffectedCustomers } from "./AffectedCustomers";
 import { IncidentHeader } from "./IncidentHeader";
 import { IncidentTimeline } from "./IncidentTimeline";
 import { OwnerStatus } from "./OwnerStatus";
-import { StorefrontCard } from "./StorefrontCard";
 import { UpdatePreview } from "./UpdatePreview";
 
 const fill = "min-h-[calc(100dvh-var(--staff-header-h)-var(--presenter-h))]";
@@ -93,7 +92,6 @@ export function IncidentScreen({ id }: { id: string }) {
         </div>
         <aside className="space-y-5">
           <OwnerStatus data={data} incident={incident} now={now} />
-          <StorefrontCard data={data} incident={incident} now={now} />
           <IncidentTimeline data={data} incident={incident} />
         </aside>
       </div>

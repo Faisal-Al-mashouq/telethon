@@ -17,7 +17,15 @@ pytestmark = pytest.mark.skipif(SHELL is None, reason="needs PowerShell")
 
 def run(*args: str, state_dir: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [SHELL or "", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT), *args]
+        [
+            SHELL or "",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(SCRIPT),
+            *args,
+        ]
         + ["-StateDir", str(state_dir)],
         capture_output=True,
         text=True,
@@ -42,9 +50,13 @@ def test_an_unknown_command_prints_the_usage_and_fails(tmp_path: Path) -> None:
     assert "usage: demo.ps1 <start|stop|reset|preflight>" in result.stdout
 
 
-def test_start_plans_a_keyless_backend_and_a_production_front_end(tmp_path: Path) -> None:
+def test_start_plans_a_keyless_backend_and_a_production_front_end(
+    tmp_path: Path,
+) -> None:
     web, api = free_port(), free_port()
-    result = run("start", "-Port", str(web), "-ApiPort", str(api), "-DryRun", state_dir=tmp_path)
+    result = run(
+        "start", "-Port", str(web), "-ApiPort", str(api), "-DryRun", state_dir=tmp_path
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     out = result.stdout
     assert f"FRONTEND_ORIGIN=http://localhost:{web},http://127.0.0.1:{web}" in out
@@ -60,7 +72,14 @@ def test_start_plans_a_keyless_backend_and_a_production_front_end(tmp_path: Path
 def test_start_takes_another_cost_per_contact(tmp_path: Path) -> None:
     web, api = free_port(), free_port()
     result = run(
-        "start", "-Port", str(web), "-ApiPort", str(api), "-CostPerContact", "11", "-DryRun",
+        "start",
+        "-Port",
+        str(web),
+        "-ApiPort",
+        str(api),
+        "-CostPerContact",
+        "11",
+        "-DryRun",
         state_dir=tmp_path,
     )
     assert "SENTINEL_COST_PER_CONTACT_SAR=11" in result.stdout
@@ -71,22 +90,38 @@ def test_start_refuses_a_busy_port(tmp_path: Path) -> None:
         busy.bind(("0.0.0.0", 0))
         busy.listen()
         port = busy.getsockname()[1]
-        result = run("start", "-Port", str(port), "-ApiPort", str(free_port()), "-DryRun",
-                     state_dir=tmp_path)
+        result = run(
+            "start",
+            "-Port",
+            str(port),
+            "-ApiPort",
+            str(free_port()),
+            "-DryRun",
+            state_dir=tmp_path,
+        )
     assert result.returncode == 1
     assert f"port {port} is busy" in result.stdout
 
 
 def test_start_refuses_another_stacks_port_without_force(tmp_path: Path) -> None:
-    result = run("start", "-Port", "3100", "-ApiPort", str(free_port()), "-DryRun",
-                 state_dir=tmp_path)
+    result = run(
+        "start",
+        "-Port",
+        "3100",
+        "-ApiPort",
+        str(free_port()),
+        "-DryRun",
+        state_dir=tmp_path,
+    )
     assert result.returncode == 1
     assert "port 3100 belongs to another stack" in result.stdout
 
 
 def test_start_refuses_one_port_for_both(tmp_path: Path) -> None:
     port = str(free_port())
-    result = run("start", "-Port", port, "-ApiPort", port, "-DryRun", state_dir=tmp_path)
+    result = run(
+        "start", "-Port", port, "-ApiPort", port, "-DryRun", state_dir=tmp_path
+    )
     assert result.returncode == 1
     assert "need different ports" in result.stdout
 

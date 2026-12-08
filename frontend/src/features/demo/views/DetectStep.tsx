@@ -173,12 +173,12 @@ export function DetectStep({
               })}
             </p>
             {incident.linkedChange && (
-              <p className="flex items-center gap-3">
+              <p className="flex items-start gap-3 leading-snug">
                 <GitCommitHorizontal
                   aria-hidden
-                  className="size-8 shrink-0 text-warning-fg"
+                  className="mt-0.5 size-8 shrink-0 text-warning-fg"
                 />
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 flex-1">
                   {l(incident.linkedChange.summary)}
                 </span>
                 <span className="shrink-0 font-semibold text-warning-fg">

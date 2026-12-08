@@ -166,7 +166,7 @@ def test_t9_arabic_notification_is_rtl_masked_without_internal_ids(
             for lang_text in (text.ar, text.en):
                 assert line_suffix(pc.msisdn_masked) in lang_text
                 forbidden = ["pc_", "inc_", "PB-", "SB-", pc.subscriber_id, pc.id]
-                forbidden += ["Nova", "نوفا", "vendor", "Pixel", "A15", "+966", "SM-DP"]
+                forbidden += ["Nova", "نوفا", "vendor", "pool", "Galaxy", "A566", "+966", "SM-DP"]
                 for token in forbidden:
                     assert token not in lang_text
             assert first_strong(text.ar) == "AL"

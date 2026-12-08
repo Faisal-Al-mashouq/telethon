@@ -42,7 +42,7 @@ export const backgroundTicker: SentinelEventLine[] = [
     ts: T + 1420,
     type: "esim.download_completed",
     subscriberId: "c4a1907e3d2b56f0",
-    label: "iPhone 16 · eSIM A",
+    label: "iPhone 17 · pool A",
   },
 ];
 
@@ -51,7 +51,7 @@ export const violationLine: SentinelEventLine = {
   ts: T - 9 * MIN + 20_000,
   type: "esim.download_failed",
   subscriberId: "0c7d19e2b3a4f580",
-  label: "Pixel 9a · A15-2412 · eSIM B",
+  label: "Galaxy A56 5G · A566BXXS6CZK2 · pool B",
   mark: "violation",
 };
 
@@ -267,18 +267,22 @@ export const paymentIncident: SentinelIncident = {
 
 export const esimIncident: SentinelIncident = {
   id: "inc_002",
-  signature: "INV-04|Pixel 9a|A15-2412|vendorB|aggregator:nova",
+  signature: "INV-04|Galaxy A56 5G|A566BXXS6CZK2|poolB|aggregator:nova",
   ruleId: "INV-04",
   title: {
-    en: "eSIM downloads failing on Pixel 9a (A15-2412) with vendor B profiles",
-    ar: "فشل تنزيل الشريحة الإلكترونية على ⁦Pixel 9a (A15-2412)⁩ مع ملفات المورّد ⁦B⁩",
+    en: "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles",
+    ar: "فشل تنزيل الشريحة الإلكترونية على ⁦Galaxy A56 5G (A566BXXS6CZK2)⁩ مع ملفات ⁦SM-DP+ pool B⁩",
   },
   summary: {
-    en: "312 customers got an activation code but their eSIM never downloaded. Only this phone, firmware and profile vendor are affected, starting 5 minutes after Nova Mobile changed its vendor B profile template. Cells and individual lines look normal.",
-    ar: "312 عميل استلموا رمز التفعيل لكن شريحتهم الإلكترونية ما نزلت. المشكلة محصورة في هذا الجوال وإصدار النظام ومورّد الملفات، وبدأت بعد 5 دقائق من تغيير نوفا موبايل لقالب ملفات المورّد ⁦B⁩. الأبراج والخطوط الفردية سليمة.",
+    en: "312 customers got an activation code but their eSIM never downloaded. Only this phone, firmware and SM-DP+ pool are affected, starting 5 minutes after Nova Mobile changed its pool B profile template. Cells and individual lines look normal.",
+    ar: "312 عميلًا استلموا رمز التفعيل لكن شريحتهم الإلكترونية ما نزلت. المشكلة محصورة في هذا الجوال وإصدار النظام ومجموعة ⁦SM-DP+⁩، وبدأت بعد 5 دقائق من تغيير نوفا موبايل لقالب ملفات ⁦pool B⁩. الأبراج والخطوط الفردية سليمة.",
   },
-  cohortKey: "Pixel 9a|A15-2412|vendorB",
-  cohort: { deviceModel: "Pixel 9a", firmware: "A15-2412", esimVendor: "B" },
+  cohortKey: "Galaxy A56 5G|A566BXXS6CZK2|poolB",
+  cohort: {
+    deviceModel: "Galaxy A56 5G",
+    firmware: "A566BXXS6CZK2",
+    esimVendor: "B",
+  },
   status: "open",
   owner: "aggregator",
   ownerAggregatorId: "nova",
@@ -299,8 +303,8 @@ export const esimIncident: SentinelIncident = {
   cohortComparison: [
     {
       label: {
-        en: "Pixel 9a · A15-2412 · vendor B",
-        ar: "⁦Pixel 9a · A15-2412⁩ · المورّد ⁦B⁩",
+        en: "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B",
+        ar: "⁦Galaxy A56 5G · A566BXXS6CZK2⁩ · ⁦SM-DP+ pool B⁩",
       },
       n: 1733,
       affected: 312,
@@ -310,8 +314,8 @@ export const esimIncident: SentinelIncident = {
     },
     {
       label: {
-        en: "Pixel 9a · A15-2412 · vendor A",
-        ar: "⁦Pixel 9a · A15-2412⁩ · المورّد ⁦A⁩",
+        en: "Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool A",
+        ar: "⁦Galaxy A56 5G · A566BXXS6CZK2⁩ · ⁦SM-DP+ pool A⁩",
       },
       n: 400,
       affected: 8,
@@ -321,8 +325,8 @@ export const esimIncident: SentinelIncident = {
     },
     {
       label: {
-        en: "Pixel 9a · A15-2398 · vendor B",
-        ar: "⁦Pixel 9a · A15-2398⁩ · المورّد ⁦B⁩",
+        en: "Galaxy A56 5G · A566BXXS6CZJ1 · SM-DP+ pool B",
+        ar: "⁦Galaxy A56 5G · A566BXXS6CZJ1⁩ · ⁦SM-DP+ pool B⁩",
       },
       n: 350,
       affected: 7,
@@ -331,7 +335,10 @@ export const esimIncident: SentinelIncident = {
       isIncidentCohort: false,
     },
     {
-      label: { en: "Other phones · vendor B", ar: "جوالات أخرى · المورّد ⁦B⁩" },
+      label: {
+        en: "Other phones · SM-DP+ pool B",
+        ar: "جوالات أخرى · ⁦SM-DP+ pool B⁩",
+      },
       n: 1100,
       affected: 22,
       rate: 0.02,
@@ -351,14 +358,14 @@ export const esimIncident: SentinelIncident = {
     },
   ],
   linkedChange: {
-    changeId: "chg_nova_smdp_77",
+    changeId: "NM-CHG-0877",
     kind: "config",
     at: T - 120 * MIN,
     owner: "aggregator",
     ownerAggregatorId: "nova",
     summary: {
-      en: "Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs",
-      ar: "غيّرت نوفا موبايل قالب ملفات ⁦SM-DP+⁩ لشرائح المورّد ⁦B⁩",
+      en: "Nova Mobile changed SM-DP+ profile template NM-ESIM-T17 → T18 for pool B",
+      ar: "غيّرت نوفا موبايل قالب ملفات ⁦SM-DP+⁩ من ⁦NM-ESIM-T17⁩ إلى ⁦T18⁩ لمجموعة ⁦pool B⁩",
     },
     leadMs: 300000,
   },
@@ -367,8 +374,8 @@ export const esimIncident: SentinelIncident = {
       ts: T - 120 * MIN,
       eventId: "chg-nova-77",
       claim: {
-        en: "Nova changed the vendor B profile template 5 minutes before the first failure",
-        ar: "غيّرت نوفا قالب ملفات المورّد ⁦B⁩ قبل أول فشل بـ 5 دقائق",
+        en: "Nova changed the pool B profile template 5 minutes before the first failure",
+        ar: "غيّرت نوفا قالب ملفات ⁦pool B⁩ قبل أول فشل بـ 5 دقائق",
       },
     },
     {

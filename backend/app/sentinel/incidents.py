@@ -19,6 +19,7 @@ from app.sentinel.cohorts import (
     ChangeRecord,
     CohortStat,
     iso,
+    pool_label,
 )
 from app.sentinel.invariants import RULES, Rule
 from app.sentinel.models import (
@@ -222,17 +223,16 @@ def title_for(rule_id: RuleId, cohort: dict[str, str]) -> Localized:
             )
         case "INV-04" | "INV-05" | "COH-01":
             device = f"{cohort[DIM_DEVICE_MODEL]} ({cohort[DIM_FIRMWARE]})"
-            vendor = cohort[DIM_ESIM_VENDOR]
+            pool = pool_label(cohort[DIM_ESIM_VENDOR])
             if rule_id == "INV-05":
                 return Localized(
-                    en=f"eSIMs installed on {device} with vendor {vendor} profiles, "
-                    "but lines not enabled",
-                    ar=f"الشريحة الإلكترونية انثبتت على {iso(device)} مع ملفات المورّد "
-                    f"{iso(vendor)} بس الخط ما تفعّل",
+                    en=f"eSIMs installed on {device} with {pool} profiles, but lines not enabled",
+                    ar=f"الشريحة الإلكترونية انثبتت على {iso(device)} مع ملفات {iso(pool)} "
+                    "بس الخط ما تفعّل",
                 )
             return Localized(
-                en=f"eSIM downloads failing on {device} with vendor {vendor} profiles",
-                ar=f"فشل تنزيل الشريحة الإلكترونية على {iso(device)} مع ملفات المورّد {iso(vendor)}",
+                en=f"eSIM downloads failing on {device} with {pool} profiles",
+                ar=f"فشل تنزيل الشريحة الإلكترونية على {iso(device)} مع ملفات {iso(pool)}",
             )
         case "SIL-01":
             plan, apn = cohort[DIM_PLAN_FAMILY], cohort[DIM_APN_PROFILE]
@@ -294,8 +294,8 @@ def _scope(rule_id: RuleId, cohort: dict[str, str]) -> tuple[str, str]:
                 f"المشكلة محصورة في خطوط {iso(plan)} على {iso(apn)}.",
             )
     return (
-        "Only this phone, firmware and profile vendor are affected.",
-        "المشكلة محصورة في هذا الجوال وإصدار النظام ومورّد الملفات.",
+        "Only this phone, firmware and SM-DP+ pool are affected.",
+        f"المشكلة محصورة في هذا الجوال وإصدار النظام ومجموعة {iso('SM-DP+')}.",
     )
 
 

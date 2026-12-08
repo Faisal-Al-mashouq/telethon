@@ -11,7 +11,7 @@ describe("EvidenceList", () => {
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent(
-      "Nova changed the vendor B profile template 5 minutes before the first failure",
+      "Nova changed the pool B profile template 5 minutes before the first failure",
     );
     expect(within(items[0]).getByText("chg-nova-77")).toHaveAttribute(
       "dir",

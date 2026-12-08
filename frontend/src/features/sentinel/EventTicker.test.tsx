@@ -22,7 +22,7 @@ describe("EventTicker", () => {
   it("names each event and keeps hashes and labels left to right", () => {
     renderIn("ar", <EventTicker lines={esimAwaitingSnapshot.ticker} />);
     expect(screen.getByText("فشل تنزيل الشريحة")).toBeInTheDocument();
-    const label = screen.getByText("Pixel 9a · A15-2412 · eSIM B");
+    const label = screen.getByText("Galaxy A56 5G · A566BXXS6CZK2 · pool B");
     expect(label.tagName).toBe("BDI");
     expect(label).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("0c7d19e2")).toHaveAttribute("dir", "ltr");
@@ -87,10 +87,10 @@ describe("EventTicker", () => {
       ts: 1,
       type: "esim.download_failed",
       subscriberId: "0c7d19e2aa",
-      label: "Redmi Note 14 · HyperOS 1.0 · eSIM B",
+      label: "Redmi Note 15 Pro · HyperOS 3.0 · pool B",
     };
     renderIn("en", <EventTicker lines={[line]} />);
-    const label = screen.getByText("Redmi Note 14 · HyperOS 1.0 · eSIM B");
+    const label = screen.getByText("Redmi Note 15 Pro · HyperOS 3.0 · pool B");
     expect(label).not.toHaveClass("truncate");
     expect(label).toHaveClass("line-clamp-2");
   });

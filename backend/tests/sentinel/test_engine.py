@@ -176,20 +176,24 @@ def test_t3_esim_cohort_defect_opens_one_aggregator_incident(
     assert {pc.subscriber_id for pc in engine.precases.values()} == set(pop.esim_failing)
     assert all(pc.latency_ms <= 2_000 for pc in engine.precases.values())
     [incident] = engine.incident_models()
-    assert incident.signature == "INV-04|Pixel 9a|A15-2412|vendorB|aggregator:nova"
+    assert incident.signature == "INV-04|Galaxy A56 5G|A566BXXS6CZK2|poolB|aggregator:nova"
     assert incident.blast_radius == 312 >= 300
     assert (incident.owner, incident.owner_aggregator_id, incident.basis) == (
         "aggregator",
         "nova",
         "cohort",
     )
-    assert incident.cohort == {"deviceModel": "Pixel 9a", "firmware": "A15-2412", "esimVendor": "B"}
+    assert incident.cohort == {
+        "deviceModel": "Galaxy A56 5G",
+        "firmware": "A566BXXS6CZK2",
+        "esimVendor": "B",
+    }
     assert incident.confidence == 0.9
     assert incident.first_seen == t - (HOUR + 55 * MIN)
     change = incident.linked_change
     assert change is not None
     assert (change.change_id, change.owner, change.owner_aggregator_id, change.lead_ms) == (
-        "chg_nova_smdp_77",
+        "NM-CHG-0877",
         "aggregator",
         "nova",
         300_000,
@@ -206,19 +210,32 @@ def test_t3_esim_cohort_defect_opens_one_aggregator_incident(
     )
     assert (tri.line.state, tri.line.isolated) == ("normal", 0)
     assert [(r.label.en, r.n, r.affected, r.rate) for r in incident.cohort_comparison] == [
-        ("Pixel 9a · A15-2412 · vendor B", 1733, 312, 0.18),
-        ("Pixel 9a · A15-2412 · vendor A", 400, 8, 0.02),
-        ("Pixel 9a · A15-2398 · vendor B", 350, 7, 0.02),
-        ("Other phones · vendor B", 1100, 22, 0.02),
+        ("Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool B", 1733, 312, 0.18),
+        ("Galaxy A56 5G · A566BXXS6CZK2 · SM-DP+ pool A", 400, 8, 0.02),
+        ("Galaxy A56 5G · A566BXXS6CZJ1 · SM-DP+ pool B", 350, 7, 0.02),
+        ("Other phones · SM-DP+ pool B", 1100, 22, 0.02),
         ("Other eSIM activations", 600, 12, 0.02),
     ]
     assert (
-        incident.title.en == "eSIM downloads failing on Pixel 9a (A15-2412) with vendor B profiles"
+        incident.title.en
+        == "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles"
     )
     assert "5 minutes after a linked change" in incident.summary.en
     assert incident.evidence[0].event_id == "chg-nova-77"
     assert "18.0% of 1,733 activations" in incident.evidence[1].claim.en
     assert sum(incident.notifications.by_language.values()) == 312
+
+
+def test_on_screen_labels_use_the_current_fleet_and_pool_words(
+    engine: SentinelEngine, clock: FakeClock
+) -> None:
+    inject_and_tick(engine, clock, "esim")
+    tick_until(engine, clock, 10_000)
+    shown = engine.snapshot(clock(), 1, 11).model_dump_json(by_alias=True)
+    shown += "".join(line.model_dump_json() for line in engine.ticker(200))
+    for stale in ("Pixel", "A15-2412", "vendor B", "eSIM B", "OneUI", "iOS 18", "chg_nova"):
+        assert stale not in shown
+    assert "Galaxy A56 5G" in shown and "SM-DP+ pool B" in shown
 
 
 def test_t6_healthy_control_and_background_open_no_precases(clock: FakeClock) -> None:
@@ -342,7 +359,7 @@ def test_ticker_is_newest_first_with_neutral_labels_and_marks(
         for line in engine.ticker(5_000)
         if line.type == "esim.download_failed" and line.mark == "violation"
     )
-    assert failed.label is not None and failed.label.endswith("eSIM B")
+    assert failed.label is not None and failed.label.endswith("pool B")
     engine.reset(clock())
     inject_and_tick(engine, clock, "payment")
     change = next(line for line in engine.ticker(5_000) if line.type == "deploy.completed")

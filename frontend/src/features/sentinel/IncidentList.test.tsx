@@ -20,7 +20,7 @@ describe("IncidentList", () => {
     const list = screen.getByRole("list", { name: "Incidents Sentinel found" });
     const cards = within(list).getAllByRole("button");
     expect(cards).toHaveLength(3);
-    const esim = screen.getByRole("button", { name: /Pixel 9a/ });
+    const esim = screen.getByRole("button", { name: /Galaxy A56 5G/ });
     expect(esim).toHaveAttribute("aria-pressed", "true");
     expect(within(esim).getByText("Nova Mobile")).toBeInTheDocument();
     expect(within(esim).getByText("312 customers")).toBeInTheDocument();

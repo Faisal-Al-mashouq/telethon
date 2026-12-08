@@ -139,7 +139,7 @@ describe("SentinelScreen", () => {
     ).toBeInTheDocument();
     const detail = screen.getByRole("article");
     expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "eSIM downloads failing on Pixel 9a",
+      "eSIM downloads failing on Galaxy A56 5G",
     );
     const approve = screen.getByRole("button", {
       name: "Approve and fix 312 customers",

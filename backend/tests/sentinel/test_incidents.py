@@ -26,15 +26,15 @@ from app.sentinel.invariants import RULES
 from app.sentinel.models import PreCase, PreCaseStatus
 
 T = 1_765_274_400_000
-ESIM = {"deviceModel": "Pixel 9a", "firmware": "A15-2412", "esimVendor": "B"}
-KEY = "Pixel 9a|A15-2412|vendorB"
+ESIM = {"deviceModel": "Galaxy A56 5G", "firmware": "A566BXXS6CZK2", "esimVendor": "B"}
+KEY = "Galaxy A56 5G|A566BXXS6CZK2|poolB"
 NOVA_CHANGE = ChangeRecord(
-    change_id="chg_nova_smdp_77",
+    change_id="NM-CHG-0877",
     event_id="chg-nova-77",
     kind="config",
     at=T - 7_200_000,
     owner="nova",
-    component="Nova SM-DP+ profile template, vendor B",
+    component="Nova SM-DP+ profile template, pool B",
     scope_dim="esimVendor",
     scope_value="B",
     summary=Localized(en="Nova Mobile changed the template", ar="غيّرت نوفا القالب"),
@@ -138,8 +138,11 @@ def test_arabic_case_noun_agrees_with_the_count() -> None:
 
 def test_titles_isolate_latin_runs_in_arabic() -> None:
     title = title_for("INV-04", ESIM)
-    assert title.en == "eSIM downloads failing on Pixel 9a (A15-2412) with vendor B profiles"
-    assert "⁦Pixel 9a (A15-2412)⁩" in title.ar
+    assert (
+        title.en
+        == "eSIM downloads failing on Galaxy A56 5G (A566BXXS6CZK2) with SM-DP+ pool B profiles"
+    )
+    assert "⁦Galaxy A56 5G (A566BXXS6CZK2)⁩" in title.ar
     assert title_for("INV-01", {"paymentRoute": "gw-route-B"}).ar.endswith("بدون ما ينشأ الطلب")
     silent = title_for("SIL-01", {"planFamily": "Data-XL", "apnProfile": "apn-v14"})
     assert "Data-XL" in silent.en and "⁦apn-v14⁩" in silent.ar
@@ -197,7 +200,7 @@ def test_summary_names_the_scope_change_and_normal_signals() -> None:
     tri = triangulate(RULES["INV-04"], [sig()] * 5, stat)
     summary = summary_for("INV-04", 312, ESIM, tri, linked_change(NOVA_CHANGE, T - 6_900_000))
     assert summary.en.startswith("312 customers got an activation code")
-    assert "Only this phone, firmware and profile vendor are affected." in summary.en
+    assert "Only this phone, firmware and SM-DP+ pool are affected." in summary.en
     assert "5 minutes after a linked change: Nova Mobile changed the template." in summary.en
     assert summary.en.endswith("Cells and individual lines look normal.")
     assert "بعد 5 دقائق" in summary.ar

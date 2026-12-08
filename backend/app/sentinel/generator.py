@@ -35,15 +35,26 @@ DAY = 24 * HOUR
 
 HASH_KEY = hashlib.sha256(f"caserelay-sentinel-{SEED}".encode()).digest()
 
-MODELS = ("Pixel 9a", "iPhone 16", "iPhone 15", "Galaxy S25", "Galaxy A56", "Redmi Note 14")
-NON_PIXEL = MODELS[1:]
+# The fleet is labels only: six models with fixed tuple lengths, because `rng.choice` over a
+# different length would shift every later draw and move the planted counts (312, 309 + 3).
+DEFECT_MODEL = "Galaxy A56 5G"
+DEFECT_FIRMWARE, SIBLING_FIRMWARE = "A566BXXS6CZK2", "A566BXXS6CZJ1"
+MODELS = (
+    DEFECT_MODEL,
+    "iPhone 17",
+    "iPhone 16",
+    "Galaxy S25",
+    "Galaxy A36 5G",
+    "Redmi Note 15 Pro",
+)
+OTHER_MODELS = MODELS[1:]  # the background never draws the defect model
 FIRMWARE: dict[str, tuple[str, ...]] = {
-    "Pixel 9a": ("A15-2412", "A15-2398"),
-    "iPhone 16": ("iOS 18.1", "iOS 18.2"),
-    "iPhone 15": ("iOS 17.6", "iOS 18.1"),
-    "Galaxy S25": ("OneUI 7.0",),
-    "Galaxy A56": ("OneUI 6.1", "OneUI 7.0"),
-    "Redmi Note 14": ("HyperOS 1.0", "HyperOS 2.0"),
+    DEFECT_MODEL: (DEFECT_FIRMWARE, SIBLING_FIRMWARE),
+    "iPhone 17": ("iOS 27.1", "iOS 27.2"),
+    "iPhone 16": ("iOS 26.6", "iOS 27.1"),
+    "Galaxy S25": ("One UI 8.5",),
+    "Galaxy A36 5G": ("One UI 8.0", "One UI 8.5"),
+    "Redmi Note 15 Pro": ("HyperOS 2.0", "HyperOS 3.0"),
 }
 PLANS = ("Data-S", "Data-XL", "Unlimited")
 REGIONS = {"Riyadh": "RUH", "Jeddah": "JED", "Dammam": "DMM", "Madinah": "MED"}
@@ -170,7 +181,7 @@ def _plan(rng: random.Random, aggregator_id: str, *, allow_xl: bool = True) -> s
 
 
 def _any_model(rng: random.Random) -> tuple[str, str]:
-    model = rng.choice(NON_PIXEL)
+    model = rng.choice(OTHER_MODELS)
     return model, rng.choice(FIRMWARE[model])
 
 
@@ -183,11 +194,11 @@ def _traits(rng: random.Random, name: str, i: int, aggregator_id: str) -> _Trait
     apn = APN_OLD
     match name:
         case "esim_defect":
-            model, firmware, vendor = "Pixel 9a", "A15-2412", "B"
+            model, firmware, vendor = DEFECT_MODEL, DEFECT_FIRMWARE, "B"
         case "esim_sibling_1":
-            model, firmware, vendor = "Pixel 9a", "A15-2412", "A"
+            model, firmware, vendor = DEFECT_MODEL, DEFECT_FIRMWARE, "A"
         case "esim_sibling_2":
-            model, firmware, vendor = "Pixel 9a", "A15-2398", "B"
+            model, firmware, vendor = DEFECT_MODEL, SIBLING_FIRMWARE, "B"
         case "esim_sibling_3":
             vendor = "B"
         case "esim_sibling_4":
@@ -203,7 +214,7 @@ def _traits(rng: random.Random, name: str, i: int, aggregator_id: str) -> _Trait
         case "payment_c":
             route = ROUTE_C
         case "control_esim":
-            model, firmware, vendor = "Galaxy S25", "OneUI 7.0", "A"
+            model, firmware, vendor = "Galaxy S25", "One UI 8.5", "A"
         case "control_payment":
             route = ROUTE_A if i < 100 else ROUTE_C
     return _Traits(aggregator_id, model, firmware, vendor, plan, apn, route)
@@ -483,13 +494,13 @@ def _esim_inject(pop: Population, t: int) -> list[SentinelEvent]:
             "chg-nova-77",
             t - 2 * HOUR,
             "config.changed",
-            change_id="chg_nova_smdp_77",
+            change_id="NM-CHG-0877",  # 2026-0877 would trip the phone-number guard,
             owner="nova",
-            component="Nova SM-DP+ profile template, vendor B",
+            component="Nova SM-DP+ profile template, pool B",
             scope_dim=DIM_ESIM_VENDOR,
             scope_value="B",
-            summary_en="Nova Mobile changed the SM-DP+ profile template for vendor B eSIMs",
-            summary_ar="غيّرت نوفا موبايل قالب ملفات ⁦SM-DP+⁩ لشرائح المورّد ⁦B⁩",
+            summary_en="Nova Mobile changed SM-DP+ profile template NM-ESIM-T17 → T18 for pool B",
+            summary_ar="غيّرت نوفا موبايل قالب ملفات ⁦SM-DP+⁩ من ⁦NM-ESIM-T17⁩ إلى ⁦T18⁩ لمجموعة ⁦pool B⁩",
         )
     ]
     first, last = t - (HOUR + 55 * MIN), t - 11 * MIN

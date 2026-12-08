@@ -153,7 +153,7 @@ def _label(event: SentinelEvent) -> str | None:
     if kind.startswith(("payment.", "order.", "charge.", "credit.")):
         tokens = [event.payment_route]
     elif kind.startswith(("esim.", "line.enabled")):
-        vendor = f"eSIM {event.esim_vendor}" if event.esim_vendor else None
+        vendor = f"pool {event.esim_vendor}" if event.esim_vendor else None
         tokens = [event.device_model, event.firmware, vendor]
     elif kind == "usage.rollup":
         tokens = [event.plan_family, event.apn_profile]

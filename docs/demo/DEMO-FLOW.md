@@ -182,7 +182,7 @@ Walk 1 (`telethon-pitch/work/DEMO-FLOW-WALK-1.md`) found five defects; all are f
    picked up 0.8 s, confirmed 2.0 s, fixed 3.2 s; reveal 3.7 s) with the engine's words and timestamps and "Fixed in
    17 s" (`AGENT_STEP_SECONDS`), and Hana's phone shows both Arabic updates (ack at once, fixed with the fix). The live
    agent finishes in the background (`pacedPartner` in `stagedRelay.ts`).
-4. **Step 8** opens on the national operator (8.1M lines → **SAR 15.6M cut a year · 2.4×**); 1/2/3 switch; Next never
+4. **Step 8** opens on the national operator (8.1M lines → **SAR 15.6M cut a year · 3.8×**); 1/2/3 switch; Next never
    cycles sizes.
 5. **Captions** are ≤ 8 words in EN and AR, shown whole (no ellipsis), one tangible number per frame.
 
@@ -209,7 +209,7 @@ and fails over 100 s.
 | 5 | L1 runs seven checks, each with evidence. | L1 يجري سبعة فحوصات، لكل منها دليل. | 92% sure it's Nova Mobile / ثقة 92٪: الخلل لدى نوفا موبايل |
 | 6 | One approval tells every customer in the group. | موافقة واحدة تُبلغ كل عملاء المجموعة. | 1 approval → 21 customers / موافقة واحدة ← 21 عميلًا |
 | 7 | Nova's agent fixes it; Hana is told. | وكيل نوفا يصلحها، وتصل هناء رسالة. | Hand-off to fix: 17 s / من الإحالة إلى الإصلاح: 17 ث |
-| 8 | At your scale, from our money model. | على حجمكم، من نموذجنا المالي. | SAR 15.6M cut a year · 2.4× |
+| 8 | At your scale, from our money model. | على حجمكم، من نموذجنا المالي. | SAR 15.6M cut a year · 3.8× |
 
 ### 2.5 Component and module plan (all new unless marked)
 
@@ -468,7 +468,7 @@ integration commit (§7).
 ## 5. Money module: `frontend/src/features/demo/scaleModel.ts` (A owns)
 
 Source: `PYTHONIOENCODING=utf-8 python C:/Users/ajlan/Projects/telethon-pitch/roi_model_v2.py` (v2.2, source
-audit rev 7), **base case**, run 2026-12-08. Copy exactly these values; the test pins them. If the model is
+audit rev 7) with **price card v4** (`PRICE_CARD="v4"`: SAR 0.50 a line a year for MNOs, 0.65 for MVNOs, floor 180k), **base case**, run 2026-12-08. Copy exactly these values; the test pins them. If the model is
 re-run and changes, change this table and the module together.
 
 | Field (per year, base) | Soob-type platform, 250k lines | Mid-size MVNO, 2M lines | Zain-KSA size, 8.1M lines | Model row |
@@ -483,20 +483,21 @@ re-run and changes, change this table and the module together.
 | `fewerContactsSar` (a+b+c) | 272k | 3.11M | 12.24M | "= FEWER CONTACTS" |
 | `engineerTimeSar` (d) | 67k | 817k | 3.33M | "(d) engineer time, 25% of hours as cash" |
 | `costsCutSar` | **340k** | **3.93M** | **15.57M** | "= COSTS CUT (a+b+c+d)" |
-| `feeSar` | 250k | 2.00M | 6.48M | "buyer pays: total" |
-| `netSar` | 90k | 1.93M | 9.09M | "NET TO BUYER" |
-| `roi` (steady state) | **1.4×** | **2.0×** | **2.4×** | "ROI steady state (costs cut / fees)" |
-| `roi3yr` (incl. setup and ramp) | 0.6× | 1.5× | 1.8× | "3-YEAR ROI incl. setup and ramp" |
-| `paybackMonth` | > 60 | 17 | 17 | "payback from contract signature, month" |
+| `feeSar` (not shown on stage) | 180k (floor) | 1.30M | 4.05M | "buyer pays: total" |
+| `pricePerLineSar` (shown on stage) | 0.65 | 0.65 | 0.50 | price card v4, core + L0 |
+| `netSar` | 160k | 2.63M | 11.52M | "NET TO BUYER" |
+| `roi` (steady state) | **1.9×** | **3.0×** | **3.8×** | "ROI steady state (costs cut / fees)" |
+| `roi3yr` (incl. setup and ramp) | 0.7× | 2.0× | 2.4× | "3-YEAR ROI incl. setup and ramp" |
+| `paybackMonth` | > 60 | 14 | 15 | "payback from contract signature, month" |
 | `revenueProtectedSar` (separate, not in ROI) | 187k | 2.00M | 12.09M | "(f) REVENUE PROTECTED" |
-| `cfoCase` (public pessimistic) | 199k cut · 0.8× | 2.26M cut · 1.1× | 8.87M cut · 1.4× | §3 "CFO case" |
+| `cfoCase` (public pessimistic) | 199k cut · 1.1× | 2.26M cut · 1.7× | 8.87M cut · 2.2× | §3 "CFO case" |
 
 Store full values (e.g. `costsCutSar: 15_570_000`) and format for display: EN "SAR 15.6M", AR «15.6 مليون ر.س»;
 Western digits. The stage shows, per size: human contacts avoided, costs cut, engineer hours freed (with FTE),
-fee, return ×; the number panel shows fault contacts prevented and the payback month. The source note under
+the price per line (with "less than one agent minute (SAR 0.82)"; never the total fee), return ×; the number panel shows fault contacts prevented and the payback month. The source note under
 step 8 (EN/AR in `demo.json`), 22 px:
 
-> Money model v2.2, base case · SAR 6.59 per avoided contact · details in the appendix
+> Money model v2.2, price card v4, base case · SAR 6.59 per avoided contact · details in the appendix
 
 (One line since the 2026-12-08 review: seven lines of citations can't be read in 15 s, and the stage names no
 real operator. The full sourcing, [F:C15] [A] [F:R01] and the CFO case, lives in the appendix.) Above it, one line

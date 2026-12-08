@@ -1,5 +1,5 @@
-// The stage's only money: CaseRelay's money model v2.2 (roi_model_v2.py, source audit rev 7),
-// base case, run 2026-12-08. Copied value for value from docs/demo/DEMO-FLOW.md §5, each next to
+// The stage's only money: CaseRelay's money model v2.2 (roi_model_v2.py, source audit rev 7) with
+// price card v4 (SAR 0.50 a line a year for MNOs, 0.65 for MVNOs, floor 180k), base case, run 2026-12-08. Copied value for value from docs/demo/DEMO-FLOW.md §5, each next to
 // the model row it comes from; scaleModel.test.ts pins them. If the model is re-run and changes,
 // change the table in DEMO-FLOW.md §5 and this module together. Nothing here is computed on stage.
 
@@ -30,8 +30,10 @@ export interface OperatorSize {
   engineerTimeSar: number;
   /** "= COSTS CUT (a+b+c+d)", SAR a year */
   costsCutSar: number;
-  /** "buyer pays: total", SAR a year */
+  /** "buyer pays: total", SAR a year. Not shown on stage: the stage shows the price per line. */
   feeSar: number;
+  /** Price card v4: SAR per line a year (core + L0). Shown on stage instead of the total fee. */
+  pricePerLineSar: number;
   /** "NET TO BUYER", SAR a year */
   netSar: number;
   /** "ROI steady state (costs cut / fees)" */
@@ -60,13 +62,14 @@ export const OPERATOR_SIZES: readonly OperatorSize[] = [
     fewerContactsSar: 272_000,
     engineerTimeSar: 67_000,
     costsCutSar: 340_000,
-    feeSar: 250_000,
-    netSar: 90_000,
-    roi: 1.4,
-    roi3yr: 0.6,
+    feeSar: 180_000,
+    pricePerLineSar: 0.65,
+    netSar: 160_000,
+    roi: 1.9,
+    roi3yr: 0.7,
     paybackMonth: null,
     revenueProtectedSar: 187_000,
-    cfoCase: { costsCutSar: 199_000, roi: 0.8 },
+    cfoCase: { costsCutSar: 199_000, roi: 1.1 },
   },
   {
     id: "mvno",
@@ -80,13 +83,14 @@ export const OPERATOR_SIZES: readonly OperatorSize[] = [
     fewerContactsSar: 3_110_000,
     engineerTimeSar: 817_000,
     costsCutSar: 3_930_000,
-    feeSar: 2_000_000,
-    netSar: 1_930_000,
-    roi: 2.0,
-    roi3yr: 1.5,
-    paybackMonth: 17,
+    feeSar: 1_300_000,
+    pricePerLineSar: 0.65,
+    netSar: 2_630_000,
+    roi: 3.0,
+    roi3yr: 2.0,
+    paybackMonth: 14,
     revenueProtectedSar: 2_000_000,
-    cfoCase: { costsCutSar: 2_260_000, roi: 1.1 },
+    cfoCase: { costsCutSar: 2_260_000, roi: 1.7 },
   },
   {
     id: "national",
@@ -100,13 +104,14 @@ export const OPERATOR_SIZES: readonly OperatorSize[] = [
     fewerContactsSar: 12_240_000,
     engineerTimeSar: 3_330_000,
     costsCutSar: 15_570_000,
-    feeSar: 6_480_000,
-    netSar: 9_090_000,
-    roi: 2.4,
-    roi3yr: 1.8,
-    paybackMonth: 17,
+    feeSar: 4_050_000,
+    pricePerLineSar: 0.5,
+    netSar: 11_520_000,
+    roi: 3.8,
+    roi3yr: 2.4,
+    paybackMonth: 15,
     revenueProtectedSar: 12_090_000,
-    cfoCase: { costsCutSar: 8_870_000, roi: 1.4 },
+    cfoCase: { costsCutSar: 8_870_000, roi: 2.2 },
   },
 ];
 
@@ -135,6 +140,18 @@ export function formatSarCompact(value: number, locale: Locale): string {
   const amount = formatCompact(value, locale);
   return locale === "ar" ? `${amount} ر.س` : `SAR ${amount}`;
 }
+
+/** "SAR 0.50" / «0.50 ر.س»: a price per line, two decimals always. */
+export function formatSarPrice(value: number, locale: Locale): string {
+  const amount = formatNumber(value, locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return locale === "ar" ? `${amount} ر.س` : `SAR ${amount}`;
+}
+
+/** SAR per agent minute: 6.59 per contact / 8 minutes handled. */
+export const AGENT_MINUTE_SAR = 0.82;
 
 /** "2.4×", one decimal always: a return reads as a multiple. */
 export function formatMultiple(value: number, locale: Locale): string {

@@ -204,12 +204,13 @@
       "contacts": "Human contacts avoided a year",
       "hours": "Engineer hours freed a year",
       "fte": "{fte} FTE",
-      "fee": "Our fee a year",
+      "price": "Our price per line a year",
+      "priceHint": "Less than one agent minute ({minute})",
       "faultContacts": "…of which faults Sentinel stops before a call",
       "perYear": "{count} a year",
       "payback": "Payback incl. setup & ramp: month {month}",
       "paybackLater": "Payback incl. setup & ramp: after year 5; the fit starts at 2M lines",
-      "source": "Money model v2.2, base case · SAR 6.59 per avoided contact · details in the appendix",
+      "source": "Money model v2.2, price card v4, base case · SAR 6.59 per avoided contact · details in the appendix",
       "stack": "Reads your existing events and ticket system · runs in your cloud · partners connect over MCP"
     }
   }

@@ -54,7 +54,7 @@ describe("stageCaption", () => {
       "92% sure it's Nova Mobile",
       "1 approval → 21 customers",
       "Hand-off to fix: 17 s",
-      "SAR 15.6M cut a year · 2.4×",
+      "SAR 15.6M cut a year · 3.8×",
     ]);
   });
 
@@ -78,7 +78,7 @@ describe("stageCaption", () => {
   });
 
   it("follows the chosen operator size on the last frame", () => {
-    expect(numbers("en", 0)[8]).toBe("SAR 340k cut a year · 1.4×");
+    expect(numbers("en", 0)[8]).toBe("SAR 340k cut a year · 1.9×");
   });
 
   it("says where the case went before the partner has fixed it", () => {
@@ -104,6 +104,6 @@ describe("stageCaption", () => {
     expect(ar[5]).toBe("ثقة 92٪: الخلل لدى نوفا موبايل");
     expect(ar[6]).toBe("موافقة واحدة ← 21 عميلًا");
     expect(ar[7]).toBe("من الإحالة إلى الإصلاح: 17 ث");
-    expect(ar[8]).toMatch(/2\.4×/);
+    expect(ar[8]).toMatch(/3\.8×/);
   });
 });

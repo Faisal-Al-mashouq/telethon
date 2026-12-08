@@ -5,10 +5,11 @@ import {
   formatCompact,
   formatMultiple,
   formatSarCompact,
+  formatSarPrice,
   type OperatorSize,
 } from "./scaleModel";
 
-/** DEMO-FLOW.md §5, base case of money model v2.2, value for value. */
+/** DEMO-FLOW.md §5, base case of money model v2.2 with price card v4, value for value. */
 const expected: Record<OperatorSize["id"], OperatorSize> = {
   platform: {
     id: "platform",
@@ -22,13 +23,14 @@ const expected: Record<OperatorSize["id"], OperatorSize> = {
     fewerContactsSar: 272_000,
     engineerTimeSar: 67_000,
     costsCutSar: 340_000,
-    feeSar: 250_000,
-    netSar: 90_000,
-    roi: 1.4,
-    roi3yr: 0.6,
+    feeSar: 180_000,
+    pricePerLineSar: 0.65,
+    netSar: 160_000,
+    roi: 1.9,
+    roi3yr: 0.7,
     paybackMonth: null,
     revenueProtectedSar: 187_000,
-    cfoCase: { costsCutSar: 199_000, roi: 0.8 },
+    cfoCase: { costsCutSar: 199_000, roi: 1.1 },
   },
   mvno: {
     id: "mvno",
@@ -42,13 +44,14 @@ const expected: Record<OperatorSize["id"], OperatorSize> = {
     fewerContactsSar: 3_110_000,
     engineerTimeSar: 817_000,
     costsCutSar: 3_930_000,
-    feeSar: 2_000_000,
-    netSar: 1_930_000,
-    roi: 2,
-    roi3yr: 1.5,
-    paybackMonth: 17,
+    feeSar: 1_300_000,
+    pricePerLineSar: 0.65,
+    netSar: 2_630_000,
+    roi: 3,
+    roi3yr: 2,
+    paybackMonth: 14,
     revenueProtectedSar: 2_000_000,
-    cfoCase: { costsCutSar: 2_260_000, roi: 1.1 },
+    cfoCase: { costsCutSar: 2_260_000, roi: 1.7 },
   },
   national: {
     id: "national",
@@ -62,13 +65,14 @@ const expected: Record<OperatorSize["id"], OperatorSize> = {
     fewerContactsSar: 12_240_000,
     engineerTimeSar: 3_330_000,
     costsCutSar: 15_570_000,
-    feeSar: 6_480_000,
-    netSar: 9_090_000,
-    roi: 2.4,
-    roi3yr: 1.8,
-    paybackMonth: 17,
+    feeSar: 4_050_000,
+    pricePerLineSar: 0.5,
+    netSar: 11_520_000,
+    roi: 3.8,
+    roi3yr: 2.4,
+    paybackMonth: 15,
     revenueProtectedSar: 12_090_000,
-    cfoCase: { costsCutSar: 8_870_000, roi: 1.4 },
+    cfoCase: { costsCutSar: 8_870_000, roi: 2.2 },
   },
 };
 
@@ -122,5 +126,7 @@ describe("scaleModel", () => {
     expect(formatSarCompact(15_570_000, "ar")).toBe("15.6 مليون ر.س");
     expect(formatMultiple(2.4, "en")).toBe("2.4×");
     expect(formatMultiple(2, "ar")).toBe("2.0×");
+    expect(formatSarPrice(0.5, "en")).toBe("SAR 0.50");
+    expect(formatSarPrice(0.65, "ar")).toBe("0.65 ر.س");
   });
 });

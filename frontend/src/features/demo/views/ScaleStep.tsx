@@ -8,6 +8,8 @@ import {
   formatCompact,
   formatMultiple,
   formatSarCompact,
+  formatSarPrice,
+  AGENT_MINUTE_SAR,
 } from "../scaleModel";
 import { BigNumber } from "./BigNumber";
 import { Eyebrow, LiveRegion, SideRegion } from "./StagePanel";
@@ -145,8 +147,17 @@ export function ScaleStep({
           >
             {count(size.engineerHoursFreed, compact, "text-[64px]")}
           </Stat>
-          <Stat label={t("steps.scale.fee")}>
-            {count(size.feeSar, sar, "text-[64px] text-fg-muted")}
+          <Stat
+            label={t("steps.scale.price")}
+            hint={t("steps.scale.priceHint", {
+              minute: formatSarPrice(AGENT_MINUTE_SAR, locale),
+            })}
+          >
+            {count(
+              size.pricePerLineSar,
+              (v) => formatSarPrice(v, locale),
+              "text-[64px] text-fg-muted",
+            )}
           </Stat>
         </div>
       </LiveRegion>

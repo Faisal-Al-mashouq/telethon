@@ -24,11 +24,33 @@
     "chat": "Chat",
     "console": "Console",
     "incident": "Incident",
-    "scorecard": "Scores"
+    "scorecard": "Scores",
+    "sentinel": "Sentinel"
   },
   "reset": {
     "label": "Reset demo",
     "confirm": "Click again to reset"
+  },
+  "sentinel": {
+    "label": "Sentinel demo",
+    "inject": {
+      "payment": "1 Payment",
+      "esim": "2 eSIM",
+      "silent": "3 Silent",
+      "control": "Control"
+    },
+    "injectLabel": {
+      "payment": "Plant the payment defect",
+      "esim": "Plant the eSIM defect",
+      "silent": "Plant the silent data defect",
+      "control": "Send healthy control traffic"
+    },
+    "reset": "Reset Sentinel",
+    "resetConfirm": "Click again to reset Sentinel",
+    "toast": {
+      "injected": "{count} events sent to Sentinel",
+      "reset": "Sentinel reset"
+    }
   },
   "collapse": "Hide presenter controls",
   "hint": "Shift+D shows and hides these controls",

@@ -44,6 +44,35 @@ describe("PresenterBar", () => {
     );
   });
 
+  it("swaps the scenario buttons for Sentinel's own on the Sentinel route", () => {
+    nav.pathname = "/en/sentinel";
+    renderIn("en", <PresenterBar />);
+    expect(
+      screen.getByRole("group", { name: "Sentinel demo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reset Sentinel" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("button", { name: /^New case:/ }),
+    ).toHaveLength(0);
+    expect(
+      screen.queryByRole("button", { name: "Spawn 20 customers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps Sentinel's controls off every other route", () => {
+    nav.pathname = "/en/console";
+    renderIn("en", <PresenterBar />);
+    expect(
+      screen.queryByRole("group", { name: "Sentinel demo" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sentinel" })).toHaveAttribute(
+      "href",
+      "/en/sentinel",
+    );
+  });
+
   it("starts the big timer", async () => {
     renderIn("en", <PresenterBar />);
     expect(screen.getByRole("timer")).toHaveTextContent("00:00");
@@ -131,6 +160,7 @@ describe("PresenterBar", () => {
       "/en/console",
       "/en/incidents/INC-0409",
       "/en/scorecard",
+      "/en/sentinel",
     ]);
   });
 

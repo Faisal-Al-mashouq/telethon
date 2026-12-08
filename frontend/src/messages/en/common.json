@@ -11,6 +11,7 @@
     "aggregator": "Aggregator portal",
     "chat": "Customer chat",
     "scorecard": "Scorecard",
+    "sentinel": "Sentinel",
     "agents": "Agents",
     "primary": "Main",
     "reviewer": "Signed in as {name}",
@@ -122,7 +123,8 @@
     "scorecard": "Scorecard",
     "chat": "Support chat",
     "overview": "Overview",
-    "agents": "L0 and L1 agents"
+    "agents": "L0 and L1 agents",
+    "sentinel": "Sentinel"
   },
   "appearance": {
     "title": "Appearance",

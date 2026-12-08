@@ -10,7 +10,26 @@ describe("LiveBadge", () => {
       <LiveBadge connection="live" eventsPerSecond={21} subscribers={12000} />,
     );
     expect(screen.getByText("Live · 21.0 events/s")).toBeInTheDocument();
-    expect(screen.getByText("12,000 subscribers watched")).toBeInTheDocument();
+    expect(screen.getByText("12,000 pilot lines watched")).toBeInTheDocument();
+  });
+
+  it("says the events are a synthetic replay", () => {
+    renderIn("en", <LiveBadge connection="live" eventsPerSecond={21} />);
+    expect(screen.getByText("Synthetic replay")).toHaveAttribute(
+      "title",
+      "Synthetic service events replayed through the real detection code",
+    );
+  });
+
+  it("names the pilot lines and the replay in Arabic", () => {
+    renderIn(
+      "ar",
+      <LiveBadge connection="live" eventsPerSecond={21} subscribers={12000} />,
+    );
+    expect(
+      screen.getByText("12,000 خط ضمن التجربة تحت المراقبة"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("إعادة تشغيل اصطناعية")).toBeInTheDocument();
   });
 
   it("keeps the rate at one decimal so the badge doesn't change width", () => {

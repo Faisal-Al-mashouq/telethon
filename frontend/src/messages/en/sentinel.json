@@ -13,7 +13,9 @@
     "label": "Live · {rate} events/s",
     "connecting": "Connecting…",
     "reconnecting": "Reconnecting…",
-    "watching": "{count} subscribers watched"
+    "watching": "{count} pilot lines watched",
+    "synthetic": "Synthetic replay",
+    "syntheticTitle": "Synthetic service events replayed through the real detection code"
   },
   "tiles": {
     "label": "Sentinel headline numbers",
@@ -101,8 +103,6 @@
   },
   "allClear": {
     "title": "All clear",
-    "body": "{count} subscribers watched, 0 pre-cases.",
-    "bodyStandalone": "{count} subscribers watched. {precases} pre-cases handled on their own, none big enough for an incident.",
     "today": "All clear today",
     "noneToday": "0 pre-cases open",
     "handledToday": {

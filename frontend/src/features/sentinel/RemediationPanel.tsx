@@ -1,21 +1,15 @@
 "use client";
 
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { AiTag } from "@/components/domain/AiTag";
 import { HumanStamp } from "@/components/domain/HumanStamp";
-import { Button } from "@/components/ui/Button";
 import { Chip, type Tone } from "@/components/ui/Chip";
-import { aggregators } from "@/data/fixtures";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { formatClock, formatNumber } from "@/lib/format";
+import { ApproveButton, useApprovalReason } from "./ApprovalBar";
 import { FixProgressBar } from "./FixProgressBar";
 import { progress } from "./select";
-import type {
-  ApprovalReason,
-  Playbook,
-  RemediationState,
-  SentinelIncident,
-} from "./types";
+import type { Playbook, RemediationState, SentinelIncident } from "./types";
 
 const stateTone: Record<RemediationState, Tone> = {
   idle: "neutral",
@@ -32,11 +26,14 @@ export function RemediationPanel({
   playbooks,
   busy,
   onApprove,
+  approveAbove = false,
 }: {
   incident: SentinelIncident;
   playbooks: Playbook[];
   busy: boolean;
   onApprove: (incidentId: string) => void;
+  /** The approve button is in the incident header (`ApprovalBar`); keep only the reasons here. */
+  approveAbove?: boolean;
 }) {
   const t = useT("sentinel");
   const l = useL();
@@ -46,19 +43,7 @@ export function RemediationPanel({
   const plan = r.playbookIds.map(
     (id) => playbooks.find((pb) => pb.id === id) ?? { id },
   );
-  const aggregator = incident.ownerAggregatorId
-    ? aggregators[incident.ownerAggregatorId]
-    : undefined;
-  const reason = (key: ApprovalReason) =>
-    key === "blast_radius"
-      ? t("remediation.reason.blast_radius", { count: incident.blastRadius })
-      : key === "partner_system"
-        ? t("remediation.reason.partner_system", {
-            aggregator: aggregator
-              ? l(aggregator.name)
-              : t("remediation.partnerFallback"),
-          })
-        : t("remediation.reason.risk_tier");
+  const reason = useApprovalReason(incident);
   const awaiting = r.state === "awaiting_approval";
   const automatic =
     !r.needsApproval &&
@@ -132,20 +117,13 @@ export function RemediationPanel({
             ))}
           </ul>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={busy}
-              aria-label={t("remediation.approveLabel", {
-                count: incident.blastRadius,
-              })}
-              onClick={() => onApprove(incident.id)}
-            >
-              <ShieldCheck aria-hidden="true" />
-              {busy
-                ? t("remediation.approving")
-                : t("remediation.approve", { count: incident.blastRadius })}
-            </Button>
+            {!approveAbove && (
+              <ApproveButton
+                incident={incident}
+                busy={busy}
+                onApprove={onApprove}
+              />
+            )}
             <p className="max-w-md text-xs text-fg-muted">
               {t("remediation.policy")}
             </p>

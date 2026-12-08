@@ -46,7 +46,22 @@ describe("IncidentDetail", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the evidence panels and approves from the fix panel", async () => {
+  it("puts the only approve button in the header, on the first screen", async () => {
+    const onApprove = vi.fn();
+    renderIn("en", view(esimIncident, onApprove));
+    const header = screen.getByRole("banner");
+    expect(
+      screen.getAllByRole("button", { name: /^Approve and fix/ }),
+    ).toHaveLength(1);
+    await userEvent.click(
+      within(header).getByRole("button", {
+        name: "Approve and fix 312 customers",
+      }),
+    );
+    expect(onApprove).toHaveBeenCalledWith("inc_002");
+  });
+
+  it("shows the evidence panels and approves from the header", async () => {
     const onApprove = vi.fn();
     renderIn("en", view(esimIncident, onApprove));
     expect(

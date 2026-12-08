@@ -6,6 +6,7 @@ import { Chip } from "@/components/ui/Chip";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { GitCommitHorizontal } from "lucide-react";
 import { formatDuration, formatWhen } from "@/lib/format";
+import { ApprovalBar } from "./ApprovalBar";
 import { CohortTable } from "./CohortTable";
 import { EvidenceList } from "./EvidenceList";
 import { formatLatency } from "./format";
@@ -105,6 +106,7 @@ export function IncidentDetail({
             </span>
           </p>
         )}
+        <ApprovalBar incident={incident} busy={busy} onApprove={onApprove} />
       </header>
 
       <Triangulation
@@ -120,6 +122,7 @@ export function IncidentDetail({
         playbooks={playbooks}
         busy={busy}
         onApprove={onApprove}
+        approveAbove
       />
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-4">
         <LinkedChange change={incident.linkedChange} />

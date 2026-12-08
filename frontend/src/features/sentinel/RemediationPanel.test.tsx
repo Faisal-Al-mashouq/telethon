@@ -46,6 +46,25 @@ describe("RemediationPanel", () => {
     expect(onApprove).toHaveBeenCalledWith("inc_002");
   });
 
+  it("keeps the reasons but leaves the button to the header when asked", () => {
+    renderIn(
+      "en",
+      <RemediationPanel
+        incident={esimIncident}
+        playbooks={playbooks}
+        busy={false}
+        onApprove={() => {}}
+        approveAbove
+      />,
+    );
+    expect(
+      screen.getByText("312 customers is over the 200 cap"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Approve and fix/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("disables the button while the approval is on its way", () => {
     renderIn("en", view(esimIncident, { busy: true }));
     const approve = screen.getByRole("button", {

@@ -55,7 +55,7 @@ class Settings:
     l0_api_key: str = field(default="", repr=False)
     l0_model: str = "openai/gpt-oss-120b"
     # Sentinel's value metric: SAR saved per customer contact avoided (a labelled assumption).
-    sentinel_cost_per_contact_sar: float = 25.0
+    sentinel_cost_per_contact_sar: float = 11.0
 
     def __post_init__(self) -> None:
         if self.environment == "production":

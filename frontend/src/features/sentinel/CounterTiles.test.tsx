@@ -35,13 +35,13 @@ describe("CounterTiles", () => {
     expect(value("Customer contacts")).toBe("0");
     expect(value("Tickets")).toBe("0");
     expect(value("Contacts avoided")).toBe("751");
-    expect(value("Value protected")).toBe("SAR 18,775");
+    expect(value("Value protected")).toBe("SAR 8,261");
   });
 
   it("states the SAR assumption and the provisional window", () => {
     renderIn("en", tiles(fullDemoSnapshot));
     expect(
-      screen.getByText("Assumes SAR 25 per avoided contact"),
+      screen.getByText("Assumes SAR 11 per avoided contact"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Provisional, 24 h window still open"),

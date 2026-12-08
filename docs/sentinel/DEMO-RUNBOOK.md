@@ -24,7 +24,6 @@ Stage settings, and why:
 |---|---|---|
 | `STREAM_MAX_SECONDS` | `1800` | The live stream doesn't roll over in the middle of the demo (the default is 300 s) |
 | `FRONTEND_ORIGIN` | `http://localhost:3100` | CORS: must be exactly the address in the browser bar |
-| `SENTINEL_COST_PER_CONTACT_SAR` | `11` | The pitch and QA-PREP use SAR 11 per avoided contact. The code's default is 25 (DESIGN §7.2: SAR 18,775), which would contradict the slides |
 | `L0_API_KEY` | not set | Keyless is the safe stage default: rule-based L0 and a scripted L1. The server reads only its own environment. Pass `--env-file ../.env` only if you have rehearsed with the live model |
 
 Needs Node ≥ 20.19 (this PC: `C:\Users\ajlan\tools\node22`) and `uv`. Fresh worktree: `npm ci` in
@@ -35,7 +34,7 @@ Needs Node ≥ 20.19 (this PC: `C:\Users\ajlan\tools\node22`) and `uv`. Fresh wo
 ```bash
 # Terminal 1: backend
 cd backend
-SENTINEL_COST_PER_CONTACT_SAR=11 STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:3100 \
+STREAM_MAX_SECONDS=1800 FRONTEND_ORIGIN=http://localhost:3100 \
   uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
 
 # Terminal 2: front end, production build (recommended on stage: no compile pauses, no dev badge)
@@ -53,7 +52,7 @@ NEXT_PUBLIC_CASERELAY_API_URL=http://localhost:8000 npm run dev -- -p 3100
 ```powershell
 # Window 1: backend
 cd backend
-$env:SENTINEL_COST_PER_CONTACT_SAR = "11"; $env:STREAM_MAX_SECONDS = "1800"; $env:FRONTEND_ORIGIN = "http://localhost:3100"
+$env:STREAM_MAX_SECONDS = "1800"; $env:FRONTEND_ORIGIN = "http://localhost:3100"
 uv run uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 1
 
 # Window 2: front end
@@ -175,7 +174,8 @@ Each inject button greys out once used; the numbers are exact on every run after
 | Fix time after click | ~4 s | ~8 s | ~8 s | |
 
 Tiles: stage path (eSIM only) **312 · 0 · 0 · 309 · SAR 3,399**; full script **761 · 0 · 0 · 751 ·
-SAR 8,261** (both with `SENTINEL_COST_PER_CONTACT_SAR=11`). Detection latency reads 0.1–0.5 s.
+SAR 8,261** (SAR 11 per avoided contact, the business case's base and the
+code's default for `SENTINEL_COST_PER_CONTACT_SAR`). Detection latency reads 0.1–0.5 s.
 
 ---
 
@@ -237,7 +237,7 @@ Rule: don't debug on stage. Say "this is the recording of the same run" and swit
 ## 8. Screenshots for the deck
 
 `C:\Users\ajlan\Projects\telethon-pitch\screenshots\`, 1440×900 (chat 390×844), taken from this
-build with `SENTINEL_COST_PER_CONTACT_SAR=11`:
+build at SAR 11 per avoided contact:
 
 - Sentinel, full script: `sentinel-{en,ar}-01-idle`, `-02-payment-incident`, `-02b-payment-fixed`,
   `-03-esim-blast-radius`, `-03b-esim-fixing`, `-04-remediated`, `-04b-fix-and-messages`,

@@ -142,7 +142,7 @@ bash -c 'trap "kill 0" EXIT; (cd backend && uv run --env-file ../.env uvicorn ap
 - Customer chat: `/ar/chat`. The demo OTP is `482916`.
 - Nova's portal: `/ar/nova`.
 - Press **Shift+D** for the presenter panel. Use **Reset demo** there to start over.
-- Sentinel: `/en/sentinel` (backend only). On that page the presenter panel has the 1 Payment / 2 eSIM / 3 Silent buttons and its own two-click **Reset Sentinel**. For the stage, start the backend with `STREAM_MAX_SECONDS=1800` and `SENTINEL_COST_PER_CONTACT_SAR=11`; the full stage checklist, click path, resets and fallbacks are in [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md).
+- Sentinel: `/en/sentinel` (backend only). On that page the presenter panel has the 1 Payment / 2 eSIM / 3 Silent buttons and its own two-click **Reset Sentinel**. For the stage, start the backend with `STREAM_MAX_SECONDS=1800` (the value tile already defaults to SAR 11 per avoided contact); the full stage checklist, click path, resets and fallbacks are in [docs/sentinel/DEMO-RUNBOOK.md](docs/sentinel/DEMO-RUNBOOK.md).
 
 **Production:**
 - `backend/Dockerfile` builds a single-worker image. The demo's state lives in one process, so keep it to one worker.

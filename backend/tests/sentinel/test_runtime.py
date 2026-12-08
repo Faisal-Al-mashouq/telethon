@@ -59,6 +59,10 @@ def test_reset_keeps_counting_and_turns_every_playbook_back_on(runtime: Sentinel
     assert all(p.enabled for p in snapshot.playbooks)
 
 
+def test_the_cost_assumption_defaults_to_the_business_case(clock: FakeClock) -> None:
+    assert SentinelRuntime(now=clock, background=False).cost_per_contact_sar == 11.0
+
+
 def test_the_cost_assumption_reaches_the_metrics(clock: FakeClock) -> None:
     runtime = SentinelRuntime(now=clock, background=False, cost_per_contact_sar=40.0)
     assert runtime.metrics().assumptions.cost_per_contact_sar == 40.0

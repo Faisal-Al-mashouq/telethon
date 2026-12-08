@@ -230,8 +230,8 @@ def test_never_shows_the_l0_key_in_the_settings_repr() -> None:
     assert "sk-secret" not in repr(load_settings({"L0_API_KEY": "sk-secret"}))
 
 
-def test_sentinel_cost_per_contact_defaults_to_25_and_reads_the_environment() -> None:
-    assert load_settings({}).sentinel_cost_per_contact_sar == 25.0
+def test_sentinel_cost_per_contact_defaults_to_11_and_reads_the_environment() -> None:
+    assert load_settings({}).sentinel_cost_per_contact_sar == 11.0
     s = load_settings({"SENTINEL_COST_PER_CONTACT_SAR": "40"})
     assert s.sentinel_cost_per_contact_sar == 40.0
 

@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 FAST_LOOP_S = 0.5
 NOTICE_QUEUE = 100
-DEFAULT_COST_PER_CONTACT_SAR = 25.0
+DEFAULT_COST_PER_CONTACT_SAR = 11.0
 
 
 class Frame(NamedTuple):

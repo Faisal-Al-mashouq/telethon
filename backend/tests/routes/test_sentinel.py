@@ -67,7 +67,7 @@ def test_state_is_the_opening_frame(client: TestClient) -> None:
         "fastLoopMs": 500,
         "slowLoopMs": 5000,
     }
-    assert body["assumptions"] == {"costPerContactSar": 25.0, "deflectionWindowHours": 24}
+    assert body["assumptions"] == {"costPerContactSar": 11.0, "deflectionWindowHours": 24}
     assert body["injected"] == {"payment": False, "esim": False, "silent": False, "control": False}
     assert len(body["playbooks"]) == 9
 
@@ -84,7 +84,7 @@ def test_metrics_endpoint(client: TestClient, clock: FakeClock, sentinel: Sentin
     tick(clock, sentinel, 6_000)
     body = client.get(f"{BASE}/metrics").json()
     assert body["metrics"]["contactsDeflected"] == 37
-    assert body["metrics"]["preventedValueSar"] == 925
+    assert body["metrics"]["preventedValueSar"] == 37 * 11
     assert body["metrics"]["autoFixRate"] == 1.0
     assert body["counters"]["notificationsSent"] == 37
     assert body == {k: client.get(f"{BASE}/state").json()[k] for k in body}
@@ -439,7 +439,7 @@ def test_the_demo_script_ends_with_the_designed_numbers(
     m = state["metrics"]
     assert (m["contactsDeflected"], m["preventedValueSar"], m["affectedCustomers"]) == (
         751,
-        18_775,
+        8_261,
         761,
     )
     assert m["autoFixRate"] == 1.0 and m["falsePositiveRate"] == 0

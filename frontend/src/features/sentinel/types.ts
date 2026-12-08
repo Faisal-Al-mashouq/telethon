@@ -230,7 +230,7 @@ export interface SentinelCounters {
 }
 
 export interface SentinelAssumptions {
-  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 25
+  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 11
   deflectionWindowHours: number; // 24
 }
 

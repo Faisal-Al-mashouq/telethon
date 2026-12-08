@@ -83,9 +83,9 @@ Changes outside the module (all small):
   immutable template; each engine reset copies journeys from it (target < 300 ms for 12,000).
   `tests/routes/conftest.py` gets a `sentinel` fixture, `SentinelRuntime(now=clock)` driven by
   `runtime.tick()` (no loop), passed to `create_app` by the `client` fixture.
-- `backend/app/settings.py`: one new field `sentinel_cost_per_contact_sar: float = 25.0` from env
+- `backend/app/settings.py`: one new field `sentinel_cost_per_contact_sar: float = 11.0` from env
   `SENTINEL_COST_PER_CONTACT_SAR` (must be > 0). Test in `backend/tests/test_settings.py`; add the
-  variable with `25` to `.env.example`.
+  variable with `11` to `.env.example` (the business case's base cost per contact, `roi_model.py`).
 - No CORS change: every Sentinel write is `POST`, the revision travels in the body.
 
 Tests (every source file has its own test file; names must be `test_<module>.py`):
@@ -652,7 +652,7 @@ export interface SentinelCounters {
 }
 
 export interface SentinelAssumptions {
-  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 25
+  costPerContactSar: number; // SENTINEL_COST_PER_CONTACT_SAR, default 11
   deflectionWindowHours: number; // 24
 }
 
@@ -721,13 +721,13 @@ the wire carries absolute ms. Arrays shortened with `…` only where marked.
   "live": { "subscribers": 12000, "eventsPerSecond": 21, "fastLoopMs": 500, "slowLoopMs": 5000 },
   "metrics": {
     "contactsDeflected": 37, "detectionP50Ms": 380, "autoFixRate": 1.0,
-    "falsePositiveRate": 0.0, "preventedValueSar": 925, "affectedCustomers": 349
+    "falsePositiveRate": 0.0, "preventedValueSar": 407, "affectedCustomers": 349
   },
   "counters": {
     "eventsProcessed": 11318, "precasesTotal": 349, "precasesOpen": 312, "incidentsOpen": 1,
     "verified": 37, "escalated": 0, "inboundContacts": 0, "ticketsOpened": 0, "notificationsSent": 37
   },
-  "assumptions": { "costPerContactSar": 25, "deflectionWindowHours": 24 },
+  "assumptions": { "costPerContactSar": 11, "deflectionWindowHours": 24 },
   "ticker": [
     { "eventId": "bg-000913", "ts": 1765274401610, "type": "session.started",
       "subscriberId": "a91c03f2d4b85e11", "label": "Galaxy S25 · RUH-03" },
@@ -1120,8 +1120,9 @@ Let `executed` = the incident has at least one `ActionRecord` with `result == "o
 | `preventedValueSar` | `contactsDeflected × costPerContactSar` |
 | `affectedCustomers` | distinct subscribers with any pre-case (the spec's missing sixth field) |
 
-`costPerContactSar` = setting `SENTINEL_COST_PER_CONTACT_SAR` (default 25). The UI always shows
-"Assumes SAR 25 per avoided contact" next to the SAR value.
+`costPerContactSar` = setting `SENTINEL_COST_PER_CONTACT_SAR` (default 11, the business case's
+base in `roi_model.py`). The UI always shows "Assumes SAR 11 per avoided contact" next to the SAR
+value.
 
 ### 7.2 After the full demo (exact, from the seed)
 
@@ -1132,9 +1133,11 @@ Let `executed` = the incident has at least one `ActionRecord` with `result == "o
 | Escalated | 0 | 3 | 7 | **10** |
 | Contacts, tickets | 0, 0 | 0, 0 | 0, 0 | **0, 0** |
 
-`contactsDeflected = 751`, `preventedValueSar = 18,775`, `autoFixRate = 37/37 = 1.0` (only the
+`contactsDeflected = 751`, `preventedValueSar = 751 × 11 = 8,261`, `autoFixRate = 37/37 = 1.0` (only the
 payment fixes ran automatically; the 724 approved fixes are excluded, as in the spec),
 `falsePositiveRate = 0`, `affectedCustomers = 761`, `detectionP50Ms` measured (≈ 250–500).
+The eSIM-only stage path (DEMO-RUNBOOK §4.1) ends at `contactsDeflected = 309`,
+`preventedValueSar = 309 × 11 = 3,399`, `affectedCustomers = 312`.
 
 On the opening frame (no pre-cases) `metrics` is exactly `{"contactsDeflected": 0,
 "preventedValueSar": 0, "affectedCustomers": 0}`; `detectionP50Ms` and `falsePositiveRate` appear
@@ -1145,7 +1148,7 @@ with the first pre-case, `autoFixRate` with the first terminal auto-fixed pre-ca
 Six tiles, in this order: **Detection latency** (p50, "from detectable to pre-case"),
 **Customers affected**, **Customer contacts** (`inboundContacts`), **Tickets** (`ticketsOpened`),
 **Contacts avoided** (`contactsDeflected`, "provisional, 24 h window"), **Value protected**
-(`preventedValueSar`, "assumes SAR 25 per contact"). A tile whose metric is absent shows "–", never
+(`preventedValueSar`, "assumes SAR 11 per contact"). A tile whose metric is absent shows "–", never
 `NaN`.
 
 Under the tiles, one muted line: "Auto-fix success 100% · False positives 0%" /
@@ -1242,7 +1245,7 @@ product view. (The demo runs with the backend.)
 
 ```
 ┌ PageHeader: "Sentinel"  ·  subtitle  ·  aside: LiveBadge ("Live · 21 events/s") ────────────┐
-├ CounterTiles: [Detection 0.4 s][Affected 761][Contacts 0][Tickets 0][Avoided 751][SAR 18,775]┤
+├ CounterTiles: [Detection 0.4 s][Affected 761][Contacts 0][Tickets 0][Avoided 751][SAR 8,261]┤
 ├──────────────── grid-cols-[22rem_1fr] gap-4 ──────────────────────────────────────────────────┤
 │ EventTicker (h-72, newest on top)   │ IncidentDetail (selected; default newest open)          │
 │                                     │  header: title · SentinelOwnerChip · ConfidenceMeter +  │
@@ -1493,7 +1496,7 @@ from the pinned timestamps; and for every planted non-defect code `completed.ts 
 | T5 | `test_playbooks.py::test_t5_failed_verify_retries_once_then_escalates_never_resolved` | attempt 1 + attempt 2 then `escalated`, `verify_failed`; status was never `resolved`; notified `fixing` |
 | T6 | `test_engine.py::test_t6_healthy_control_and_background_open_no_precases` | inject `control` + 10 simulated minutes of background ticks → 0 pre-cases, 0 incidents |
 | T7 | `test_engine.py::test_t7_silent_scan_finds_412_and_no_control_lines` | 412 SIL-01 pre-cases, none on the 18 + 1,170 others |
-| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `test_metrics.py::test_empty_engine_sends_three_metrics`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | after the full script: exactly the six keys, values recomputed from the pre-cases match, 751 / 18,775 / 761, `autoFixRate` 1.0; on a fresh engine: exactly `contactsDeflected`, `preventedValueSar`, `affectedCustomers` (all 0) |
+| T8 | `test_metrics.py::test_t8_metrics_has_six_fields_consistent_with_store`; `test_metrics.py::test_empty_engine_sends_three_metrics`; `tests/routes/test_sentinel.py::test_metrics_endpoint` | after the full script: exactly the six keys, values recomputed from the pre-cases match, 751 / 8,261 / 761, `autoFixRate` 1.0; on a fresh engine: exactly `contactsDeflected`, `preventedValueSar`, `affectedCustomers` (all 0) |
 | T9 | `test_notifications.py::test_t9_arabic_notification_is_rtl_masked_without_internal_ids`; frontend `NotificationPreview.test.tsx` | Arabic text's first strong character is Arabic; contains `••31`; no `pc_`, `inc_`, `PB-`, subscriber hash, order id, vendor or aggregator name; figure has `dir="rtl"` `lang="ar"` |
 | T10 | `test_playbooks.py::test_t10_kill_switch_stops_queued_auto_actions_immediately`; `tests/routes/test_sentinel.py::test_kill_switch_blocks_approval` | PB-01 off before the payment auto-fix → 0 PB-01 actions after the switch, 37 escalated `kill_switch`; approve with PB-03 off → 409 `kill_switch` |
 
@@ -1539,7 +1542,7 @@ Before:
 | 0:50 | point at tiles | Affected 349 · Contacts 0 · Tickets 0 | "349 customers affected. Zero contacts. Zero tickets." |
 | 0:54 | **3 Silent** | Incident Rawabi Connect, 412: paying for data, attached, zero sessions for 7 days. Needs approval (over cap, credit is medium risk, settings go through Rawabi). | "And the ones who never call: 412 people paying for data they can't use." |
 | 1:00 | **Approve and fix 412** | Settings pushed + SAR 20 credit; 405 verified, 7 to a person; 412 messages. | "One approved action: settings pushed, credit issued, everyone told in their language." |
-| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 18,775 "assumes SAR 25 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, keyed-hash IDs, reversible auto-actions on our own systems, a human approves anything above 200 or on a partner's systems." |
+| 1:08 | point at tiles and Guardrails | Contacts avoided 751 · SAR 8,261 "assumes SAR 11 per contact" | "751 contacts that never had to happen. The SAR figure is an assumption and it's labelled. Metadata only, keyed-hash IDs, reversible auto-actions on our own systems, a human approves anything above 200 or on a partner's systems." |
 
 Fallback: if a number looks off, Reset Sentinel and re-inject (each inject is exact and
 idempotent per reset).
@@ -1605,7 +1608,7 @@ Backend build notes (playbooks, API and stream, 2026-12-08). None of these chang
 | 42 | Owner response time for the ETA: Nova 4 h, Rawabi 6 h, Sahab 8 h, Soob 4 h | `operator` and `unknown` use 8 h | Must be total |
 | 43 | `create_app(..., sentinel=...)` | As written; the routes module is imported as `sentinel_routes` | Keeps the documented keyword |
 | 44 | `events_per_second` over the last 5 s | Over the time since the reset when that is shorter (min 1 s) | The opening frame right after a reset showed ~8/s instead of the real rate |
-| 45 | `preventedValueSar` | A float on the wire (`925.0`, `18775.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
+| 45 | `preventedValueSar` | A float on the wire (`407.0`, `8261.0`) | It is `contactsDeflected × costPerContactSar`, and the cost may be fractional |
 | 46 | §8 preview "rendered for its first pre-case" with the ETA from now | Once a "fixing" message has gone out, the preview's ETA is the one computed when the first one was sent | Otherwise the shown text drifts a minute forward every minute and no longer matches what customers read |
 | 47 | `triangulation.cell.value` | Rounded to one decimal (was two) | The evidence (Python formatting) and the screen (Intl) rounded 1.15 differently: "1.1×" in one place, "1.2×" in the other |
 | 48 | §9 Overview `SentinelTile` (P2) | Built; it polls `GET /api/sentinel/state` every 5 s instead of opening a stream, and hides itself in local mode or while the server is unreachable | Keeps the tab under the browser's per-host connection limit (§14) |

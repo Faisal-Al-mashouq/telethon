@@ -15,7 +15,7 @@ export function formatLatency(ms: number, locale: Locale): string {
   return `${value} ${secondUnit[locale]}`;
 }
 
-/** Whole riyals: "SAR 18,775". */
+/** Whole riyals: "SAR 8,261". */
 export function formatSar(value: number, locale: Locale): string {
   return formatNumber(value, locale, {
     style: "currency",

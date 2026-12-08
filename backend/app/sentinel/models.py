@@ -380,6 +380,27 @@ class SentinelSnapshot(CamelModel):
     injected: dict[DefectId, bool]
 
 
+class MetricsResponse(CamelModel):
+    """GET /api/sentinel/metrics: the same objects as in the snapshot."""
+
+    metrics: SentinelMetrics
+    counters: SentinelCounters
+    assumptions: SentinelAssumptions
+
+
+class IncidentList(CamelModel):
+    items: list[Incident]
+
+
+class PreCaseList(CamelModel):
+    items: list[PreCase]
+    total: int
+
+
+class PlaybookList(CamelModel):
+    items: list[Playbook]
+
+
 # Discrete SSE notices (§3.7). The event name carries the type; the data does not.
 
 

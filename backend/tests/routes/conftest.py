@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.sentinel.runtime import SentinelRuntime
 from app.settings import Settings
 from app.store import DemoStore
 
@@ -34,10 +35,16 @@ def store(clock: FakeClock) -> DemoStore:
 
 
 @pytest.fixture
-def client(store: DemoStore) -> Iterator[TestClient]:
+def sentinel(clock: FakeClock) -> SentinelRuntime:
+    """Sentinel on the fake clock, without the background feed: tests call `sentinel.tick()`."""
+    return SentinelRuntime(now=clock, background=False)
+
+
+@pytest.fixture
+def client(store: DemoStore, sentinel: SentinelRuntime) -> Iterator[TestClient]:
     """No lifespan, so no ticker: tests advance time with `clock` and `store.tick()`."""
     settings = Settings(aggregator_tokens={NOVA: "nova", RAWABI: "rawabi"})
-    yield TestClient(create_app(settings=settings, store=store))
+    yield TestClient(create_app(settings=settings, store=store, sentinel=sentinel))
 
 
 def bearer(token: str) -> dict[str, str]:

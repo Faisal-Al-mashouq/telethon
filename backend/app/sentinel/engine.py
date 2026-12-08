@@ -78,6 +78,7 @@ from app.sentinel.models import (
     PreCase,
     PrecaseOpenedNotice,
     RuleId,
+    SentinelCounters,
     SentinelEvent,
     SentinelEventLine,
     SentinelMetrics,
@@ -722,11 +723,19 @@ class SentinelEngine:
     def metrics(self, cost_per_contact_sar: float) -> SentinelMetrics:
         return compute_metrics(self.precases.values(), self.journeys, cost_per_contact_sar)
 
+    def counters(self) -> SentinelCounters:
+        return compute_counters(
+            self.precases.values(),
+            self.journeys,
+            events_processed=self.events_processed,
+            incidents_open=sum(1 for r in self.incidents.values() if r.status != "resolved"),
+            notifications_sent=self.notifications_sent,
+        )
+
     def snapshot(self, now: int, revision: int, cost_per_contact_sar: float) -> SentinelSnapshot:
         """Everything the Sentinel page needs (§3.8), small: newest incidents and pre-cases only."""
         precases = list(self.precases.values())
         newest = precases[::-1]
-        incidents_open = sum(1 for r in self.incidents.values() if r.status != "resolved")
         return SentinelSnapshot(
             revision=revision,
             now=now,
@@ -737,13 +746,7 @@ class SentinelEngine:
                 slow_loop_ms=SLOW_LOOP_MS,
             ),
             metrics=compute_metrics(precases, self.journeys, cost_per_contact_sar),
-            counters=compute_counters(
-                precases,
-                self.journeys,
-                events_processed=self.events_processed,
-                incidents_open=incidents_open,
-                notifications_sent=self.notifications_sent,
-            ),
+            counters=self.counters(),
             assumptions=assumptions(cost_per_contact_sar),
             ticker=self.ticker(),
             incidents=self.incident_models()[:SNAPSHOT_INCIDENTS],

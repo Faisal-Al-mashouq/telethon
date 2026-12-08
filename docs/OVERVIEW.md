@@ -18,24 +18,36 @@ the relay and with figures at least as large as the stages', answers "what did i
 reviewer's work lists sit below. Every card sits on the opaque surface Sentinel and Scorecard use
 (`border-line bg-surface shadow-e1`), so small text never lies on the page gradient.
 
+The stage cards are drawn like the old stat tiles, which the product owner asked to keep: a
+white card, the big figure (1.75rem) on the start side and a seven-day trend line (`TileTrend`,
+88 × 28) on the end side of the same row. Each line is six seeded days from
+`stageHistory` (`data/overviewHistory.ts`, at the seed's scale of about nine cases a day), then
+today's live figure as a dot, so it always ends on the number beside it. The past is sample, so
+the hero legend says it once ("[Sample] Seeded history, and the trend lines before today"), and
+each line's label reads "Sample trend, last 7 days, oldest first: … Today, live: 6." A Sample
+tag on every card would put five more beside Report's own, so the legend carries it.
+Today's dot is in the accent on Approve only; elsewhere it is ink. Time runs left to right in
+Arabic too, so in RTL the dot sits next to the figure.
+
 ## Wireframe (1440 × 900, EN; AR mirrors, digits stay Western)
 
 ```
 CaseRelay relays every complaint to whoever                         Good morning, Layla
 owns the fault, and back to the customer.                            Tuesday 8 December
 AI investigates; a person approves every diagnosis.                      ● Sentinel live
-┌ THE RELAY, LIVE ───────────────────────────── [AI] agent  [Person] you  [Sample] seeded ┐
+┌ THE RELAY, LIVE ───────── [AI] agent  [Person] you  [Sample] seeded, and trends before today ┐
 │ 1 REPORT [AI]   › 2 DIAGNOSE [AI] › ╔3 APPROVE [Person]╗ › 4 FIX        › 5 TELL        │
 │ L0 front door     L1 investigator   ║L2 · You          ║   Owner          Customer       │
-│ 9                 9                 ║6                 ║   1              2              │
+│ 9       ╱╲_╱‾•    9      _╱‾╲_•     ║6     ╱╲╱╲_•      ║   1   ╱╲‾‾╲•     2   ╲╱‾‾╲•     │
 │ opened · 24 h     diagnosed · 24 h  ║waiting for you   ║   fixed · 24 h   told · 24 h    │
 │ +19 on its own    0 investigating   ║● 1 past SLA      ║   1 with owners  1 on approval │
 │ [Sample]            now             ║[Review 6 →]      ║     now          · 1 on fix     │
 │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │
 │ ◎ Sentinel · finds faults before anyone calls                          Open Sentinel ↗ │
-│ 1 open incident Nova Mobile      1 fix waits for   0 fixing         37 customer       │
-│ 349 hit · 0.4 s [AI] 90%         a person · 312    37 verified      updates sent      │
-│                                                                     0 contacts        │
+│ 2 incidents      Nova Mobile      1 fix waits for   0 fixing         37 customer       │
+│ ● Open: 1 ·      [AI] 90%         a person · 312    37 verified      updates sent      │
+│ ● Fixed: 1                                                           0 contacts        │
+│ 349 hit · 0.4 s                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 WHAT IT ACHIEVED
 ┌ Hours, not days ─┐┌ A person approves ┐┌ Found before the call ┐┌ AI you can check ───┐
@@ -68,23 +80,26 @@ With no cases, the header and Sentinel's lane stay above the empty state.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Header                | static i18n `overview.headline` (h1) and `overview.thesis`; greeting, date and Sentinel pulse in the aside                                                                                  |
 | 1 Report              | `agentStats().l0.handedOver` (cases opened in 24 h); `l0ResolvedLast24h` with a **Sample** tag. Links to Agents                                                                             |
+| Stage trends          | `stageTrends(stats, agents, told)`: `stageHistory[stage]` (six seeded days, **Sample**, said in the legend and each line's label), then the stage's live figure                             |
 | 2 Diagnose            | `agentStats().l1.verdicts` (24 h); `overviewStats().investigating` (now) underneath. Links to Review                                                                                         |
 | 3 Approve             | `overviewStats().review` / `.overdue` (now). Sentinel's waiting fix shows in the lane only                                                                                                  |
 | 4 Fix                 | `overviewStats().fixed24h`; `withOwner` (now) and `ownerOverdue` underneath. No link: no page lists cases with owners                                                                       |
 | 5 Tell                | `customersUpdated()`: distinct customers in `d.notifications` within 24 h, by kind. The seed carries the updates its approved and fixed cases already sent, so Fix and Tell agree on load   |
-| Sentinel lane         | `sentinelSummary(snapshot)`: `counters.incidentsOpen`, affected, owners of the open incidents (one chip each, or the lead's chip and confidence), fixes awaiting or approved by a person, `humanQueue`, fixing/verified, `notificationsSent`, `inboundContacts` |
+| Sentinel lane         | `sentinelSummary(snapshot)`: the incidents Sentinel lists, in its page's status words (`statuses`, or a lone incident's chip text: after an approved fix, "1 incident · Fixed · 3 with a person", never "open"), affected, owners of the open incidents (one chip each, or the lead's chip and confidence), fixes awaiting or approved by a person, `humanQueue`, fixing/verified, `notificationsSent`, `inboundContacts`. Fixing is drawn neutral, not in the accent |
 | Hours, not days       | `fixTimes()`: longest and median of `fixedAt - openedAt` over fixed cases, with n and how many came with the seed. "Before: days, by email" stays words only                                 |
 | A person approves     | `approvalAudit()`: cases with an owner or fixed, how many carry an `approved`/`covered` action, and how many were seeded. Sentinel line: big fixes approved, or waiting, or the rule        |
 | Found before the call | `metrics.affectedCustomers` (found by Sentinel, not by a call) and `counters.inboundContacts`                                                                                               |
 | AI you can check      | `agentStats().l1.withEvidence` of `.verdicts`, `.low` (under 60%, the console's low band), `avgConfidence` (AI tag, worded as L1's own); `scorecard().l1Accuracy` with a **Sample** tag      |
 | Work lists            | `NeedsReview`, `SlaHealth`, `OpenIncidents`, `OwnerSplit`                                                                                                                                   |
 
-Relay and Sentinel customer counts are never added together.
+Relay and Sentinel customer counts are never added together. The screen-reader sentence under
+the hero is built from one plural message per number (`hero.summary.*`), so Arabic gets the
+right form for each (فُتحت 9 حالات، وأُصلحت واحدة، ووصل التحديث إلى عميلين).
 
 ## Removed
 
-- `StatTiles` and `TileTrend` (four generic counters with sample sparklines): each number now
-  sits in its hero stage. `tileHistory` and `lastSevenDays` go with them.
+- `StatTiles` (four generic counters): each number now sits in its hero stage. Their look and
+  `TileTrend` came back as the stage cards' style, with `stageHistory` in place of `tileHistory`.
 - `SentinelTile` (one-line strip): replaced by the Sentinel lane; its polling moved into
   `useSentinelSnapshot`.
 - `RelayFunnel` (the bottom card) and its `relayFunnel` selector: the relay is now the hero.

@@ -7,11 +7,26 @@ import { MaskedText } from "@/components/domain/MaskedText";
 import { people } from "@/data/fixtures";
 import { caseGroup, revealedBy } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
-import type { Case } from "@/data/types";
+import type { Case, ChatMessage } from "@/data/types";
 import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { dirOf } from "@/i18n/config";
 import { formatPhone, maskFreeText, maskName, maskPhone } from "@/lib/mask";
 import { useDemo } from "@/store/demo";
+
+/**
+ * What the customer wrote in the chat after it escalated this case. L0 tells them it is added to
+ * the case "so the team sees it": this is where the team sees it.
+ */
+function addedLater(data: DemoData, kase: Case): ChatMessage[] {
+  if (data.chat.caseId !== kase.id) return [];
+  const passedOn = data.chat.messages.findIndex(
+    (m) => m.from === "l0" && m.widget === "tracker",
+  );
+  if (passedOn < 0) return [];
+  return data.chat.messages
+    .slice(passedOn + 1)
+    .filter((m) => m.from === "customer" && m.text?.trim());
+}
 
 /** Who reported it, masked until a reviewer reveals them (and the reveal is logged). */
 export function CustomerSummary({
@@ -33,6 +48,9 @@ export function CustomerSummary({
   if (!customer) return null;
   const name = l(customer.name);
   const ChannelIcon = kase.channel === "voice" ? Mic : MessageSquare;
+  const later = addedLater(data, kase);
+  const masked = (text: string) =>
+    by ? text : maskFreeText(text, [customer.name.en, customer.name.ar]);
 
   return (
     <section aria-labelledby="customer-heading" className="space-y-4">
@@ -89,6 +107,24 @@ export function CustomerSummary({
           <ChannelIcon aria-hidden="true" className="size-3.5" />
           {t("customer.said")} · {tc(`channel.${kase.channel}`)}
         </figcaption>
+        {later.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3">
+            <h3 id="added-later" className="text-xs text-fg-subtle">
+              {t("customer.addedLater")}
+            </h3>
+            <ul aria-labelledby="added-later" className="mt-1.5 space-y-1">
+              {later.map((m) => (
+                <li
+                  key={m.id}
+                  dir="auto"
+                  className="text-sm text-pretty break-words text-fg"
+                >
+                  {masked(m.text ?? "")}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </figure>
 
       <dl className="flex flex-wrap gap-x-8 gap-y-3">

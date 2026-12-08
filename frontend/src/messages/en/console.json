@@ -50,7 +50,8 @@
     "viewIncident": "View incident",
     "revealName": "Reveal name (logged)",
     "revealPhone": "Reveal phone (logged)",
-    "noStatement": "No statement captured."
+    "noStatement": "No statement captured.",
+    "addedLater": "Added later in the chat"
   },
   "verdict": {
     "heading": "L1 verdict",

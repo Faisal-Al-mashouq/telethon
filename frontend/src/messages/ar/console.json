@@ -54,7 +54,8 @@
     "viewIncident": "عرض الحادثة",
     "revealName": "إظهار الاسم (يُسجَّل)",
     "revealPhone": "إظهار رقم الجوال (يُسجَّل)",
-    "noStatement": "لم تُسجَّل أي إفادة."
+    "noStatement": "لم تُسجَّل أي إفادة.",
+    "addedLater": "أضافه العميل لاحقًا في المحادثة"
   },
   "verdict": {
     "heading": "حكم L1",

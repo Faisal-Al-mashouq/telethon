@@ -7,6 +7,7 @@ import {
   CircleX,
   Pencil,
   ShieldCheck,
+  Store,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -34,6 +35,7 @@ import {
 } from "@/data/fixtures";
 import { MAX_TEXT } from "@/data/commands";
 import { customerAck, customerFixed } from "@/data/customerMessages";
+import { listingToPause } from "@/data/listing";
 import { caseGroup, stageAt } from "@/data/selectors";
 import type { DemoData } from "@/data/state";
 import type { Case, OwnerKind } from "@/data/types";
@@ -41,6 +43,7 @@ import { useL, useLocale, useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { isTypingTarget, shortcutKey } from "@/lib/keys";
 import { useDemo, whenApplied, type ActionResult } from "@/store/demo";
+import { ListingNote } from "./ListingNote";
 
 type Mode = "idle" | "edit" | "reject" | "reassign";
 
@@ -119,6 +122,8 @@ export function ActionRail({
     (verdict.owner === "soob" ||
       verdict.owner === "customer" ||
       aggregator !== undefined);
+  // Approving also takes a failing product off sale; the reviewer should know before pressing.
+  const toPause = canApprove ? listingToPause(data, kase) : undefined;
 
   const doApprove = () => {
     if (!canApprove || approving) return;
@@ -268,6 +273,17 @@ export function ActionRail({
                             customers,
                           })}
               </p>
+              {toPause && (
+                <p className="flex items-start gap-1.5 text-sm leading-relaxed text-fg-muted">
+                  <Store
+                    aria-hidden="true"
+                    className="mt-1 size-3.5 shrink-0"
+                  />
+                  <span className="text-pretty">
+                    {t("listing.approveNote", { product: l(toPause.product) })}
+                  </span>
+                </p>
+              )}
               <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
                 <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="text-pretty">{t("actions.gate")}</span>
@@ -353,6 +369,7 @@ export function ActionRail({
               />
             </p>
             <p>{t("actions.notified", { customers })}</p>
+            <ListingNote data={data} kase={kase} now={now} />
             {(verdict.owner === "soob" || verdict.owner === "customer") && (
               <Button
                 size="sm"
@@ -381,6 +398,7 @@ export function ActionRail({
             focusRef={outcomeRef}
           >
             <p>{t("actions.notified", { customers })}</p>
+            <ListingNote data={data} kase={kase} now={now} />
             <OutcomeLinks kase={kase} />
           </Outcome>
         )}

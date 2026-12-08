@@ -130,3 +130,15 @@ async def test_asks_the_model_and_checks_its_answer() -> None:
 
     assert answer.action == "verify"
     assert seen[0][-1] == {"role": "user", "content": "money taken, no bundle"}
+
+
+def test_sends_the_model_only_the_latest_turns() -> None:
+    from app.l0.agent import MAX_PROMPT_TURNS
+
+    ctx = describe(*(f"message {i}" for i in range(MAX_PROMPT_TURNS + 25)))
+
+    sent = build_messages(ctx, "en")
+
+    assert sent[0]["role"] == "system"
+    assert len(sent) == MAX_PROMPT_TURNS + 1
+    assert sent[-1]["content"] == f"message {MAX_PROMPT_TURNS + 24}"

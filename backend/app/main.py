@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
 
-from app.l0.llm import ChatCompletions, Complete
+from app.l0.llm import CallBudget, ChatCompletions, Complete
 from app.l1.runs import InvestigationRuns
 from app.logs import configure_logging
 from app.middleware import BodyLimit, CatchAll, RequestLog, SecurityHeaders, internal_error
@@ -46,6 +46,11 @@ def open_store(settings: Settings) -> tuple[DemoStore, StateWriter | None]:
     if saved is None:
         return DemoStore(on_change=writer.submit), writer
     return DemoStore(data=saved.data, revision=saved.revision, on_change=writer.submit), writer
+
+
+# Model calls the customer chat may make a minute, across every visitor. Past it, L0 answers by its
+# rules until the minute rolls over: a busy demo stays up and the provider's quota lasts.
+L0_CALLS_PER_MINUTE = 30
 
 
 def l0_model(settings: Settings) -> Complete | None:
@@ -105,7 +110,12 @@ def create_app(
     )
     app.state.settings = settings
     app.state.store = store
-    app.state.l0 = l0 if l0 is not None else l0_model(settings)
+    customer_l0 = l0_model(settings)
+    app.state.l0 = (
+        l0
+        if l0 is not None
+        else (CallBudget(customer_l0, L0_CALLS_PER_MINUTE) if customer_l0 else None)
+    )
     l1_complete = l1 if l1 is not None else l0_model(settings)
     app.state.l1_runs = InvestigationRuns(
         store, l1_complete, settings.l0_model if l1_complete is not None else None

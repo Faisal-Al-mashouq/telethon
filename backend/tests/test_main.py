@@ -418,3 +418,13 @@ def test_every_configured_origin_gets_the_cors_header() -> None:
     for origin in ("http://localhost:3700", "http://127.0.0.1:3700"):
         response = client.get("/api/health", headers={"Origin": origin})
         assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_the_customer_l0_model_runs_on_a_call_budget() -> None:
+    from app.l0.llm import CallBudget
+
+    keyed = create_app(settings=Settings(l0_api_key="sk-test"), store=DemoStore())
+    unkeyed = create_app(settings=Settings(), store=DemoStore())
+
+    assert isinstance(keyed.state.l0, CallBudget)
+    assert unkeyed.state.l0 is None
